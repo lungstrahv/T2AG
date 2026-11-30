@@ -1,0 +1,549 @@
+{
+  "clauses": {
+    "CL-BATCH-01": {
+      "anchor": "docs/gates-and-flows.md#cl-batch-01",
+      "gates": [],
+      "skills": [
+        "builtin/save-close"
+      ]
+    },
+    "CL-BLOCK-01": {
+      "anchor": "docs/gates-and-flows.md#cl-block-01",
+      "gates": [
+        "G.opening",
+        "G.resume"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-BLOCK-02": {
+      "anchor": "docs/gates-and-flows.md#cl-block-02",
+      "gates": [
+        "G.block_confirmation"
+      ],
+      "skills": [
+        "builtin/feedback-save"
+      ]
+    },
+    "CL-BLOCK-03": {
+      "anchor": "docs/gates-and-flows.md#cl-block-03",
+      "gates": [
+        "G.block_confirmation",
+        "G.criterion"
+      ],
+      "skills": [
+        "builtin/anchor-contract",
+        "builtin/feedback-save"
+      ]
+    },
+    "CL-BLOCK-04": {
+      "anchor": "docs/gates-and-flows.md#cl-block-04",
+      "gates": [
+        "G.block_permission",
+        "G.criterion",
+        "G.help",
+        "G.page_turn",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/feedback-save",
+        "builtin/practice-hint",
+        "builtin/resume-source"
+      ]
+    },
+    "CL-BLOCK-05": {
+      "anchor": "docs/gates-and-flows.md#cl-block-05",
+      "gates": [
+        "G.resume"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-BLOCK-06": {
+      "anchor": "docs/gates-and-flows.md#cl-block-06",
+      "gates": [
+        "G.block_permission",
+        "G.opening",
+        "G.page_turn",
+        "G.presentation"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-CLOSE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-close-01",
+      "gates": [
+        "G.close"
+      ],
+      "skills": [
+        "builtin/save-close"
+      ]
+    },
+    "CL-CLOSE-02": {
+      "anchor": "docs/gates-and-flows.md#cl-close-02",
+      "gates": [
+        "G.close"
+      ],
+      "skills": [
+        "builtin/save-close"
+      ]
+    },
+    "CL-DELIVERY-01": {
+      "anchor": "docs/gates-and-flows.md#cl-delivery-01",
+      "gates": [
+        "G.block_permission",
+        "G.opening",
+        "G.page_turn",
+        "G.presentation"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-DELIVERY-02": {
+      "anchor": "docs/gates-and-flows.md#cl-delivery-02",
+      "gates": [
+        "G.block_permission",
+        "G.page_turn",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-DIALOGUE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-dialogue-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-DIALOGUE-02": {
+      "anchor": "docs/gates-and-flows.md#cl-dialogue-02",
+      "gates": [],
+      "skills": []
+    },
+    "CL-ENTRY-01": {
+      "anchor": "docs/gates-and-flows.md#cl-entry-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-ENTRY-02": {
+      "anchor": "docs/gates-and-flows.md#cl-entry-02",
+      "gates": [],
+      "skills": [
+        "builtin/anchor-contract"
+      ]
+    },
+    "CL-ENTRY-03": {
+      "anchor": "docs/gates-and-flows.md#cl-entry-03",
+      "gates": [
+        "G.resume"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-ENTRY-04": {
+      "anchor": "docs/gates-and-flows.md#cl-entry-04",
+      "gates": [],
+      "skills": []
+    },
+    "CL-ENTRY-05": {
+      "anchor": "docs/gates-and-flows.md#cl-entry-05",
+      "gates": [],
+      "skills": []
+    },
+    "CL-ENTRY-06": {
+      "anchor": "docs/gates-and-flows.md#cl-entry-06",
+      "gates": [
+        "G.retest_entry"
+      ],
+      "skills": [
+        "builtin/first-plan"
+      ]
+    },
+    "CL-EPISODE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-episode-01",
+      "gates": [
+        "G.block_confirmation",
+        "G.criterion"
+      ],
+      "skills": [
+        "builtin/feedback-save"
+      ]
+    },
+    "CL-EXAM-01": {
+      "anchor": "docs/gates-and-flows.md#cl-exam-01",
+      "gates": [
+        "G.exam"
+      ],
+      "skills": [
+        "builtin/exam"
+      ]
+    },
+    "CL-EXT-01": {
+      "anchor": "docs/gates-and-flows.md#cl-ext-01",
+      "gates": [],
+      "skills": [
+        "builtin/methods",
+        "builtin/reading-practice"
+      ]
+    },
+    "CL-EXT-02": {
+      "anchor": "docs/gates-and-flows.md#cl-ext-02",
+      "gates": [],
+      "skills": [
+        "builtin/reading-practice"
+      ]
+    },
+    "CL-GOV-01": {
+      "anchor": "docs/gates-and-flows.md#cl-gov-01",
+      "gates": [],
+      "skills": [
+        "builtin/governance-history",
+        "builtin/repair"
+      ]
+    },
+    "CL-GOV-02": {
+      "anchor": "docs/gates-and-flows.md#cl-gov-02",
+      "gates": [],
+      "skills": [
+        "builtin/governance-history"
+      ]
+    },
+    "CL-GOV-03": {
+      "anchor": "docs/gates-and-flows.md#cl-gov-03",
+      "gates": [],
+      "skills": [
+        "builtin/governance-history",
+        "builtin/repair"
+      ]
+    },
+    "CL-GROUP-01": {
+      "anchor": "docs/gates-and-flows.md#cl-group-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-GROUP-02": {
+      "anchor": "docs/gates-and-flows.md#cl-group-02",
+      "gates": [
+        "G.group_start"
+      ],
+      "skills": [
+        "builtin/first-plan"
+      ]
+    },
+    "CL-GUIDE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-GUIDE-02": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-02",
+      "gates": [],
+      "skills": []
+    },
+    "CL-GUIDE-03": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-03",
+      "gates": [
+        "G.block_permission",
+        "G.page_turn",
+        "G.resume",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source",
+        "builtin/source-ocr"
+      ]
+    },
+    "CL-GUIDE-04": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-04",
+      "gates": [],
+      "skills": []
+    },
+    "CL-GUIDE-05": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-05",
+      "gates": [
+        "G.block_permission",
+        "G.page_turn",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-GUIDE-06": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-06",
+      "gates": [
+        "G.block_permission",
+        "G.page_turn",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-GUIDE-07": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-07",
+      "gates": [
+        "G.block_permission",
+        "G.opening",
+        "G.page_turn",
+        "G.presentation"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-GUIDE-08": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-08",
+      "gates": [
+        "G.block_permission",
+        "G.opening",
+        "G.page_turn",
+        "G.presentation",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-GUIDE-09": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-09",
+      "gates": [
+        "G.block_permission",
+        "G.opening",
+        "G.page_turn",
+        "G.presentation"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-GUIDE-10": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-10",
+      "gates": [],
+      "skills": [
+        "builtin/governance-history",
+        "builtin/reading-practice"
+      ]
+    },
+    "CL-GUIDE-11": {
+      "anchor": "docs/gates-and-flows.md#cl-guide-11",
+      "gates": [
+        "G.block_confirmation",
+        "G.criterion",
+        "G.retest_entry"
+      ],
+      "skills": [
+        "builtin/feedback-save",
+        "builtin/retest"
+      ]
+    },
+    "CL-HOST-PROFILE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-host-profile-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-LEARNING-DAY-01": {
+      "anchor": "docs/gates-and-flows.md#cl-learning-day-01",
+      "gates": [
+        "G.resume"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-LOOP-01": {
+      "anchor": "docs/gates-and-flows.md#cl-loop-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-LOOP-02": {
+      "anchor": "docs/gates-and-flows.md#cl-loop-02",
+      "gates": [
+        "G.block_confirmation",
+        "G.criterion"
+      ],
+      "skills": [
+        "builtin/feedback-save"
+      ]
+    },
+    "CL-LOOP-03": {
+      "anchor": "docs/gates-and-flows.md#cl-loop-03",
+      "gates": [],
+      "skills": [
+        "builtin/anchor-contract"
+      ]
+    },
+    "CL-LOOP-04": {
+      "anchor": "docs/gates-and-flows.md#cl-loop-04",
+      "gates": [],
+      "skills": [
+        "builtin/repair"
+      ]
+    },
+    "CL-METHOD-01": {
+      "anchor": "docs/gates-and-flows.md#cl-method-01",
+      "gates": [],
+      "skills": [
+        "builtin/methods"
+      ]
+    },
+    "CL-PRACTICE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-practice-01",
+      "gates": [
+        "G.exercise_evidence",
+        "G.help"
+      ],
+      "skills": [
+        "builtin/practice-hint"
+      ]
+    },
+    "CL-PRAXIS-01": {
+      "anchor": "docs/gates-and-flows.md#cl-praxis-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-RETEST-01": {
+      "anchor": "docs/gates-and-flows.md#cl-retest-01",
+      "gates": [
+        "G.retest_entry"
+      ],
+      "skills": [
+        "builtin/first-plan",
+        "builtin/retest"
+      ]
+    },
+    "CL-RETEST-02": {
+      "anchor": "docs/gates-and-flows.md#cl-retest-02",
+      "gates": [
+        "G.retest_credit"
+      ],
+      "skills": [
+        "builtin/retest"
+      ]
+    },
+    "CL-SAVE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-save-01",
+      "gates": [],
+      "skills": [
+        "builtin/feedback-save",
+        "builtin/save-close"
+      ]
+    },
+    "CL-SAVE-02": {
+      "anchor": "docs/gates-and-flows.md#cl-save-02",
+      "gates": [
+        "G.block_confirmation",
+        "G.criterion"
+      ],
+      "skills": [
+        "builtin/anchor-contract",
+        "builtin/feedback-save"
+      ]
+    },
+    "CL-SOURCE-01": {
+      "anchor": "docs/gates-and-flows.md#cl-source-01",
+      "gates": [
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source",
+        "builtin/source-ocr"
+      ]
+    },
+    "CL-SOURCE-02": {
+      "anchor": "docs/gates-and-flows.md#cl-source-02",
+      "gates": [
+        "G.resume",
+        "G.source"
+      ],
+      "skills": [
+        "builtin/resume-source"
+      ]
+    },
+    "CL-STREAM-01": {
+      "anchor": "docs/gates-and-flows.md#cl-stream-01",
+      "gates": [],
+      "skills": []
+    },
+    "CL-STREAM-02": {
+      "anchor": "docs/gates-and-flows.md#cl-stream-02",
+      "gates": [],
+      "skills": []
+    },
+    "CL-STREAM-03": {
+      "anchor": "docs/gates-and-flows.md#cl-stream-03",
+      "gates": [],
+      "skills": [
+        "builtin/save-close"
+      ]
+    },
+    "CL-SUBPART-01": {
+      "anchor": "docs/gates-and-flows.md#cl-subpart-01",
+      "gates": [
+        "G.block_confirmation",
+        "G.criterion"
+      ],
+      "skills": [
+        "builtin/feedback-save"
+      ]
+    },
+    "CL-TELEMETRY-01": {
+      "anchor": "docs/gates-and-flows.md#cl-telemetry-01",
+      "gates": [],
+      "skills": []
+    }
+  },
+  "gates": {
+    "G.block_confirmation": {
+      "anchor": "docs/gates-and-flows.md#g-block-confirmation"
+    },
+    "G.block_permission": {
+      "anchor": "docs/gates-and-flows.md#g-block-permission"
+    },
+    "G.close": {
+      "anchor": "docs/gates-and-flows.md#g-close"
+    },
+    "G.criterion": {
+      "anchor": "docs/gates-and-flows.md#g-criterion"
+    },
+    "G.exam": {
+      "anchor": "docs/gates-and-flows.md#g-exam"
+    },
+    "G.exercise_evidence": {
+      "anchor": "docs/gates-and-flows.md#g-exercise-evidence"
+    },
+    "G.group_start": {
+      "anchor": "docs/gates-and-flows.md#g-group-start"
+    },
+    "G.help": {
+      "anchor": "docs/gates-and-flows.md#g-help"
+    },
+    "G.opening": {
+      "anchor": "docs/gates-and-flows.md#g-opening"
+    },
+    "G.page_turn": {
+      "anchor": "docs/gates-and-flows.md#g-page-turn"
+    },
+    "G.presentation": {
+      "anchor": "docs/gates-and-flows.md#g-presentation"
+    },
+    "G.resume": {
+      "anchor": "docs/gates-and-flows.md#g-resume"
+    },
+    "G.retest_credit": {
+      "anchor": "docs/gates-and-flows.md#g-retest-credit"
+    },
+    "G.retest_entry": {
+      "anchor": "docs/gates-and-flows.md#g-retest-entry"
+    },
+    "G.source": {
+      "anchor": "docs/gates-and-flows.md#g-source"
+    }
+  },
+  "schema_version": 1
+}

@@ -1,327 +1,326 @@
 #!/usr/bin/env python3
-"""Verify the actual public bilingual release tree.
-
-The default mode reads a committed Git tree. It never treats an untracked empty
-directory or a convenient outer workspace as proof of what GitHub ZIP/clone ships.
-``--worktree`` exists only for pre-commit construction checks and is labelled as
-such in its output.
-"""
+"""Verify the committed T2AG 0.3.4+ public bilingual cleanroom repository tree."""
 from __future__ import annotations
 
 import argparse
 import os
+from pathlib import Path, PurePosixPath
+import posixpath
 import re
 import subprocess
 import sys
-from pathlib import Path
-
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
-EDITIONS = ("zh", "en")
 
-REQUIRED_ROOT_FILES = frozenset(
-    {
-        ".gitattributes",
-        ".github/scripts/test_verify_release_tree.py",
-        ".github/scripts/verify_release_tree.py",
-        ".github/workflows/release-structure.yml",
-        ".gitignore",
-        "AGENTS.md",
-        "INSTALL.md",
-        "KNOWN_ISSUES_0.2.3.md",
-        "LICENSE",
-        "LICENSE-DOCS.md",
-        "LICENSING.md",
-        "NOTICE",
-        "README.md",
-    }
-)
-
-# Reviewed cleanroom source; personal instances are never release inputs.
-REQUIRED_ROOT_FILES |= frozenset({
-    'cleanroom/ACCEPTANCE.json',
-    'cleanroom/AGENTS.md',
-    'cleanroom/CLEANROOM_STATUS.md',
-    'cleanroom/LICENSE',
-    'cleanroom/LICENSE-DOCS.md',
-    'cleanroom/LICENSING.md',
-    'cleanroom/NOTICE',
-    'cleanroom/README.md',
-    'cleanroom/docs/access-authority.md',
-    'cleanroom/docs/control-boundaries.md',
-    'cleanroom/docs/domain-model.md',
-    'cleanroom/docs/protocol.md',
-    'cleanroom/docs/runtime-entry.md',
-    'cleanroom/docs/task-loops.md',
-    'cleanroom/docs/user-guide.en.md',
-    'cleanroom/docs/user-guide.zh.md',
-    'cleanroom/manifest.json',
-    'cleanroom/pyproject.toml',
-    'cleanroom/t2ag_next/__init__.py',
-    'cleanroom/t2ag_next/__main__.py',
-    'cleanroom/t2ag_next/assets.py',
-    'cleanroom/t2ag_next/cli.py',
-    'cleanroom/t2ag_next/cloud.py',
-    'cleanroom/t2ag_next/continuity.py',
-    'cleanroom/t2ag_next/distribution.py',
-    'cleanroom/t2ag_next/distribution_projection.py',
-    'cleanroom/t2ag_next/exchange.py',
-    'cleanroom/t2ag_next/governance.py',
-    'cleanroom/t2ag_next/groups.py',
-    'cleanroom/t2ag_next/journal.py',
-    'cleanroom/t2ag_next/learning.py',
-    'cleanroom/t2ag_next/migration.py',
-    'cleanroom/t2ag_next/migration_recovery.py',
-    'cleanroom/t2ag_next/model.py',
-    'cleanroom/t2ag_next/planning.py',
-    'cleanroom/t2ag_next/reading_bridge.py',
-    'cleanroom/t2ag_next/reconciliation.py',
-    'cleanroom/t2ag_next/service.py',
-    'cleanroom/t2ag_next/support.py',
-    'cleanroom/t2ag_next/workflows.py',
-    'cleanroom/tests/test_assets.py',
-    'cleanroom/tests/test_cloud.py',
-    'cleanroom/tests/test_continuity.py',
-    'cleanroom/tests/test_continuity_review.py',
-    'cleanroom/tests/test_distribution.py',
-    'cleanroom/tests/test_distribution_projection.py',
-    'cleanroom/tests/test_domain_review.py',
-    'cleanroom/tests/test_exchange.py',
-    'cleanroom/tests/test_governance.py',
-    'cleanroom/tests/test_governance_review.py',
-    'cleanroom/tests/test_groups.py',
-    'cleanroom/tests/test_groups_review.py',
-    'cleanroom/tests/test_groups_time_plan.py',
-    'cleanroom/tests/test_integration.py',
-    'cleanroom/tests/test_journal.py',
-    'cleanroom/tests/test_learning.py',
-    'cleanroom/tests/test_migration.py',
-    'cleanroom/tests/test_migration_recovery.py',
-    'cleanroom/tests/test_migration_recovery_review.py',
-    'cleanroom/tests/test_migration_review.py',
-    'cleanroom/tests/test_observable_journeys.py',
-    'cleanroom/tests/test_planning.py',
-    'cleanroom/tests/test_planning_review.py',
-    'cleanroom/tests/test_reading_bridge.py',
-    'cleanroom/tests/test_reconciliation.py',
-    'cleanroom/tests/test_remote_access.py',
-    'cleanroom/tests/test_service_review.py',
-    'cleanroom/tests/test_support.py',
-    'cleanroom/tests/test_support_journeys.py',
-    'cleanroom/tests/test_workflows.py',
+REQUIRED_FACADE_FILES = frozenset({
+    ".gitattributes",
+    ".gitignore",
+    ".github/scripts/test_verify_release_tree.py",
+    ".github/scripts/verify_release_tree.py",
+    ".github/workflows/release-structure.yml",
+    "AGENTS.md",
+    "INSTALL.md",
+    "LICENSE",
+    "LICENSE-DOCS.md",
+    "LICENSING.md",
+    "NOTICE",
+    "README.md",
+    "en/README.md",
+    "pyproject.toml",
+    "zh/README.md",
 })
 
-REQUIRED_EDITION_FILES = frozenset(
-    {
-        "AGENTS.md",
-        "README.md",
-        "LICENSE",
-        "LICENSE-DOCS.md",
-        "LICENSING.md",
-        "NOTICE",
-        "main/t2ag.md",
-        "cloud/README.md",
-        "cloud/T2AG_PROJECT_INSTRUCTIONS.txt",
-        "cloud/cloud_sync_state.md",
-        "cloud/inbox/README.md",
-        "cloud/outbox/README.md",
-        "main/40_course/_templates/course/_exam/exam_ledger.md.template",
-        "main/40_course/_templates/course/_exam/index.md.template",
-        "main/40_course/_templates/course/_exam/papers/_README.md.template",
-    }
+FORBIDDEN_PREFIXES = (
+    "runtime/",
+    "instance/",
+    "work-orders/",
+    "development/",
+    "governance/",
+    "artifacts/",
+    "tmp/",
+    "_archive/",
+    "docs/audits/",
+    "cleanroom/",
 )
 
-FORBIDDEN_EDITION_FILES = frozenset(
-    {
-        # Historical private grants do not ship in current public GitHub copies.
-        "INVITED_USE_GRANT.md",
-        # The 2026-08-21 Skeleton boundary explicitly keeps this instance ledger out.
-        "main/30_group/recommendations.md",
-    }
-)
-
-ROOT_AGENTS_MARKERS = (
-    "Choose your language / 选择你的语言",
-    "There is no default",
-    "sibling target named `t2ag`",
-    "language choice is not deletion authorization",
-    "语言无默认值",
-    "Authorization is non-amplifying",
-    "stopped_budget",
-    "token",
-)
+FORBIDDEN_SEGMENTS = frozenset({
+    "__pycache__",
+    ".venv",
+    ".venv-pdf",
+    ".pytest_cache",
+    "work-orders",
+    "audits",
+})
 
 ROOT_INSTALL_MARKERS = (
     "Choose your language / 选择你的语言",
-    "There is **no default language**",
-    "named exactly `t2ag`",
-    "Only after successful initialization and verification",
-    "Do not delete it without explicit confirmation",
+    "no default language",
     "目标已存在即停止",
 )
 
+SAFE_EMAIL_DOMAINS = frozenset({"example.com", "example.org", "example.net"})
 
-def _git(*args: str) -> str:
-    environment = os.environ.copy()
-    environment["GIT_OPTIONAL_LOCKS"] = "0"
-    completed = subprocess.run(
+PRIVACY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("host_user_path_windows", re.compile(r"(?i)[a-z]:[\\/](?:Users|Documents and Settings)[\\/][A-Za-z0-9_][A-Za-z0-9_ .\-]*")),
+    ("host_user_path_posix", re.compile(r"/(?:Users|home)/[A-Za-z0-9_][A-Za-z0-9_.\-]*(?=/|\s|$|[\"'`])")),
+    ("session_uuid", re.compile(r"(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b")),
+    ("secret_assignment", re.compile(r"(?i)(?:api[_-]?key|access[_-]?token|secret[_-]?key|password)\s*[:=]\s*[\"']?[A-Za-z0-9_.\-]{12,}")),
+    ("private_key_block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+)
+EMAIL_PATTERN = re.compile(r"(?<![A-Za-z0-9._%+\-])([A-Za-z0-9._%+\-]+@([A-Za-z0-9.\-]+\.[A-Za-z]{2,}))")
+FENCE_LINE = re.compile(r"^\s*(`{3,}|~{3,})")
+INLINE_CODE = re.compile(r"`[^`]+`")
+MD_INLINE_LINK = re.compile(r"!\[[^\]]*\]\(([^)]+)\)|\[[^\]]+\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)")
+MD_REF_LINK = re.compile(r"^\s*\[[^\]]+\]:\s*(\S+)")
+HTML_ATTR_LINK = re.compile(r"(?i)(?:href|src)=[\"']([^\"']+)[\"']")
+
+
+def _git(*args: str, text_mode: bool = True) -> str | bytes:
+    env = os.environ.copy()
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    proc = subprocess.run(
         ["git", "-c", "core.fsmonitor=false", "-C", str(ROOT), *args],
         check=False,
         capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        env=environment,
+        env=env,
     )
-    if completed.returncode:
-        detail = completed.stderr.strip() or completed.stdout.strip()
+    if proc.returncode:
+        detail = proc.stderr.decode("utf-8", "replace").strip() or proc.stdout.decode("utf-8", "replace").strip()
         raise RuntimeError(f"git {' '.join(args)} failed: {detail}")
-    return completed.stdout
+    return proc.stdout.decode("utf-8", "replace") if text_mode else proc.stdout
 
 
-def committed_tree(treeish: str) -> tuple[str, set[str]]:
+def load_committed_payload(treeish: str) -> tuple[str, dict[str, bytes]]:
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", treeish):
         raise ValueError(f"invalid tree name: {treeish!r}")
-    tree = _git("rev-parse", "--verify", f"{treeish}^{{tree}}").strip()
-    if not re.fullmatch(r"[0-9a-fA-F]{40,64}", tree):
-        raise RuntimeError(f"git returned an invalid tree object: {tree!r}")
-    paths = {
-        line.strip().replace("\\", "/")
-        for line in _git("ls-tree", "-r", "--name-only", tree).splitlines()
-        if line.strip()
-    }
-    return tree, paths
+    tree = str(_git("rev-parse", "--verify", f"{treeish}^{{tree}}")).strip()
+    raw_list = _git("ls-tree", "-r", "-z", tree, text_mode=False)
+    assert isinstance(raw_list, bytes)
+    payload: dict[str, bytes] = {}
+    for entry in raw_list.split(b"\0"):
+        if not entry:
+            continue
+        meta, rel = entry.split(b"\t", 1)
+        oid = meta.split(b" ")[2].decode("ascii")
+        rel_path = rel.decode("utf-8").replace("\\", "/")
+        raw_blob = _git("cat-file", "blob", oid, text_mode=False)
+        assert isinstance(raw_blob, bytes)
+        payload[rel_path] = raw_blob
+    return tree, payload
 
 
-def worktree_paths() -> set[str]:
-    tracked = {
-        line.strip().replace("\\", "/")
-        for line in _git("ls-files", "--cached").splitlines()
-        if line.strip()
-    }
-    deleted = {
-        line.strip().replace("\\", "/")
-        for line in _git("ls-files", "--deleted").splitlines()
-        if line.strip()
-    }
-    untracked = {
-        line.strip().replace("\\", "/")
-        for line in _git("ls-files", "--others", "--exclude-standard").splitlines()
-        if line.strip()
-    }
-    return (tracked - deleted) | untracked
+def load_worktree_payload() -> dict[str, bytes]:
+    tracked = {line.strip().replace("\\", "/") for line in str(_git("ls-files", "--cached")).splitlines() if line.strip()}
+    deleted = {line.strip().replace("\\", "/") for line in str(_git("ls-files", "--deleted")).splitlines() if line.strip()}
+    untracked = {line.strip().replace("\\", "/") for line in str(_git("ls-files", "--others", "--exclude-standard")).splitlines() if line.strip()}
+    paths = (tracked - deleted) | untracked
+    payload: dict[str, bytes] = {}
+    for rel in sorted(paths):
+        p = ROOT.joinpath(*PurePosixPath(rel).parts)
+        if p.is_file() and not p.is_symlink():
+            payload[rel] = p.read_bytes()
+    return payload
 
 
-def split_surface(paths: set[str]) -> tuple[set[str], dict[str, set[str]]]:
-    editions: dict[str, set[str]] = {edition: set() for edition in EDITIONS}
-    root: set[str] = set()
-    for path in paths:
-        matched = False
-        for edition in EDITIONS:
-            prefix = f"{edition}/"
-            if path.startswith(prefix):
-                editions[edition].add(path[len(prefix) :])
-                matched = True
-                break
-        if not matched:
-            root.add(path)
-    return root, editions
+def _forbidden_reason(rel_path: str) -> str | None:
+    norm = rel_path.replace("\\", "/")
+    lowered = norm.casefold()
+    for prefix in FORBIDDEN_PREFIXES:
+        if lowered.startswith(prefix):
+            return f"forbidden prefix {prefix}"
+    for part in PurePosixPath(norm).parts:
+        if part.casefold() in FORBIDDEN_SEGMENTS:
+            return f"forbidden segment {part}"
+    if lowered.endswith((".pyc", ".pyo")):
+        return "compiled bytecode artifact"
+    return None
 
 
-def validate_paths(paths: set[str]) -> list[str]:
+def _scan_markdown_links(rel_path: str, text: str, valid_paths: set[str]) -> list[str]:
     findings: list[str] = []
-    root, editions = split_surface(paths)
+    in_fence: str | None = None
+    for line_no, raw_line in enumerate(text.splitlines(), start=1):
+        m_fence = FENCE_LINE.match(raw_line)
+        if m_fence:
+            tok = m_fence.group(1)
+            if in_fence is None:
+                in_fence = tok
+            elif tok[0] == in_fence[0] and len(tok) >= len(in_fence) and not raw_line[m_fence.end():].strip():
+                in_fence = None
+            continue
+        if in_fence is not None:
+            continue
 
-    missing_root = sorted(REQUIRED_ROOT_FILES - root)
-    unexpected_root = sorted(root - REQUIRED_ROOT_FILES)
-    if missing_root:
-        findings.append(f"root missing required files: {missing_root}")
-    if unexpected_root:
-        findings.append(f"root has unregistered files: {unexpected_root}")
+        stripped = INLINE_CODE.sub("", raw_line)
+        hrefs: list[str] = []
+        for m in MD_INLINE_LINK.finditer(stripped):
+            hrefs.append(m.group(1) or m.group(2))
+        m_ref = MD_REF_LINK.match(stripped)
+        if m_ref:
+            hrefs.append(m_ref.group(1))
+        for m in HTML_ATTR_LINK.finditer(stripped):
+            hrefs.append(m.group(1))
 
-    for edition in EDITIONS:
-        surface = editions[edition]
-        missing = sorted(REQUIRED_EDITION_FILES - surface)
-        forbidden = sorted(FORBIDDEN_EDITION_FILES & surface)
-        if missing:
-            findings.append(f"{edition} missing required files: {missing}")
-        if forbidden:
-            findings.append(f"{edition} contains forbidden instance files: {forbidden}")
-        outbox = sorted(path for path in surface if path.startswith("cloud/outbox/"))
-        if outbox != ["cloud/outbox/README.md"]:
-            findings.append(
-                f"{edition} Skeleton outbox must contain only its tracked README: {outbox}"
-            )
-
-    zh_only = sorted(editions["zh"] - editions["en"])
-    en_only = sorted(editions["en"] - editions["zh"])
-    if en_only:
-        findings.append(
-            "en has files absent from zh (orphans not allowed): "
-            f"en_only={en_only[:20]}"
-        )
-    if zh_only:
-        # zh 正本可先行：跨发行逐文件 parity 已裁为不可满足契约（J3, T2AC
-        # closeout workorder 14.95）；EN 同步在途期间 zh 领先属常态（14.130）。
-        # zh 领先的文件只记 NOTE，不构成 FAIL。
-        print(f"NOTE: zh leads en by {len(zh_only)} files (allowed): {zh_only[:20]}")
+        for href in hrefs:
+            parsed = urlsplit(href)
+            target = unquote(parsed.path)
+            if parsed.scheme in {"http", "https", "mailto"}:
+                parts = [p.casefold() for p in target.split("/") if p]
+                if any(p in FORBIDDEN_SEGMENTS for p in parts):
+                    findings.append(f"{rel_path}:{line_no}: internal URL reference {href}")
+                continue
+            if parsed.scheme or parsed.netloc:
+                findings.append(f"{rel_path}:{line_no}: unsafe link scheme {href}")
+                continue
+            if not target or "\\" in target or target.startswith("/"):
+                if target:
+                    findings.append(f"{rel_path}:{line_no}: non-portable link {href}")
+                continue
+            resolved = posixpath.normpath(posixpath.join(posixpath.dirname(rel_path), target))
+            if resolved == ".." or resolved.startswith("../") or _forbidden_reason(resolved) is not None:
+                findings.append(f"{rel_path}:{line_no}: escaping/forbidden link {href} -> {resolved}")
+                continue
+            exists = (resolved in valid_paths) or any(p.startswith(resolved + "/") for p in valid_paths)
+            if not exists and rel_path == "docs/runtime-entry.md":
+                root_res = posixpath.normpath(target)
+                if root_res != ".." and not root_res.startswith("../"):
+                    exists = (root_res in valid_paths) or any(p.startswith(root_res + "/") for p in valid_paths)
+            if not exists:
+                findings.append(f"{rel_path}:{line_no}: broken relative link {href} -> {resolved}")
     return findings
 
 
-def validate_root_agents(content: str) -> list[str]:
-    missing = [marker for marker in ROOT_AGENTS_MARKERS if marker not in content]
-    return [f"root AGENTS.md lacks governance markers: {missing}"] if missing else []
+def validate_payload(payload: dict[str, bytes], *, private_terms: list[str] | None = None, expected_runtime_paths: set[str] | None = None) -> list[str]:
+    findings: list[str] = []
+    paths = set(payload)
+
+    for rel in sorted(paths):
+        reason = _forbidden_reason(rel)
+        if reason is not None:
+            findings.append(f"forbidden path {rel}: {reason}")
+
+    missing_facade = sorted(REQUIRED_FACADE_FILES - paths)
+    if missing_facade:
+        findings.append(f"missing required facade/CI files: {missing_facade}")
+
+    if expected_runtime_paths is not None:
+        allowed = expected_runtime_paths | REQUIRED_FACADE_FILES
+        missing_rt = sorted(expected_runtime_paths - paths)
+        unexpected = sorted(paths - allowed)
+        if missing_rt:
+            findings.append(f"missing declared runtime files: {missing_rt[:20]}")
+        if unexpected:
+            findings.append(f"unwhitelisted files present: {unexpected[:20]}")
+
+    if "AGENTS.md" in payload and "docs/runtime-entry.md" in payload:
+        if payload["AGENTS.md"] != payload["docs/runtime-entry.md"]:
+            findings.append("AGENTS.md has drifted from docs/runtime-entry.md")
+
+    if "INSTALL.md" in payload:
+        inst_text = payload["INSTALL.md"].decode("utf-8", "replace")
+        missing_markers = [m for m in ROOT_INSTALL_MARKERS if m not in inst_text]
+        if missing_markers:
+            findings.append(f"INSTALL.md lacks required no-default-language markers: {missing_markers}")
+
+    folded_terms = [(idx, t.casefold(), t.encode("utf-8").lower()) for idx, t in enumerate(private_terms or [], start=1) if t]
+    for rel, raw in sorted(payload.items()):
+        try:
+            text = raw.decode("utf-8-sig")
+            is_text = True
+        except UnicodeDecodeError:
+            text = ""
+            is_text = False
+
+        if is_text:
+            for line_no, line in enumerate(text.splitlines(), start=1):
+                folded = line.casefold()
+                for ordinal, f_term, _ in folded_terms:
+                    if f_term in folded:
+                        findings.append(f"{rel}:{line_no}: matched private term #{ordinal} (redacted)")
+                for label, pattern in PRIVACY_PATTERNS:
+                    if pattern.search(line):
+                        findings.append(f"{rel}:{line_no}: matched {label}")
+                for m_email in EMAIL_PATTERN.finditer(line):
+                    domain = m_email.group(2).casefold()
+                    if domain not in SAFE_EMAIL_DOMAINS:
+                        findings.append(f"{rel}:{line_no}: non-example email *@{domain}")
+            if rel.endswith(".md"):
+                findings.extend(_scan_markdown_links(rel, text, paths))
+        else:
+            low = raw.lower()
+            for ordinal, _, b_term in folded_terms:
+                if b_term and b_term in low:
+                    findings.append(f"{rel}:1: matched private term #{ordinal} in binary (redacted)")
+    return findings
 
 
-def validate_root_install(content: str) -> list[str]:
-    missing = [marker for marker in ROOT_INSTALL_MARKERS if marker not in content]
-    return [f"root INSTALL.md lacks language-selection markers: {missing}"] if missing else []
+def _load_terms(path: Path | None) -> list[str]:
+    if path is None:
+        return []
+    return [line.strip() for line in path.read_text(encoding="utf-8-sig").splitlines() if line.strip() and not line.strip().startswith("#")]
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group()
-    source.add_argument("--tree", default="HEAD", help="committed Git tree to verify")
-    source.add_argument(
-        "--worktree",
-        action="store_true",
-        help="pre-commit preview only; never proves GitHub contents",
-    )
+    src = parser.add_mutually_exclusive_group()
+    src.add_argument("--tree", default="HEAD", help="Committed Git tree to verify")
+    src.add_argument("--worktree", action="store_true", help="Pre-commit worktree preview only")
+    parser.add_argument("--private-terms", type=Path, default=None, help="Optional local private-terms list outside repo")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    terms = _load_terms(args.private_terms)
     try:
         if args.worktree:
             identity = "WORKTREE_PREVIEW_ONLY"
-            paths = worktree_paths()
-            agents = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-            install = (ROOT / "INSTALL.md").read_text(encoding="utf-8")
+            payload = load_worktree_payload()
         else:
-            identity, paths = committed_tree(args.tree)
-            agents = _git("show", f"{identity}:AGENTS.md")
-            install = _git("show", f"{identity}:INSTALL.md")
+            identity, payload = load_committed_payload(args.tree)
     except (OSError, RuntimeError, ValueError) as exc:
         print(f"FAIL: unable to read release surface: {exc}", file=sys.stderr)
         return 2
 
-    findings = (
-        validate_paths(paths)
-        + validate_root_agents(agents)
-        + validate_root_install(install)
-    )
+    sys.path.insert(0, str(ROOT))
+    from t2ag_next import __version__, distribution  # noqa: E402
+
+    expected_runtime = set(distribution.source_files(ROOT))
+    findings = validate_payload(payload, private_terms=terms, expected_runtime_paths=expected_runtime)
     if findings:
-        for finding in findings:
-            print(f"FAIL: {finding}")
+        for f in findings:
+            print(f"FAIL: {f}")
         print(f"result: {len(findings)} FAIL ({identity})")
         return 1
 
-    _root, editions = split_surface(paths)
-    print(
-        "PASS: public release tree "
-        f"{identity}; zh={len(editions['zh'])} files; en={len(editions['en'])} files"
-    )
+    print(f"PASS: T2AG {__version__} public release tree {identity}; total_files={len(payload)}; runtime_files={len(expected_runtime)}")
+    if not args.worktree:
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="t2ag-ci-smoke-") as tmp:
+            troot = Path(tmp)
+            src_dir = troot / "src"
+            for rel, raw in payload.items():
+                dest = src_dir.joinpath(*PurePosixPath(rel).parts)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(raw)
+            zip_out = troot / f"t2ag-{__version__}-ci.zip"
+            rt_en = troot / "rt-en"
+            smoke_steps = (
+                (src_dir, ["package", str(src_dir), str(zip_out)]),
+                (src_dir, ["package-verify", str(zip_out)]),
+                (src_dir, ["install", str(zip_out), str(rt_en), "--language", "en"]),
+                (rt_en, ["--instance", str(troot / "inst-en"), "init", "--language", "en"]),
+                (rt_en, ["--instance", str(troot / "inst-en"), "doctor", "--full"]),
+                (rt_en, ["doctor", "--semantics", "--language", "en"]),
+            )
+            for cmd_cwd, subcmd in smoke_steps:
+                cmd = [sys.executable, "-E", "-s", "-X", "utf8", "-B", "-m", "t2ag_next", *subcmd]
+                p = subprocess.run(cmd, cwd=str(cmd_cwd), capture_output=True, text=True, encoding="utf-8", errors="replace")
+                if p.returncode != 0:
+                    print(f"FAIL: CI cleanroom smoke failed on {subcmd}:\n{p.stderr or p.stdout}", file=sys.stderr)
+                    return 1
+        print(f"PASS: CI cleanroom package + install + init + doctor smoke succeeded for {__version__}")
     if args.worktree:
         print("NOTE: worktree preview does not prove committed or GitHub contents")
     return 0

@@ -1,138 +1,139 @@
-# T2AG 0.2.4 Skeleton
+# T2AG 0.3.4 中文公开导览
 
-> 空实例原件。它可复制为新的 T2AG 实例，但自身不得承载真实学生数据。
-> 复制到任意新目录后，未初始化 profile 仍按 Skeleton 空模板验收；完成
-> `first_run.md` 并把 profile 改为 initialized 后，该副本自动按个人实例验收，
-> 不依赖目录名。被维护为发行源的 Skeleton 仓本身永远保持空模板身份。
+> 返回总入口：[`../README.md`](../README.md) · 安装与升级：[`../INSTALL.md`](../INSTALL.md) · 英文导览：[`../en/README.md`](../en/README.md)
+> 全链路流程图：[`../docs/t2ag-flow.zh.md`](../docs/t2ag-flow.zh.md) · 中文使用手册：[`../docs/user-guide.zh.md`](../docs/user-guide.zh.md)
 
-空模板识别标记：`t2ag-skeleton`。复制后的目录可以自由改名；完成首次初始化后，
-系统改由 profile 的 `initialization_status` 识别个人实例。
+欢迎来到 **T2AG（Talk to AI and Grow）0.3.4** 中文入口。本页用白盒视角说明：下载本仓后目录如何分工、你的个人学习实例长什么样、日常上课与停课在后台经历了哪些步骤，以及最常用的命令如何组合。
 
-0.2.4 Skeleton 处于开发态：首次启动以一次可跳过的条件对话和一次完整方案审阅推进，
-Edition 固定 `zh-CN`；安装器把所选 Edition 复制为同级 `t2ag/`，发行源默认保留且不另设
-删除询问。版本状态为
-`complete / not_run / not_claimed`；它不含真实课程活动、AR、书籍、sidecar、候选贡献或
-消费回执。最近 release 资格基线仍为 0.2.3。
+---
 
-本 Skeleton 作为可复用开源基础持续维护，通用教学机制由真实实例反馈验证后再吸收，
-但不携带真实学生、课程进度或个人原话。
+## 1. 三层物理分离结构（发行源 / `runtime` / `instance`）
 
-**使用许可**：从公开 GitHub 仓取得的副本中，代码按 Apache-2.0、散文按
-CC BY-SA 4.0 授权；路径边界见 `LICENSING.md`，归属声明见 `NOTICE`。
+T2AG 严格区分**代码包**、**已装运行环境**与**个人学习实例**，确保任何一次程序更新都不会碰坏学生的历史账本：
 
-## 学生从这里开始
+```text
+<工作目录>/
+├─ t2ag-release-source/       [第 1 层：只读发行源] 克隆或解压得到的本仓库，可打包出候选 .zip
+├─ t2ag-runtime/              [第 2 层：运行环境 runtime/] 由 install 命令生成，无状态、可并存多版本
+│  ├─ AGENTS.md               Agent 启动页（与 docs/runtime-entry.md 逐字节同源）
+│  ├─ installation.json       显式记录绑定的语言（zh）与 instance_path / instance_id
+│  ├─ docs/                   运行协议章节（entry-*.md）、白盒流程图与内建教师模板
+│  └─ t2ag_next/              Python 标准库运行时（core / domains / service / projections / guides）
+└─ my-learning-instance/      [第 3 层：个人实例 instance/] 归学生所有，承载账本、教材资产与阅读页
+   ├─ _store/                 追加式权威存储（1 主链 + 2 副链 + 内容寻址资产）
+   ├─ exports/                分课程/分课次的固定学生讲义与独立学习记录
+   ├─ README.md & memory.md   人类可读总导航与近期学习记忆摘要
+   └─ 10_学生 .. 90_治理记录/   九大可读实例域（由账本确定性派生，绝不反向覆盖账本）
+```
 
-告诉 Agent 你想学什么、希望做到什么，以及你愿意提供的条件；其余可以跳过。Agent 会先
-完整展示一份可修改的参考学习方案，等你确认后才创建课程，并直接给出第一步。学生不需要
-理解内部 ID、测试数量、Doctor 或维护命令；完整首次体验见 `main/50_playbook/first_run.md`。
+- **默认同目录或独立目录均可**：首次 `install <package.zip> <path-to-runtime> --language zh` 会在 `<path-to-runtime>/instance` 初始化新实例；升级时 `upgrade` 会创建全新的运行目录并指向同一个既有 `instance/`，旧运行目录完整保留以便随时回退。
+- **无默认语言**：安装或初始化时必须显式传入 `--language zh`（或 `--language en`），程序绝不根据操作系统环境静默猜测。
 
-## Operator：启动编队与诊断
+---
 
-默认可使用三个 Agent：一个主 Agent负责欢迎、用户交互、join 与唯一写回；Runtime
-Sentinel 只读检查 runtime Doctor 和 state；Context Prefetcher 只读消费 L0 并回交最小
-结构化 handoff。健康实例的时间目标按驱动分档（canonical 在 `startup_orchestration.md` §一）：
-critical route ≤10 秒；**非 textbook** 第一条可执行学习内容 ≤15 秒；**textbook** 须先完成同
-snapshot 的 Scope 文本与视觉消费，与完整 `recovery-settled` 一并以 45–60 秒为目标。
-辅助 Agent 不可用时
-降级，但不得跳过闸门。空模板 profile 使用 `agent_collaboration_preferences.v1` 的通用默认
-`agent_pool_limit: 6`、`agent_max_active: 3`、`agent_parallel_startup: enabled`；前者是含
-Main 的身份池容量，后者是含 Main 的同时运行上限，首次启动时可由学生覆盖。该偏好
-还默认 `agent_startup_readiness: learning_ready_first`、后台只播报阻断项；它不授予写入、
-结课、迁移或 RT3 权限。启动编队与施工辅助预算不同：日常接管可用两个只读辅助，普通
-改系统/验证仍默认一个辅助、三条测试、十分钟。完整规则见
-`main/50_playbook/startup_orchestration.md`。
+## 2. 个人实例九大可读域（`10_学生` ～ `90_治理记录`）
 
-## 快速开始
+运行 `notebook` 后，系统会从 `_store/` 账本单向生成结构化 Markdown 笔记本，所有中文标题与含括号名称保持 UTF-8 原样可读（仅对空格、`%`、`(`、`)` 做安全链接转义，彻底告别 `%E6%95...` 乱码）：
 
-1. 先进入**包含本 README 的中文版本目录**，再把当前目录复制到一个全新的目标目录，
-   排除 `.git/` 与运行缓存。这样既适用于独立 Skeleton checkout，也适用于公开双语仓的
-   `zh/` 目录：
+| 实例目录 | 存放内容与人类阅读用途 |
+|---|---|
+| `10_学生/` | 学生档案、学习偏好、个人表达禁忌、阅读书目（`阅读/`）与持续实践（`持续实践_EG/`） |
+| `20_教师/` | 内建教师模板（`T001`）、共享个性化覆盖层（`overlay`）及 `课程—教师映射.md` |
+| `30_学习计划/` | 学习条件记录、培养方案、待确认草案与已确认生效的学习计划历史 |
+| `40_课程/` | 各门课程主页（`README.md`）、知识网络字符图、分课次讲义链接、练习与错题复测台账 |
+| `50_技能与规则/` | **14 项内建流程技能可读摘要**（标题、触发时机、用途概览）与实例自定义现役规则 |
+| `60_复利/` | 跨课程沉淀的想法（`想法/`）、反思（`反思/`）、方法（`方法/`）、关键推理（`关键推理/`）与实际使用反馈 |
+| `70_资料/` | 导入教材原件元数据、页码映射与共享参考资料索引 |
+| `80_跨项目接口/` | 外部系统只读检查、云端基线说明与跨项目交换契约视图 |
+| `90_治理记录/` | 实例级问题追踪（`problemlog`）、维护完成回执与变更日志（`changelog`） |
 
-   **Windows（PowerShell）**：
+> **单向派生铁律**：阅读页是供人和编辑器浏览的派生视图，不是第二份可写数据库。系统在 `session.close` 停课时先把停点与学习时长稳妥写进账本，随后自动局部刷新实例首页 `README.md`、`memory.md`（若关联具体课程，一并刷新课程目录与该课 `README.md`），刷新状态记入回执的 `readable_pages`；其余受管页原字节保留，若检测到你手工批注过目标页则报 `VIEW_CONFLICT` 保护原稿，绝不静默覆盖，也不会回滚已保存的停课记录。
 
-   ```powershell
-   $target = Join-Path $env:USERPROFILE "Documents\my-t2ag"
-   robocopy . $target /E /XD .git __pycache__ .venv .cache .recovery .staging .uploads
-   Set-Location $target
-   ```
+---
 
-   **macOS ／ Linux（bash）**：只用 `tar`，不依赖 `rsync`。
+## 3. 双课堂模式与防刷屏呈现底线
 
-   ```bash
-   set -eu
-   target="$HOME/Documents/my-t2ag"
-   test ! -e "$target" || { echo "目标已存在：$target" >&2; exit 1; }
-   mkdir -p "$target"
-   tar -cf - \
-     --exclude='.git' --exclude='__pycache__' --exclude='.venv' \
-     --exclude='.cache' --exclude='.recovery' --exclude='.staging' --exclude='.uploads' \
-     . | (cd "$target" && tar -xf -)
-   cd "$target"
-   for required in AGENTS.md README.md main/t2ag.md; do
-     test -e "$required" || { echo "副本缺 $required" >&2; exit 1; }
-   done
-   test ! -e .git || { echo "个人实例不得含 .git" >&2; exit 1; }
-   ```
+T2AG 支持在同一套 `rules6` 动作契约下按课程或块切换两种教学节奏：
 
-2. 在目标目录按 `startup_orchestration.md` 并行运行三条只读启动支路
-   （Main welcome ／ Runtime Sentinel ／ Context Prefetcher）。单 Agent 环境才降级为
-   下列顺序执行——**注意五条命令属于上述三条支路，不是五条支路**，且
-   **critical 必须先跑**（canonical 健康路径是 critical-first，Markdown 全量在其后）：
+1. **`handout_guided`（结构化讲义引导模式）**
+   适合概念精讲、定理拆解与教材主线推进。在 `log_first` 交付下，教师运行 `classroom-reply <reply.json>` 将已获票的本块讲义安全暂存进 `exports/<course>/<lesson>/teaching_log.md`，直接生成带真实行号定位的**三行指路短卡**（由宿主在聊天框发给学生展示链接后再记 `block.present`；其他讲义交付方式或恢复历史回执仍用 `lesson-stage <ticket>`）：
+   - 第 1 行：独立成行的讲义真实定位可点击链接；
+   - 第 2 行：一句话交代本块路标（**严禁在聊天框重贴讲义全文或长篇推导**）；
+   - 第 3 行：末尾单句当前确认门短问（例题首块只给题面停下等思路，长证明一次只走一支）。
+2. **`stepwise_qa`（苏格拉底渐进问答模式）**
+   适合习题演练、证明思路探路与抽查答辩，支持 `direct_chat` 按问微切互动。
 
-   **Windows（PowerShell）**：
+### 课堂关键保护机制
+- **底线同源内联（`teaching_floor`）**：每次 `resume <course>` 顶层直接内联教师不可覆盖核心准则、置顶学生个人禁忌、生效呈现指南与当前块冻结判据（`current_criterion`），无需靠碰运气翻找长文档。
+- **跨会话续讲定位（`continuation_orientation`）**：换新对话续讲未完结课次时，`resume` 自动给出已完成块清单与当前位置，引导教师先用 2–3 句交代上次停点与课首抽查原因，再进入当前问题。
+- **教材图文版次预检（`source-edition-check`）**：当同一页同时存有核验文本与整页扫描 PNG 时，备课切块前运行 `source-edition-check <receipt.json>` 对照两边记录的小节标题、例题编号与定理顺序（新建 `preparation.create` 同样强制核验，同一 Scope 未变时直接沿用已有回执），严防错版漏题。
+- **答疑同源同步讲义（`sync_to_handout`）**：课中追问澄清在提交 `question.answer` 时开启 `"sync_to_handout": true`，即可自动同步渲染至对应教学块的讲义受管答疑区并返回新行号。
+- **「我思考一下」零剧透硬边界**：当学生表示先自己想一想时，立即零推导、零提示、零追贴题停步等待，不凑单抢写账本（`classroom-reply` 遇到显式 `pause` 请求或协议列明的暂停短句也会无需读实例直接返回一句安静等待应答，由宿主发送）。
 
-   ```powershell
-   python -B main/70_tools/t2ag_context.py --format critical
-   python -B main/70_tools/t2ag_doctor.py --profile runtime
-   python -B main/70_tools/t2ag_state_refresh.py --check
-   python -B main/70_tools/t2ag_context.py --format markdown
-   python -B main/70_tools/t2ag_context.py --include-l1 --format markdown
-   ```
+---
 
-   **macOS ／ Linux（bash）**：macOS 自 12.3 起不再提供 `python`，只有 `python3`。
+## 4. 三链追加账本与规则治理（`1 主 + 2 副`）
 
-   ```bash
-   python3 -B main/70_tools/t2ag_context.py --format critical
-   python3 -B main/70_tools/t2ag_doctor.py --profile runtime
-   python3 -B main/70_tools/t2ag_state_refresh.py --check
-   python3 -B main/70_tools/t2ag_context.py --format markdown
-   python3 -B main/70_tools/t2ag_context.py --include-l1 --format markdown
-   ```
+个人实例的 `_store/` 采用 **`Journal v4 / checker 2 / CURRENT = 6 (rules6)`** 三链物理分流：
 
-3. 空模板的上下文命令必须返回 `first_run_required`；随后读取 `main/t2ag.md` 和
-   `main/50_playbook/first_run.md`。
-4. 完整展示参考学习方案并取得一次方案确认后，才显式写入 Course 与 Group。
+- **`transactions.jsonl`（学习主链）**：记录学生建档、学习计划、课程备课、出票呈现、问答判分、错题复测与会话开关，携带完整哈希链与检查点加速；
+- **`governance.jsonl`（治理副链）**：独立记录实例问题单（`gov.issue.*`）、自定义规则与维护回执（`gov.maintenance.complete`），维护操作零扰动学习主链版本号；支持用 `skill --category custom_rule --as-of YYYY-MM-DD` 只读查看现役常规自定义规则的 14/40 天闲置折旧提醒（只做观察，退役由人拍板），并在同一问题根因连续复发满两次时由 `doctor` 报出待落实机器防线（`issue.machine_landing_due`）；
+- **`telemetry.jsonl`（遥测副链）**：最佳努力追加记录课堂与宿主 Token 消耗跨度，绝不阻塞课堂事务提交。
 
-**预期输出**（**两态，取决于你拿到的是发行包还是开发树**）：
+---
 
-- **正式发行包**：`doctor --profile runtime` 的发行资格线为 **`0 FAIL, 0 WARN`**。
-- **开发态 Skeleton（直接 clone 本仓）**：**可能**出现 **`0 FAIL, 1 WARN`**，该 WARN 为
-  `VER-BUMP-002 …前驱 <上一版本> candidate_review=not_run`。**这是正常的，不是坏了**：
-  独立复审是包生成之后才发生的事实，Skeleton 内该字段是**构建时快照**，
-  **不得预写为 `passed`**——否则构成「写通过 → 重打包 → 新包未受审」的循环
-  （见 `main/60_journal/t2ag_version_ledger.md` 头部的三分层写入规则）。
-  前驱版本复审完成并回填后该 WARN 即消失；**下一个开发窗口会再次出现**，属正常节律。
-  该版本的最终资格以 **Main 台账与独立评审证据**为准。
+## 5. 三宿主被动 Token 监测（`host-usage`）与 0.3.4 可验证学习能力
 
-若出现 `EA-0003 …可建文件但不能 unlink`，说明该目录所在的挂载不支持删除
-（常见于容器对宿主目录的挂载）——此时**不要在该环境执行任何 git 写操作**，
-换到宿主机执行；其余功能不受影响。见 `main/50_playbook/environment_assumptions.md`。
-出现任何 **FAIL** 都不是预期，请先修再继续。
+无需在课堂每一步手工抄写 Token 数字，`host-usage` 命令支持只读扫描本地宿主会话日志并按 **`time_slice_v1`** 算法归因到具体课堂会话与教学块：
 
-初始化后的来源库存比例只说明选择范围；软预算以完整序列化 Markdown（L0 及
-L0+首个 L1）为准，不把该比例称为端到端 Token 降幅。
+- **支持宿主**：`--host codex`、`--host antigravity`、`--host claude`（支持 `~/.claude/projects` JSONL 与 `message.id` 去重）或 `--host all`；
+- **严格归属隔离**：仅匹配显式携带当前实例 `--instance` 路径或已提交事务 `request_id` 回执的会话树（含子代理分支），自动过滤无关项目对话；
+- **先预览后落盘**：默认只读预览汇总，显式加 `--apply` 才幂等追加写入 `telemetry.jsonl`。
 
-## 发行角色
+`0.3.4` 同时在科学探究、理解深度、阅读旁路与可审计诊断上补齐机器防线：
+- **离线 Fold Atlas 实验图谱（`lab-export`）**：先有归因盲猜（`PREDICTION_REQUIRED`）、再过守恒残差校验（`INVARIANT_CHECK_FAILED`）、最后零外链输出单文件双栏交互式 HTML（`EXTERNAL_ASSET_FORBIDDEN`）；
+- **四维理解细度标尺（`comprehension-atlas` / `read comprehension-depth`）**：保持四维向量独立呈示、绝不折叠单一总分，标出「判对独立但边界未探测」盲区；
+- **长篇阅读旁路与可审计诊断**：`ar-annotation` 安全维护受 `notebook` 保护的 `AR-NNNN.annotation.md`；`doctor --semantics` 返回全量 34 项诊断码的 4 问语义元数据。
 
-- Main：规则与真实实例原件。
-- Skeleton：通用规则与空实例原件。
-- Lite：只能从 Main 单向生成的审查快照。
+---
 
-三个形态都必须携带 runtime/release Doctor 分层、原子检测控制文件、测试选择器、依赖
-清单和树形流程。Main/Skeleton 可执行；Lite 只保留字节一致的只读审查副本。基础文件由
-`t2ag_doctor.py` 的 `BASE_VALIDATION_FILES` 强制检查，不属于可选发布附件；完整流程见
-`main/50_playbook/validation_flow.md`。
+## 6. 快速建档与日常上课命令速查
 
-普通启动、doctor 和首次启动不得创建、删除、重建或升级 `.venv`，也不得自动
-安装依赖、下载教材或生成真实 Engagement。测试按 `main/50_playbook/test_strategy.md`
-从持久原子测试组合；现场计划只存在于内存和标准输出，不生成再删除临时 Python suite。
+假设已按 [`../INSTALL.md`](../INSTALL.md) 安装至 `<path-to-runtime>`（在运行目录内执行会自动读取 `installation.json` 绑定的实例，也可随时显式加 `--instance <path-to-instance>`）：
+
+```console
+# 1. 查看实例首页概览与首次建档提示
+python -B -m t2ag_next --instance <path-to-instance> home --language zh
+
+# 2. 查看首次建档任务回路、内建技能与常规规则闲置观察（只读，不修改状态）
+python -B -m t2ag_next workflow first-plan --language zh
+python -B -m t2ag_next skill --language zh
+python -B -m t2ag_next --instance <path-to-instance> skill --category custom_rule --as-of 2026-11-15
+
+# 3. 课前精确恢复与教材图文版次预检
+python -B -m t2ag_next --instance <path-to-instance> resume <course_id>
+python -B -m t2ag_next --instance <path-to-instance> source-edition-check <receipt.json>
+
+# 4. 讲义先行暂存（生成三行指路短卡）与提交已归因动作请求
+python -B -m t2ag_next --instance <path-to-instance> classroom-reply <reply.json>
+python -B -m t2ag_next --instance <path-to-instance> lesson-stage <ticket_id>
+python -B -m t2ag_next --instance <path-to-instance> act <request.json>
+
+# 5. 结课准备、生成全量可读笔记本、理解图谱与全仓健康自检
+python -B -m t2ag_next --instance <path-to-instance> close-prepare <activity_id>
+python -B -m t2ag_next --instance <path-to-instance> notebook --language zh
+python -B -m t2ag_next --instance <path-to-instance> comprehension-atlas <course_id>
+python -B -m t2ag_next --instance <path-to-instance> doctor --full
+python -B -m t2ag_next doctor --semantics --language zh
+
+# 6. 只读预览三宿主被动 Token 用量归因
+python -B -m t2ag_next --instance <path-to-instance> host-usage --host all
+```
+
+---
+
+## 7. 延伸阅读与白盒文档地图
+
+- **使用与结构文档**：[中文使用指南](../docs/user-guide.zh.md) · [全链路白盒流程图](../docs/t2ag-flow.zh.md) · [运行时结构说明](../docs/structure.md) · [个人实例目录说明](../docs/instance-layout.md) · [动作请求示例指南](../docs/action-guide.md) · [Token 估算与实测说明](../docs/token-estimation.md)
+- **Agent 运行协议**：[启动页 `AGENTS.md`](../AGENTS.md) · [保存边界 `entry-save.md`](../docs/entry-save.md) · [教学与结课 `entry-teaching.md`](../docs/entry-teaching.md) · [检查与维护 `entry-checks.md`](../docs/entry-checks.md) · [外部接口与升级 `entry-external.md`](../docs/entry-external.md)
+- **五大源码子包白盒导读**：[`core`](../t2ag_next/core/README.md) · [`domains`](../t2ag_next/domains/README.md) · [`service`](../t2ag_next/service/README.md) · [`projections`](../t2ag_next/projections/README.md) · [`guides`](../t2ag_next/guides/README.md)

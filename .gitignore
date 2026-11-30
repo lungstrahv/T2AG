@@ -1,4 +1,5 @@
 .venv/
+.venv-*/
 .tools/
 .uploads/
 .agents/
@@ -6,14 +7,13 @@
 .recovery/
 .activity_txn/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 .cache/
 *.exe
 *.o
-# SQL 运行时数据（schema.sql 等文本脚本仍然入库）
 *.db
 *.sqlite
 *.sqlite3
@@ -21,5 +21,9 @@ __pycache__/
 *.db-wal
 *.db-shm
 .env
-# Large local archives under compatibility courses (live content is layered; recovery holds cold copies)
-main/30_courses/*.zip
+instance/
+instances/
+runtime/
+runtime-history/
+work-orders/
+artifacts/

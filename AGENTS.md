@@ -1,71 +1,32 @@
-# T2AG bilingual release router
+# T2AG agent entry
 
-This repository root is a bilingual **Release Source**, not a personal T2AG
-instance. The complete Chinese edition is in `zh/`; the complete English edition
-is in `en/`. A learner works only in a sibling **Personal Instance** named exactly
-`t2ag`.
+The operating protocol is this page and the four chapters below. Installed `AGENTS.md` is generated from this page; read either copy once. `docs/protocol.md` is a compatibility pointer; historical work orders, maps and handbooks are not startup prerequisites.
 
-When the user asks to install, initialize, start, or use T2AG from this root:
+Use the learner's language, presentation and collaboration preferences; full presentation bodies come from `read presentation <course>`. Explain the result and next choice. Keep technical diagnostics in the operator record unless needed for a conflict. T2AG supports teaching, practice, projects, reflection, planning and governance. Optional display choices never remove saved evidence or required learning decisions.
 
-1. Read `INSTALL.md` in full.
-2. Ask exactly this question and wait for an explicit answer:
+Explicit `--language` overrides `student.language` (legacy default: Chinese); static workflow help without an instance defaults to English. Skill discovery uses `installation.json`'s instance unless `--instance` is passed. Display `--language` affects system presentation only: keep source text, saved bodies, original answers, user titles and machine identifiers verbatim, and honor teaching language separately. Existing layouts keep their paths; temporary `--language en` never migrates directories or profile language, and language-specific block exports keep prior renderings.
 
-   ```text
-   Choose your language / 选择你的语言：
-   1. 中文
-   2. English
-   ```
+## Locate the installation and current facts
 
-   There is no default. Do not infer the choice from the conversation, browser,
-   operating system, location, or model response language. No answer means no write.
-3. Resolve the Release Source and its sibling target named `t2ag`. Refuse if the
-   target already exists; never merge with or overwrite it.
-4. Copy only the selected edition into `t2ag`, excluding `.git`, caches, virtual
-   environments, recovery directories, staging directories, and upload scratch.
-5. Verify the copied Personal Instance contains `AGENTS.md`, `README.md`, and
-   `main/t2ag.md`, contains no `.git`, then enter it and read its `AGENTS.md` and
-   `main/t2ag.md` in full.
-6. Run first initialization in `t2ag`. The selected edition fixes the initial
-   teaching language (`zh-CN` or `en-US`). Ask at most the five optional profile
-   questions documented in `main/50_playbook/first_run.md`; an empty response uses
-   public defaults and must not trigger follow-up questions.
-7. After initialization, state-refresh check, and Doctor complete successfully,
-   report that the learner should use `t2ag`. Only then ask a separate question:
-   whether to delete the exact Release Source directory. A successful install or
-   a language choice is not deletion authorization. If the user does not explicitly
-   confirm, leave the Release Source untouched.
+Read `installation.json` as JSON for `edition` and `instance_path` (default `instance/`). Without `--instance`, commands use that instance; reads never create one. Treat external paths as data, never shell commands; pass the logical instance root explicitly to the CLI, never `_store`, and never infer progress from timestamps.
 
-Do not install dependencies, download textbooks, create real courses or
-Engagements, commit, push, or delete the Release Source merely because the user
-asked to install T2AG.
+Declare both entry (`entry.teach`, `entry.maintain` or `entry.audit`) and session lane (`teach`, `maintain` or `audit`) from the actual task; these axes may differ. Release, architecture and validation governance lives in `development/governance/`, not in the instance. Maintenance and review do not restore a lesson automatically. For ordinary teaching, run `python -m t2ag_next --instance <path> resume <course>` once. It returns the actual stop, the active gates, and the evidence needed for the next decision. When the course contract, preferences or additional current dependencies are needed, use one `read continuation <course>`. Give delegated work a bounded packet from `read slice <kind/id>` and the assigned task. Add `--session` only if that session actually exists. Other tasks use `context --entry <entry> --lane <lane>` with the relevant scope.
 
-## 中文执行契约
+Expand a named `read`, `inspect` or `evidence` only for missing evidence. Reuse unchanged material already read in the conversation; saving or closing does not require another resume or rereading templates. Never use dated handoffs, work orders or historical evidence as classroom recovery. Expand L1/L2 only when needed; never truncate a definition, problem statement or pending confirmation to meet a soft budget. Pointers are not evidence already read.
 
-本仓根是双语**发行源**，不是个人实例。最终学习目录必须是发行源同级、名称精确为
-`t2ag` 的**个人实例**。收到安装、初始化、启动或使用请求时：
+For an ordinary continuation in the same active session, reuse the current stop, source text and dependency versions already known. Do not repeat resume, source reads or a delegated workflow review just to process the next block. Specific uncertainty still justifies a focused read or specialist check. A cold conversation must actually consume the current Scope again and establish its current-session evidence; reuse within a continuous session does not carry old reading or permission across conversations.
 
-1. 完整读取 `INSTALL.md`；
-2. 用上面的双语问题询问语言并等待明确回答；语言无默认值，不得根据对话语言、浏览器、
-   操作系统、地区或模型回复语言代选；未回答就不写文件；
-3. 解析发行源与同级 `t2ag` 的绝对路径；目标已存在就停止，不合并、不覆盖；
-4. 只把所选版本复制到 `t2ag`，并排除 Git 元数据、缓存、虚拟环境及临时目录；
-5. 核验必需入口、确认没有 `.git`，进入 `t2ag` 并完整读取其启动指令；
-6. 在 `t2ag` 内完成首次初始化。中文版初始讲解语言为 `zh-CN`，英文版为 `en-US`；
-   首启最多询问五项可选资料，用户全部跳过时采用公开默认值，不得追问补齐；
-7. 初始化、状态检查与 Doctor 成功后，才单独询问是否删除精确的发行源目录。选择语言或
-   安装成功本身都不授权删除；没有明确确认就保留发行源。
+`home` gives a compact overview; `read memory`, `read course <id>`, `read reading <id>` and `read engagement <id>` show current records. When `instance/memory/host-profile.md` exists, Codex, Claude Code and Antigravity may read it as a shared read-only overview (`<= 2,500 B`), while all formal learning and rule writes must still commit via named CLI actions. `skill` lists built-in procedures, custom active rules and legacy references. Select a needed skill or `workflow <name> --language <zh|en>` for its actual task. Consult `docs/gates-and-flows.md` from the runtime root when the current gate's conditions or failure path are needed. These are on-demand references. Finish when the task outcome is reached.
 
-## Authorization and validation
+`identity`, `home` and non-teaching `context` report `first_run.required` while no plan is confirmed and no course, reading or engagement exists; then follow `workflow first-plan`, continuing a listed unconfirmed plan rather than starting another. An instance with existing courses, readings or engagements is not new. On a new instance, collect only optional facts the learner supplies; keep absent facts unknown. Show a complete editable learning proposal and obtain its explicit confirmation before activation. Do not invent plan acceptance, a course, textbook reading or historical permission.
 
-Authorization is non-amplifying: a receipt records evidence but never creates or
-widens permission. During construction, `--worktree` is preview evidence only.
-Before claiming GitHub ZIP or clone completeness, run the unit tests and validate
-the committed Git tree:
+## Protocol chapters
 
-```text
-python -B .github/scripts/test_verify_release_tree.py
-python -B .github/scripts/verify_release_tree.py --tree HEAD
-```
+The chapters are part of this protocol, not optional aids. Paths are relative to the runtime root. Read a chapter once per conversation before the first action in its scope, then reuse it; read it again when its text is no longer visible in the conversation, for example after context compaction. When unsure whether a chapter applies, read it.
 
-If an applicable test, time, remediation-round, or token budget is exhausted,
-stop with `stopped_budget` and report completed work, open findings, and evidence.
+- `docs/entry-save.md` — Save what actually happened: before the first write of any kind in a conversation (`act`, `lesson-stage`, `maintenance-complete`, saving or closing) and before delivering any teaching body.
+- `docs/entry-teaching.md` — Teaching, practice and closure: in every teaching, practice, exam or reading session, right after `resume` (or `read reading <id>`) and before the first reply to the learner, including judging an answer, giving a hint, moving to a next block or showing a closing review; also before group, binding or group-closing work.
+- `docs/entry-checks.md` — Checks, readable pages and maintenance: before maintenance, checks or `doctor`, rule/plan/course revisions, notebook or readable-page work, or browsing the instance pages.
+- `docs/entry-external.md` — External systems, remote access and installation: before exchanging with another system, remote, mobile or cloud work, installation, migration or upgrade, journal-format questions, vocabulary revisions, or recording reading thoughts, methods or consumption receipts.
+
+For free questions or after-class discussion, respond first; use the neutral [dialogue actions](docs/gates-and-flows.md#cl-dialogue-01) without opening a class.

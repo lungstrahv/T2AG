@@ -17,5 +17,5 @@ jobs:
           python-version: "3.13"
       - name: Unit-test the release-tree gate
         run: python -B .github/scripts/test_verify_release_tree.py
-      - name: Verify the committed bilingual Git tree
+      - name: Verify the committed 0.3.4 public tree and cleanroom smoke
         run: python -B .github/scripts/verify_release_tree.py --tree HEAD

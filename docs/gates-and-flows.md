@@ -1,0 +1,347 @@
+# Business gates and flows
+
+Use the relevant section while following the binding [teaching](entry-teaching.md), [saving](entry-save.md), [checks](entry-checks.md) and [external work](entry-external.md) chapters. Each row describes a learning transition. The operator checks the executable evidence and the teacher interprets actual teaching and conversation. An attributed statement or delivery record preserves what was claimed. It cannot authenticate who spoke, establish what a person saw, or judge the meaning of an answer.
+
+This table describes the 0.3.2 candidate with checker rules 6. It can read historical rules 1–5 records, preserving their original facts and unknowns. Synthetic examples illustrate requests and confer no permission for real writes. Use stable gate and clause IDs for navigation.
+
+| Gate | Input and transition | Who decides and what is checked | Failure and return point |
+|---|---|---|---|
+| [G.resume](#g-resume) | Saved course, active activity, cursor, session and evidence → recover the actual stop. | Teacher interprets uncertainty and validates the recovered route. Resume provides one snapshot and separates historical evidence from current readiness. | On route conflict or a pending cloud mapping, keep the old stop and clarify or map it before normal continuation. |
+| [G.source](#g-source) | Current source version, physical pages, layout basis and live Scope → consume the whole required source in this session. | Teacher reads actual pages. Learner authorizes a larger Scope or confirmed text-only layout. Runtime checks page identity, coverage, delivery and session. | For `SCAN_SCOPE_MISMATCH`, `SCAN_SESSION_MISMATCH` or `SOURCE_SCAN_REQUIRED`, read and record the correct live Scope. |
+| [G.opening](#g-opening) | Lesson goal, route tree and phase outline → actual opening before the first block. | Teacher displays and asks how the route feels. The runtime requires an opening record or a previously confirmed opening. Phase introductions are teacher responsibilities. | On `OPENING_REQUIRED`, give the missing opening, record it and address the omission with the actual issue evidence. |
+| [G.criterion](#g-criterion) | Planned block or identified problems and an applicable rubric → freeze the evaluation basis before the relevant presentation or attempt. | Teacher sets and applies the standard. The runtime verifies matching target and prior criterion. | On `BLOCK_CRITERION_REQUIRED` or `CRITERION_TOO_LATE`, prepare the proper current criterion or use the narrow retrospective repair when eligible. |
+| [G.retest_entry](#g-retest-entry) | Actual class, learning day, learner policy and outstanding mistakes → satisfy the required class-start check or establish why none is required. | Learner chooses policy and any pause or skip. The runtime binds the plan and check to the actual class and gates the first new-block ticket as applicable. | On `RETEST_CHECK_FIRST` or `RETEST_CLASS_ALREADY_PLANNED`, resolve or reuse the existing class check. |
+| [G.block_permission](#g-block-permission) | Active session, ready planned block, exact body hash and predecessor status → issue one current next-block ticket. | Learner makes the actual decision. The runtime checks the block, body, prior gate, held questions and existing ticket. | On `PREVIOUS_GATE_OPEN`, `QUESTIONS_OPEN` or `TICKET_ALREADY_ISSUED`, address the actual predecessor or existing ticket before asking again. |
+| [G.presentation](#g-presentation) | Matching unused ticket, current criterion, saved exact body and page-turn facts if applicable → present once. | Teacher exposes the authorized body. The runtime checks ticket, session, target, body and staging/presentation prerequisites. | On `TICKET_SCOPE`, `TICKET_SPENT` or `BODY_CHANGED`, inspect the original ticket and actual delivery. Recover a matching receipt when appropriate. |
+| [G.page_turn](#g-page-turn) | Actual new-page announcement, route tree and recorded prior-page coverage → move across a physical page boundary. | Teacher gives the announcement and reconciles coverage. Staging and presentation apply the same structural checks. | On `PAGE_TURN_IDENTITY`, `PAGE_COVERAGE_OPEN` or `PAGE_COVERAGE_MISMATCH`, reconcile the departed pages before recording presentation. |
+| [G.block_confirmation](#g-block-confirmation) | Current block's latest answer, judgment, feeling and questions → settle the one confirmation gate or defer. | Correct judgment of the latest answer is the only hard requirement for proceeding. The teacher always asks feeling and questions. The learner alone chooses defer or revisit. | On `PROCEED_COMPREHENSION`, stay with the question or honor a pause. On `PROCEED_QUESTION_UNRECORDED`, save the actual question before moving on. |
+| [G.help](#g-help) | Current problem and session, requested help level and any permission → record actual scoped help. | Learner authorizes direction, reference or solution for this problem and level. Teacher judges whether concept or reasoning feedback stays in scope. | On `HINT_PERMISSION`, `HINT_SCOPE` or `EXAM_ISOLATION`, return to the applicable permission or exam boundary without revealing material. |
+| [G.exercise_evidence](#g-exercise-evidence) | Actual original problem, answer, applicable criterion, timing and help facts → preserve attempt and judged result. | Learner gives the answer, teacher judges the actual working. The runtime checks source/criteria and learner's optional per-problem gate. | On `EXAM_REVIEW_ROUTE`, use exam grading. For missing evidence or unresolved gated questions, return to the specific evidence or learner decision. |
+| [G.retest_credit](#g-retest-credit) | Safety-checked variant, original attempt and review, actual time and slot attribution → record supported formal credit. | Teacher verifies originality, evidence and attribution. Learner decides proposed changes. Runtime rechecks selected variant and record dependencies. | Keep original answer and judgment on any registration failure. Report pending slot and counting exception separately and verify the source or time basis. |
+| [G.close](#g-close) | Current review snapshot, coverage, results, open work and time → present and request a specific close decision. | Learner decides the actual outcome of the displayed proposal. Runtime checks versions, outcome and completion conditions. | On `STALE_VERSION` or a changed review body, refresh and reconcile the affected evidence. For open work, keep it open or close incomplete if the learner chooses. |
+| [G.exam](#g-exam) | Recorded exam trigger and scope, isolated bank, official criterion and actual submission → select, open, grade and settle. | Learner makes the opening decision and gives actual answers. Teacher checks official scoring and evidence. Runtime checks trigger, exposure, scope, criterion and submission. | On `EXAM_CALENDAR_PENDING`, `EXAM_SCOPE_CHANGED` or `EXAM_BANK_SHORTAGE`, return to actual calendar evidence, reselect or replenish. |
+| [G.group_start](#g-group-start) | Declared cross-course prerequisites and the actual group completion records → start a course or milestone. | The runtime checks group-local completion. The learner alone can waive missing prerequisites with their attributed statement. | On `GROUP_START_PREREQUISITES`, complete the listed keystones or explain the gap and retain the learner's actual informed choice. |
+
+<a id="g-resume"></a>
+## Resume and map the current stop
+
+Use one compact `resume` and, when needed, one `read continuation <course>` for the current contract and exact dependencies. Historical bodies have named read pointers. This changes output size, not source-reading duties or permission. An ongoing Project or Praxis course without a classroom activity returns its domain work entry without inventing a lesson. Delegate a named target with `read slice <kind/id>`; for an exercise problem use `read slice problem/<exercise-id> --sub-ref <problem-id>`.
+
+Use the same session and its unchanged source, evidence and dependency versions when continuity is real. A cold conversation closes an earlier active session, starts a new one and establishes fresh current-Scope reading. A saved correct answer or historical ticket gives no new permission. If only asked for class, ask whether to continue or review. When a cloud anchor is pending, start the actual session and meet its source requirements, then use `cloud.anchor.resolve` with the exact target block or problem and mapping evidence. Preserve existing comprehension, feeling and question requests. Other activities and the foreground pointer are separate.
+
+<a id="g-source"></a>
+## Read and bind the actual source
+
+Preserve source roles and ordering separately from teacher arrangement. For a real PDF, `blob <file>` yields measured bytes and SHA-256. Bind the measured physical page count, `content_sha256`, and `blob_sha256`. Use `read source-page <page-id>` for the preserved page and `evidence <sha256>` for verified blob bytes. A normal Scope is five to eight continuous pages. If the source has fewer than five pages, consume all of it. Before requesting `size_authorization` for a larger window, explain that each new session rereads the whole Scope. Current page heads and their actual delivery evidence matter. Metadata, summaries and old receipts do not establish current reading.
+
+The page carries `layout_critical_source`, either `C5:ratio_<r>_thr_<t>` from `assets layout` or `C4:override:<reason>`. An absent layout flag requires whole-page delivery. `assets layout` reports `scanned_page` separately. Its raster ratio is a hint, since headings and equations can register as layout and a small figure can be missed. A page becomes text-only only by a C4 judgment with the learner's `layout_confirmation` after seeing the whole page. Teacher-generated supplementary exercises need opt-in and retain their origin.
+
+<a id="g-opening"></a>
+## Open the lesson and each phase
+
+Keep the opening to a short single-screen card. State actual scope and the next decision without repeating unchanged rules.
+
+Show the lesson goal, ASCII tree, trunk, branches, dependencies and actual Scope. Ask about the route before asking for the first block. At every review, class-start check, teaching phase, practice, examination and closing review, briefly state purpose, content, scope, planned count or steps and how it ends. A planned slot is not necessarily a prepared question. State unknown counts and announce a real scope change. Keep exercise introductions neutral. A phase introduction creates no new permission gate. A preparation or `session.opening` receipt does not prove that the learner saw it. If omitted, give the missing introduction and use existing issue evidence or register the observed omission. Issue resolution still uses the verification process.
+
+<a id="g-criterion"></a>
+## Freeze the applicable criterion
+
+The block has its own matching criterion before its ticket, staging and presentation. Freeze the exercise criterion before the learner's first independent answer. If the current open block was already presented without a criterion and has no saved answer or judgment, use the narrow `comprehension.recover` path in [saving](entry-save.md) only with the learner's actual answer and its source. It retains the omission, actual attribution and recovery time. The result is retrospective and non-independent. Never backdate a criterion.
+
+<a id="g-retest-entry"></a>
+## Handle the actual class-start check
+
+Due candidates are ordered by recorded counterevidence or recurrence, then unknown/assisted independence, then elapsed time. The score explains a suggestion; eligibility, the learner's skip right and formal credit rules are unchanged. Activity task percentage describes adopted coverage or reviewed problems, includes deferred work in its denominator, and never declares mastery.
+
+The learner chooses `retest.policy.set` during first planning when a Mastery course needs a setting. A course setting wins and `inherit` clears it. Unset Mastery courses default to `every_class`; Project and Praxis to `when_due`. With active or aged mistakes and `every_class`, use `retest.plan` for the actual class with the real `as_of`. Work through its due mistakes and coverage slots, split or pause it when appropriate, or record the learner's explicit skip with `retest.skip`. With `when_due`, suggest a check only when due. A pending plan, including one with partial results, does not satisfy the gate. Completion, the learner's actual pause or skip, or sourced historical handling does. A plan with no eligible slots can complete with no results. Do not fabricate questions or a skip to finish an empty plan.
+
+`session.start.started_at` uses the actual offset and fixes the learning day. A check's `as_of` falls on that day in the learner's time zone. Without a recorded start, the first check fixes the day. Technical session or Scope changes preserve the same actual class only when supported by the learner's confirmation through `continues_session_id` or `session.class.bind`. Keep the actual current source requirement. The binding inherits the original class check. A new class starts without this binding. Do not create another class-start plan for an already handled or planned class. If necessary, use `retest.invalidate_duplicate` only for an unused pending duplicate and retain its slots, source and history. It is not a skip. Use `prior_check_handled` only for a genuinely handled prior check whose retained plan is incomplete. Record exact learner confirmation and source evidence. Preserve prior grades, slots and results.
+
+<a id="g-block-permission"></a>
+## Prepare and authorize the next block
+
+For a clarification or worked detail about the current block, use `block.supplement.record`. It keeps the body and gate and refreshes the same lesson log after actual display. For a genuinely new block in the already read Scope, `lesson.prepare_next` takes the current session, new map/preparation IDs, preceding old-map block, reason and inline block/criterion. Use the exact action example and current dependencies. The action preserves previous blocks and order, creates the block, criterion and immutable successors atomically, and updates the activity and same session without changing the Scope, scan or cursor. It cannot replace changed sources or bypass separate supplementary-practice consent.
+
+Bind the current session, activity, course, cursor when present, old-map blocks, current page heads and the actual source/page/Scope/scan/old map and preparation records read. Reuse known versions. An unused issued next-block ticket prevents `lesson.prepare_next`. Resolve its actual use without repurposing it, fabricating a rejection or assuming a revocation action. Preparation grants no presentation or permission. Ask for the learner's actual decision on the precise offered body only after the predecessor allows it.
+
+<a id="g-presentation"></a>
+## Stage, deliver and record
+
+For log-first delivery, `lesson-stage <ticket-id>` checks normal prerequisites and safely appends only the authorized saved body to the fixed `teaching_log.md`, preserving old bytes, line endings and manual content. Actually show the returned `path` and `body_line` before `block.present`. If the host cannot show the link, leave presentation unrecorded. Staging neither consumes the ticket nor commits a Journal fact. An already staged valid repeat returns the existing body without duplication. A spent ticket can recover only a matching historical staging receipt. A body absent from the fixed log requires the normal supported rebuild/inspection route, not a claim that the old staging succeeded now.
+
+Direct chat delivery can show the complete authorized body instead. After actual presentation, record `block.present`, then `lesson-export <activity>`. Link its `current_block.body_line`, which can differ from the managed section anchor. Export includes recorded presentations only. Use supported commands instead of a hand-written append or encoding rewrite. On `LESSON_STAGE_CONFLICT` or `LESSON_LOG_CONFLICT`, preserve the existing file and inspect the actual conflict. A file error does not require a session restart or justify claiming presentation.
+
+For `stepwise_qa`, prepare only the core that the dialogue will actually cover in `block.body`, freeze its criterion and obtain the learner's ticket before any answer. Do not stage or expose the full body first. Natural intermediate exchanges need no CLI writes. Only after the dialogue actually covers that core, record `block.present` and assess the learner's real answer with its actual help attribution. Additional handout material belongs in `block.supplement.record` followed by `lesson-export`; exported material is not evidence that it was taught. If interrupted before the core is covered, use `activity.save` and leave presentation unrecorded. Rules6 records teaching_mode on the ticket; precedence is ticket, session, course, student declarations, then handout_guided. Same-stream actions may be saved atomically with act --batch after the actual interaction.
+
+<a id="g-page-turn"></a>
+## Turn a page and reconcile coverage
+
+Announce the physical PDF and printed page numbers before asking permission to enter the block. Show the classroom tree and reconcile the actual prior-page coverage. Put `announced_page_id`, `classroom_tree` and `previous_page_coverage` in one observed page-turn object, pass it to `lesson-stage <ticket> --page-turn <file>` when staging, then put the same object in `block.present.payload.page_turn`. Same-page presentation needs no page-turn object. Do not manufacture an announcement from stored state. The coverage list and lesson tree each stay complete.
+
+When entering a block that begins on the previous page and extends onto a new page, reconcile the other blocks on the previous page. Exclude the block being presented. When leaving a cross-page block onto its trailing page, check coverage of the departed page or pages. Later blocks still ahead on the trailing current page are outside that check. Each applicable block is covered, explicitly deferred or outside the active lesson boundary, and the reported coverage matches its saved state. Staging checks the same rule and cannot waive missing coverage on the departed page.
+
+<a id="g-block-confirmation"></a>
+## Judge the latest answer and handle questions
+
+The merged `confirmation` gate asks for a correct judgment of the latest actual answer, a feeling stated after that judgment and no open question. The normal gate closes when all requests are met. Earlier feelings do not count. After a wrong answer, allow another answer. Older cursors at `comprehension`, `feeling` or `questions` represent the same open gate. Comprehension is the sole hard requirement for proceeding. After correct understanding, always ask feeling and questions. If the learner leaves a feeling or question request unanswered, the teacher judges whether it can be defaulted and uses `block.confirm` with `outcome: proceed` and a reason. Recovery's `confirmation_gate.requests` shows which requests are met. The record identifies defaulted requests and `proceed.carried_question_ids`. Preserve an actual question with `question.open` before moving. Carried questions remain open without holding later gates and appear in `student_rights.carried_questions`. Reopening or merging a new question into a carried or suspended one makes it count at the current gate again. Pauses recorded before 0.3.0.dev18 retain their old holding behavior. A question raised between gates is resolved before permission. Completed closure requires resolving still-open carried or suspended questions. Otherwise the learner can close incomplete and retain them.
+
+`comprehension.assess` uses teacher actor, actual `payload.student` attribution, exact matching `payload.answer`, the frozen criterion, judgment and rationale. Feedback for a clarification after a correct answer does not overwrite that answer. Preserve a multipart explanation and judge the latest part with all relevant messages. Correct an erroneous latest judgment only while the gate is open, with the same criterion and preserved original judgment. An answer already cited by a formal mistake cannot be corrected through this path. State what actually demonstrated understanding and name the next block. Its entry still requires the actual permission.
+
+Only the learner may defer. Ask a reason once, without pressing. If absent, keep any inferred state on the block and state the inference in the same reply. The deferred gate closes, questions stay open but are suspended, and a previously correct judgment retains covered status and `deferral.coverage_before`. Earlier deferral is `explicitly_deferred`. No mistake, retest or checkpoint is created. Recovery's `student_rights.deferred_blocks` includes suspended questions. Mention deferred blocks and their suspended questions once at every class start in that activity and once after the last block, before closing. Mention carried questions on the same schedule. The learner may keep these open without holding later gates. Use `block.supplement.record` to explain a deferred block again. Revisit on actual learner request with no current open gate. Revisit needs no ticket, resets the three requests and restores suspended questions to that gate. Settlement records `deferral.resolution` and returns to the saved route. Another pause retains prior history in `deferral_history`.
+
+<a id="g-help"></a>
+## Keep help within the actual permission
+
+Concept and reasoning feedback stay within scope. Direction, reference and solution each require a matching, current-session permission for that level and exact problem. Record actual exposure separately from permission. During independent work keep candidate prompts and method bodies with the teacher. Outside help cannot enter an open examination of that question. Use the examination's own permitted reminder path.
+
+<a id="g-exercise-evidence"></a>
+## Preserve problem, answer, judgment and help
+
+Use actual steps to analyze reasoning after a problem and ask whether anything is unclear, unless the learner just said there are no questions. If only an answer was given, request the working. Keep help, original answer, original source and scoring basis distinct. Record problem questions with `problem_id`. The default is the conversational protocol. Only the learner can set the learner-level `exercise.closure.set` to `hard` or `protocol`. `student.update` does not change it. An earlier open linked question then blocks a new attempt unless the learner explicitly skips it using `skip_problem_ids`; it stays open. A question without a problem does not count in the hard gate. Recovery lists it in `student_rights.unlinked_questions` for resolution or `question.problem.backfill` with the fixed mapping rule and learner-confirmed list. Missing working or help evidence must stay unknown.
+
+Checker rules 5 record an attributed evidence vector for result, help, completion process, understanding, exposure and reliability. Each dimension uses its actual source or remains unknown. Later evidence can change the current interpretation while preserving the original answer and assessment. Historical rules 4 judgments remain readable with their original values. Missing historical evidence stays unknown for current eligibility. Independent work, formal retest credit and closure each require their own evidence and conditions.
+
+<a id="g-retest-credit"></a>
+## Record supported formal retest credit
+
+Before displaying a formal variant, run `variant.create` with `formal_retest: true`. A repeated consecutive probe or previously used surface requires a replacement. `aged_review.create` and `mistake.retest` check current variant evidence as applicable. Retain the actual answer's `session_id` and offset-qualified `submitted_at`; `mistake.retest.happened_at` follows that timestamp. Preserve unknown attribution and correct it only from verifiable original evidence. When a result cannot be counted, report separately actual answers/judgments, planned questions left, formal retests actually counted, and unresolved exceptions including an unconsumed completed slot. Explain and obtain the actual learner decision before adding/replacing a question or changing a plan.
+
+In rules 5, a running class-start check can accept old-material attempts and scoped help before the current new-lesson scan. Start the check with verified prior-source references. Bind `attempt.submit`, `hint.authorize` and `hint.record` to the running check with `retest_plan_id` and to its actual session and matching unfinished slot. Keep the applicable help-level permission and examination checks, and preserve the help that actually occurred. Ordinary help without that check binding, new-page coverage slots and entry to new teaching still require current source delivery.
+
+Use `retest.execution.start`, `retest.execution.record` and `retest.execution.end` to record the actual check. Keep execution, observed answers and judgments, eligibility and formal credit separate. An assessed check can satisfy the class-start gate while a slot still needs formal consumption or an exception. Use `retest.execution.exception.resolve` for a factual disposition. Keep genuine observations even without a prebuilt plan.
+
+<a id="g-close"></a>
+## Prepare, show, decide and save the close
+
+Use `close-prepare <activity>` for coverage, problem grades, unresolved questions, deferred blocks, time and exact per-outcome dependency versions. Share that snapshot with any actual drafting subagents. The teacher reconciles and saves the full review, presents at most eight lines of key points in chat, and retains the real `presentation_ref` for that presentation. The learner's decision must concern the actual outcome and remaining work. Submit `activity.close.propose` with the complete body, `prepared_revision` and the selected `expected_by_outcome` versions. On stale preparation, refresh and reconcile evidence before retrying. Updating only the revision or expected versions does not reconcile a changed review. If review changes, present its changed meaning and bind the learner's decision to it. A request to save, an ambiguous response or a negative response cannot close an activity. Session and course decisions and receipts are separate.
+
+Record `session.close` with the actual start and duration, exact or estimated when supported, as one segment per learner-zone day for multi-day sessions. Keep truly unknown time unknown. These actual learning days drive retest, aged reviews and group observations. Keep saved facts and projection refresh results separate. A failed projection can be retried from saved facts. Optional elapsed-time samples in operator notes run from opening request/start to learner-ready, and from close decision to durable confirmation. Missing timings remain unknown. If available, distinguish student thinking, reads, preparation, tools, subagent wait and persistence, counting overlap once. These observations do not replace the learning time record.
+
+<a id="g-exam"></a>
+## Select, open, grade and settle an actual exam
+
+Schedule mode with keystones uses those actually completed by opening date, at least one problem per keystone, and reconciles the sequence. Without keystones, use confirmed checkpoint identities and completed segments. A partly learned parent topic does not count in full. Progress-mode finals require every current keystone for the course. Do not use that requirement to block a schedule-based exam. Read the actual calendar and report due bank, quiz, final or shortage once per relevant class opening. Ask for missing mode, anchor or learning date the first time the pending notice appears, then list the pending status. Never guess an exam sitting, create a calendar anchor, or open an exam for the learner.
+
+Retain official source questions and official scoring points before opening. Do not reveal unrequested help or reuse exposed papers. Grade the actual submission, including explicit blank answers. Recover actual question root causes before the exam settlement. For final or retake below the line, cite actual records for capacity shortfall, cycle break, missing review unit or bank shortfall, or record `process_causes_none` with a reason. Luck, difficulty and the model are not those causes. `exam.bank_inventory` warns below four unexamined assessment papers after the check cycle, the quiz following the second-to-last bank build. It applies only while building a bank. Exposed papers do not count and an empty bank passes this specific check. A retake needing a new bank may require a new assessment group. After final retake failure, the learner can use `course.retake.start`, even from incomplete closure, or choose incomplete closure. The retake resumes the course and its retained mistakes and needs a newly built assessment pool.
+
+<a id="g-group-start"></a>
+## Start courses and milestones across active groups
+
+Checker rules 6 allow a long-term curriculum and a short-term course group to remain active together. Use the actual `group_id` for each group milestone, rhythm assessment and group-scoped exam. Shared courses retain their own progress. Completing a keystone in one group credits that group. An agreed keystone in another group needs its own recorded completion.
+
+Use `group.keystones.configure` to agree on `start_prerequisites`. Each entry names a member `course_id`, an optional `milestone_id`, and `requires_keystone_ids` established for other member courses in that group. Configure the group and its prerequisites before starting unrestricted courses. A group with an agreed prerequisite target can activate while that target remains planned.
+
+`course.activate` and `course.resume` check course-level rules in every applicable planned or active group. `project.verification.start` checks those rules and any rule for its named milestone. `group.keystone.enter` checks the rules for its explicit group and named keystone. Include the current versions of the applicable groups in `expected`. The existing start action returns `GROUP_START_PREREQUISITES` with the group and keystone IDs still due. Explain those missing prerequisites to the learner. If they explicitly choose to start anyway, submit the same action with student actor, the actual source, and a nonempty `student_waiver_quote` identical to `actor.text`. The same transaction retains the quote, decision and missing keystones in `start_waiver`.
+
+Group rhythm gives the most recent completed cycle's frequency gaps, current dwell observations, overlapping groups and available starting points. These are read-only navigation suggestions. A frequency gap or an overlap leaves the actual start conditions and grades to their existing rules. Each list is bounded to 12 results, with `truncated` when more are available.
+
+For Project, Praxis or Engagement work without a classroom activity, `time.record` can use `course_id` and may include an open `anchor` for the actual work. Activity-linked time follows the activity's course. Anchor-only time without an explicit course stays unattributed in group statistics. Overlapping groups may each report the same course evidence, so their totals cannot be added together as a measure of elapsed time. A `group.keystone.enter` request can use `activity_id`, the agreed `course_id` or an open `anchor`, with the real start time and evidence. An anchor-only entry uses the keystone's agreed course owner.
+
+<a id="cl-guide-03"></a>
+## Request identity and expected object versions
+
+`inspect` returns `{revision, kind, id, version, data}`. Use the top-level object `version` under the key `kind/id` in `expected`; the global revision is not an object version. Bind every existing dependency read for the action and branch, including immutable records and applicable current page heads. New objects must be absent and do not belong in `expected`. Reuse current `resume.versions` and known evidence without rereading its unchanged contents. From a committed receipt, update the objects it actually changed to its `revision`; unrelated objects retain their versions. If a dependency changed or its version is absent, read only that named dependency and reconcile the actual change. `state` is a derived status view. Sample IDs and versions belong to the isolated fixture.
+
+## Use the named examples and their branches
+
+`action <name>` provides the current curated request and its named prerequisites. If no example exists, `covered: false` keeps that fact explicit. A synthetic statement supplies no authorization. Use the complete named dependency list for the branch you actually take. Examples are tested journeys with a specific setup. They do not describe all valid inputs or branches. Follow the current instance's operating entry and never initialize an existing learner instance just to see an example.
+
+For first onboarding, keep missing facts unknown and write the nine editable sections of the proposed plan. Show the entire generated body and retain actual acceptance of the exact returned proposal hash before activation. Reuse real values from `inspect learning_plan <id>`; a changed language or body can change the hash. Then bind the real source, prepared Scope and planned activity before starting the session. The first-lesson examples use an isolated one-page text fixture. The optional question continuation keeps the learner's exact question, teacher's actual answer and learner's actual resolution separate. An unresolved question can remain saved. Closing a question does not issue another ticket.
+
+`planning.reject` records a real rejection and keeps that proposal in history. A new proposal uses a new ID. Direct `course.create` needs its own specific learner decision. `teacher.overlay.revise` can revise presentation preferences or overrides while keeping fixed rules. These and the reading, engagement, governance and compounding examples are alternate paths. They add no prerequisites to an ordinary feedback/save turn.
+
+For compounding examples, keep the actual reflection and actual method use, then retain the later original evidence before linking feedback. Bind the use, current method, owning activity/course or reading, and referenced evidence versions. A structured reference checks identity, scope and chronology. It cannot establish causation. Older free-text use evidence and requests without `source_refs` remain readable and supported. Later feedback can refer to a retired method's historical use without reactivating it.
+
+`session.class.bind` reads the current, prior and actual root session versions. `retest.invalidate_duplicate` binds the target/original plans and their sessions. An actual confirmation, same class, unused pending target and reason are required.
+
+### Imported recovery and retrospective classroom repair
+
+Use `migration.*` recovery only for an imported object or stop with the named retained evidence. Keep the original facts and leave unverified mappings unresolved. For a recovered presentation or pending body, follow its actual evidence and current session requirements. A historical record cannot supply a new teaching permission or stand in for a current criterion. Read the action's caution before using a recovery example.
+
+An actual classroom omission can be repaired even during the current class when the conditions of `comprehension.recover` above are met. When the block already has a retained answer and judgment, `comprehension.attribute_retrospective` can document a proven post-answer criterion even after class. Bind the original answer and presentation, actual criterion, presentation, evaluation and attribution times, and any known original answer time. Preserve the answer, criterion, verdict and cursor. These repairs record retrospective, non-independent evidence. Normal preparation, presentation, feeling, questions and next-block permission continue to apply.
+
+## Read only the applicable procedure
+
+`workflow` lists available task loops and `workflow <name> --language <zh|en>` opens one. The matching Python discovery/read interfaces are `list_workflows(language)` and `get_workflow(name, language)`. Listing and reading do not execute an action. `steps[].actions` lists possible actions and the step's conditions select its branch. `commands` identifies read or check entries. Use existing authorization for its actual purpose and reuse unchanged context. Wording, teaching style and tool-call count remain flexible. Use `keystone.record` and `keystone.confirm` for an applicable actual reasoning chain. Ordinary feedback needs no extra confirmation.
+
+For feedback, use the actual answer and frozen criterion, give prompt judgment, save the answer/judgment/cursor, state the actual waiting condition and stop. Save only new facts. Use `session.close` for a break; formal activity completion uses its own closing path. For an uncertain commit use `lookup` on the original request before any identical retry. Resolve structural failures first. Return to the relevant step on a recoverable failure. If the same failure yields no new evidence, stop repeating the method and identify the actual blocker. Full validation belongs to migration, integrity investigation and release work.
+
+## Six flows
+
+### Restore the current stop
+
+```text
+resume → G.resume → active, same conversation and evidence unchanged → reuse
+                  ├─ cold conversation → close old session / start actual session → G.source
+                  └─ unclear route or pending cloud mapping → clarify / map → G.resume
+G.source → current gate or G.opening
+```
+
+### Present and settle one block
+
+```text
+G.source + G.opening + G.criterion + applicable G.retest_entry + prior gate
+→ G.block_permission → G.presentation (+ G.page_turn when needed)
+→ G.block_confirmation ── correct and requests addressed ──→ state basis → next permission
+                       ├─ wrong/uncertain → preserve latest answer → continue this block
+                       └─ actual defer → retain open questions → possible later revisit
+```
+
+### Run a class-start check and formal retest
+
+```text
+G.retest_entry → verify scoped source → start actual check
+→ record actual answer and judgment → end execution → actual class-check status
+                   └─ G.retest_credit → formal result or preserved exception
+actual check handled → G.source for new teaching → first new block
+```
+
+### Evaluate exercise evidence
+
+```text
+G.criterion → independent work or G.help → actual attempt → G.exercise_evidence
+→ judged result and next question decision
+→ rules 5 attributed vector with explicit unknowns → scoped review / eligible later use
+```
+
+### Close a learning activity
+
+```text
+G.close → read snapshot → save complete review / show ≤8 lines → actual learner decision
+        ├─ completed or incomplete → commit actual outcome → report readable pages separately
+        ├─ save or no clear decision → retain current work
+        └─ stale review → prepare again → reconcile and show changed review
+```
+
+### Select and complete an examination
+
+```text
+G.exam → configured trigger → freeze scope and selected official criterion
+       → actual open → G.exercise_evidence → actual submission → G.exam grading and settlement
+       → follow-up retest, actual retake choice or incomplete close
+       └─ missing trigger/coverage or exposed/short bank → verify or replenish → select again
+```
+
+## Clause references
+
+Use these stable links from skill steps. Open only the rule relevant to the current action.
+
+| Clause | Rule location |
+|---|---|
+| <a id="cl-entry-01"></a> `CL-ENTRY-01` | [runtime-entry](runtime-entry.md) |
+| <a id="cl-entry-02"></a> `CL-ENTRY-02` | [runtime-entry.md#locate-the-installation-and-current-facts](runtime-entry.md#locate-the-installation-and-current-facts) |
+| <a id="cl-entry-03"></a> `CL-ENTRY-03` | [g-resume](#g-resume) |
+| <a id="cl-entry-04"></a> `CL-ENTRY-04` | [runtime-entry.md#locate-the-installation-and-current-facts](runtime-entry.md#locate-the-installation-and-current-facts) |
+| <a id="cl-entry-05"></a> `CL-ENTRY-05` | [runtime-entry.md#protocol-chapters](runtime-entry.md#protocol-chapters) |
+| <a id="cl-entry-06"></a> `CL-ENTRY-06` | [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches) |
+| <a id="cl-block-01"></a> `CL-BLOCK-01` | [entry-teaching.md#cl-block-01](entry-teaching.md#cl-block-01) |
+| <a id="cl-block-02"></a> `CL-BLOCK-02` | [entry-teaching.md#cl-block-02](entry-teaching.md#cl-block-02), [g-block-confirmation](#g-block-confirmation), [g-page-turn](#g-page-turn) |
+| <a id="cl-block-03"></a> `CL-BLOCK-03` | [entry-teaching.md#cl-block-03](entry-teaching.md#cl-block-03) |
+| <a id="cl-block-04"></a> `CL-BLOCK-04` | [entry-teaching.md#cl-block-04](entry-teaching.md#cl-block-04), [g-criterion](#g-criterion), [g-help](#g-help) |
+| <a id="cl-block-05"></a> `CL-BLOCK-05` | [entry-teaching.md#cl-block-05](entry-teaching.md#cl-block-05) |
+| <a id="cl-retest-01"></a> `CL-RETEST-01` | [g-retest-entry](#g-retest-entry) |
+| <a id="cl-retest-02"></a> `CL-RETEST-02` | [g-retest-credit](#g-retest-credit) |
+| <a id="cl-method-01"></a> `CL-METHOD-01` | [entry-teaching.md#cl-method-01](entry-teaching.md#cl-method-01), [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches) |
+| <a id="cl-source-01"></a> `CL-SOURCE-01` | [g-source](#g-source) |
+| <a id="cl-block-06"></a> `CL-BLOCK-06` | [entry-teaching.md#cl-block-06](entry-teaching.md#cl-block-06), [g-block-confirmation](#g-block-confirmation), [g-block-permission](#g-block-permission) |
+| <a id="cl-practice-01"></a> `CL-PRACTICE-01` | [entry-teaching.md#cl-practice-01](entry-teaching.md#cl-practice-01) |
+| <a id="cl-source-02"></a> `CL-SOURCE-02` | [g-resume](#g-resume) |
+| <a id="cl-exam-01"></a> `CL-EXAM-01` | [g-exam](#g-exam), [entry-teaching.md#cl-exam-01](entry-teaching.md#cl-exam-01) |
+| <a id="cl-close-01"></a> `CL-CLOSE-01` | [g-close](#g-close) |
+| <a id="cl-close-02"></a> `CL-CLOSE-02` | [entry-teaching.md#cl-close-02](entry-teaching.md#cl-close-02), [g-close](#g-close) |
+| <a id="cl-save-01"></a> `CL-SAVE-01` | [entry-save](entry-save.md), [cl-guide-03](#cl-guide-03) |
+| <a id="cl-delivery-01"></a> `CL-DELIVERY-01` | [g-presentation](#g-presentation) |
+| <a id="cl-delivery-02"></a> `CL-DELIVERY-02` | [g-block-permission](#g-block-permission) |
+| <a id="cl-save-02"></a> `CL-SAVE-02` | [entry-save](entry-save.md) |
+| <a id="cl-gov-01"></a> `CL-GOV-01` | [entry-checks](entry-checks.md) |
+| <a id="cl-gov-02"></a> `CL-GOV-02` | [entry-checks](entry-checks.md) |
+| <a id="cl-gov-03"></a> `CL-GOV-03` | [entry-checks](entry-checks.md) |
+| <a id="cl-ext-01"></a> `CL-EXT-01` | [entry-external](entry-external.md) |
+| <a id="cl-ext-02"></a> `CL-EXT-02` | [entry-external](entry-external.md) |
+| <a id="cl-loop-01"></a> `CL-LOOP-01` | [read-only-the-applicable-procedure](#read-only-the-applicable-procedure) |
+| <a id="cl-loop-02"></a> `CL-LOOP-02` | [read-only-the-applicable-procedure](#read-only-the-applicable-procedure) |
+| <a id="cl-loop-03"></a> `CL-LOOP-03` | [read-only-the-applicable-procedure](#read-only-the-applicable-procedure) |
+| <a id="cl-loop-04"></a> `CL-LOOP-04` | [read-only-the-applicable-procedure](#read-only-the-applicable-procedure), [entry-checks](entry-checks.md) |
+| <a id="cl-guide-01"></a> `CL-GUIDE-01` | [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches) |
+| <a id="cl-guide-02"></a> `CL-GUIDE-02` | [entry-save](entry-save.md) |
+| `CL-GUIDE-03` | [cl-guide-03](#cl-guide-03) |
+| <a id="cl-guide-04"></a> `CL-GUIDE-04` | [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches) |
+| <a id="cl-guide-05"></a> `CL-GUIDE-05` | [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches), [g-source](#g-source), [g-opening](#g-opening), [g-block-confirmation](#g-block-confirmation) |
+| <a id="cl-guide-06"></a> `CL-GUIDE-06` | [g-block-permission](#g-block-permission) |
+| <a id="cl-guide-07"></a> `CL-GUIDE-07` | [g-presentation](#g-presentation), [g-page-turn](#g-page-turn) |
+| <a id="cl-guide-08"></a> `CL-GUIDE-08` | [g-page-turn](#g-page-turn) |
+| <a id="cl-guide-09"></a> `CL-GUIDE-09` | [g-presentation](#g-presentation) |
+| <a id="cl-guide-10"></a> `CL-GUIDE-10` | [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches), [entry-external](entry-external.md), [entry-checks](entry-checks.md) |
+| <a id="cl-guide-11"></a> `CL-GUIDE-11` | [use-the-named-examples-and-their-branches](#use-the-named-examples-and-their-branches), [g-retest-entry](#g-retest-entry), [entry-save](entry-save.md) |
+
+## Rules6 operating clauses
+
+<a id="cl-batch-01"></a>
+**CL-BATCH-01**
+
+`act --batch` accepts one request_id, initial expected map and ordered attributed steps. Every step uses its original planner and student gates in memory under one existing stream lock; one parent commit records all final effects and every actually referenced asset. Failure appends nothing. Retry and lookup use the parent ID and stream; child IDs are not receipts. Cross-stream batches are refused.
+
+<a id="cl-learning-day-01"></a>
+**CL-LEARNING-DAY-01**
+
+`session.learning_day.record` records an actual learning day across midnight without closing the session or fabricating time. A new session can explicitly claim a previous pending retest plan, preserving original answers, results and execution history. No remaining slots means no retained remainder to claim; the new session's opening-check policy remains unchanged; `retest.plan.cancel` retains the learner’s actual cancellation statement.
+
+<a id="cl-telemetry-01"></a>
+**CL-TELEMETRY-01**
+
+Telemetry is a pure append-only side stream with exact, estimated and unknown quality kept separate. Optional act telemetry is best effort after the main commit; a failure never rolls back learning. Open ScopeAnchor fields support all learning/practice domains. `read token-efficiency` reports cost and coverage, never mastery.
+
+<a id="cl-dialogue-01"></a>
+**CL-DIALOGUE-01**
+
+Use `after_class.append` or `inquiry.append` after responding naturally. A dialogue has an open channel and optional anchor, no open/close gate, and advances_learning=false. It needs no classroom session. `lesson-export` links anchored after-class material; `inquiry-export` exports unanchored discussion.
+
+<a id="cl-dialogue-02"></a>
+**CL-DIALOGUE-02**
+
+Preserve origin_channel and append promoted_to using `dialogue.bind`; subsequent discussion remains possible. A same-stream batch can record confirmed thought/supplement/link with source_discussion_ref and bind it. Discussion alone earns no learning credit.
+
+<a id="cl-episode-01"></a>
+**CL-EPISODE-01**
+
+Project milestone evidence joins EpisodeVector and its existing consumers. Preserve original performance, real help and reliability. Unobserved dimensions stay unknown; open milestone, praxis, engagement and reading anchors do not require a classroom.
+
+<a id="cl-praxis-01"></a>
+**CL-PRAXIS-01**
+
+`praxis.record` can save the actual action before feedback exists. `praxis.feedback.record` appends later real feedback. `completion.record` cannot use feedback-free praxis as completion evidence.
+
+<a id="cl-subpart-01"></a>
+**CL-SUBPART-01**
+
+Use one optional layer of natural criterion subparts when the original question or explicit rubric needs it. Preserve whole-problem and historical grades; do not synthesize subparts or reinterpret old scores.
+
+<a id="cl-group-01"></a>
+**CL-GROUP-01**
+
+Multiple active groups coexist, with explicit group_id separating plans and milestones. Time and progress accept classroom, course and open non-classroom anchors. Rhythm and overlapping courses are read-only navigation, never locks.
+
+<a id="cl-group-02"></a>
+**CL-GROUP-02**
+
+Configured cross-course prerequisites guard actual course/milestone entry. A learner may knowingly waive them with a named student_waiver_quote in the original action; no separate approval action. Planning the constrained course remains possible.
+
+<a id="cl-host-profile-01"></a>
+**CL-HOST-PROFILE-01**
+
+`read host-profile` renders the four-dimensional personal mirror from the main chain; full notebook refresh writes memory/host-profile.md, at most 2,500 UTF-8 bytes. It is regenerable, has no manual-edit hash lock, reads no host directories and never writes preferences back. Change preferences with student.update.
+
+<a id="cl-stream-01"></a>
+**CL-STREAM-01**
+
+Growth and practice facts use transactions.jsonl, maintenance and rules use governance.jsonl, and observations use telemetry.jsonl. Journal remains a single-stream primitive; writes are routed by the static action table. Main replay needs only its own chain and original assets.
+
+<a id="cl-stream-02"></a>
+**CL-STREAM-02**
+
+Offline splitting preserves the raw original chain, object data, original blob bytes and proof of local version remapping. Rules6 refuses mixed-stream effects. Candidate rehearsal and verification do not authorize installation or migration of a live classroom.
+
+<a id="cl-stream-03"></a>
+**CL-STREAM-03**
+
+Receipts and idempotency are scoped by (stream, request_id). Use lookup --stream governance for a governance result. A missing enabled stream is an error, not an empty successful fallback. Historical single-chain reads remain available; writes needing split storage require the explicit offline migration.

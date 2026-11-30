@@ -1,228 +1,139 @@
-# T2AG 0.2.4 Skeleton (English edition)
+# T2AG 0.3.4 English Public Guide
 
-> An empty instance master. Copy it to create a new T2AG instance; it must never
-> carry real student data itself. After copying to any new directory, an
-> uninitialized profile is still validated as a Skeleton empty template; once you
-> complete `first_run.md` and set the profile to `initialized`, that copy is
-> automatically validated as a personal instance, independent of directory name.
-> The maintained Skeleton source always keeps its empty-template identity.
+> Back to Overview: [`../README.md`](../README.md) · Install & Upgrade: [`../INSTALL.md`](../INSTALL.md) · 中文导览: [`../zh/README.md`](../zh/README.md)
+> End-to-End Flowcharts: [`../docs/t2ag-flow.en.md`](../docs/t2ag-flow.en.md) · English User Manual: [`../docs/user-guide.en.md`](../docs/user-guide.en.md)
 
-Empty-template identity marker: `t2ag-skeleton`. You may freely rename the copied
-directory; after first run, `initialization_status` in the profile identifies the
-personal instance.
-
-0.2.4 Skeleton is a development baseline. First run now uses one skippable conditions
-conversation and one complete-plan review; this edition fixes the source language to `en-US`.
-The installer copies the selected edition to a sibling `t2ag/`; the release source is retained by
-default and creates no deletion question after initialization. Its status is
-`complete / not_run / not_claimed`; it contains no real course activity, AR, books,
-sidecars, candidate contributions, or consumption receipts. The most recent
-release-qualified baseline remains 0.2.3.
+Welcome to the English entry for **T2AG (Talk to AI and Grow) 0.3.4**. This guide explains how T2AG separates stateless program code from your personal learning records, how the nine readable instance domains are organized, how dual classroom modes and passive token attribution work under the hood, and which CLI commands power daily study.
 
 ---
 
-## Start here as a learner
+## 1. Three-Layer Physical Separation (Release Source / `runtime` / `instance`)
 
-Tell the agent what you want to learn, what you hope to be able to do, and whatever conditions you are
-comfortable sharing; everything else may be skipped. The agent presents a complete, editable reference
-learning plan before creating a course, waits for your confirmation, then gives the first step directly.
-You do not need to understand internal IDs, test counts, doctor output, or maintenance commands. The
-canonical first-run experience is in `main/50_playbook/first_run.md`.
+T2AG strictly separates **release source**, **installed runtime**, and **personal learning instance** so program upgrades never overwrite or endanger a learner's history:
 
----
+```text
+<workspace>/
+├─ t2ag-release-source/       [Layer 1: Read-Only Release Source] Cloned/extracted repo; builds .zip packages
+├─ t2ag-runtime/              [Layer 2: Installed Runtime] Created by `install`; stateless & side-by-side upgradable
+│  ├─ AGENTS.md               Agent startup protocol (byte-identical to docs/runtime-entry.md)
+│  ├─ installation.json       Explicitly binds edition (`en`) and `instance_path` / `instance_id`
+│  ├─ docs/                   Operating chapters (`entry-*.md`), flow maps & built-in teacher templates
+│  └─ t2ag_next/              Pure-stdlib Python package (`core`, `domains`, `service`, `projections`, `guides`)
+└─ my-learning-instance/      [Layer 3: Personal Instance] Owned by the learner; holds journals, assets & notebooks
+   ├─ _store/                 Authoritative append-only ledgers (1 main + 2 side chains + content-addressed blobs)
+   ├─ exports/                Per-course, per-lesson student handouts and separate learning records
+   ├─ README.md & memory.md   Human-readable root navigation and recent learning memory summary
+   └─ 10_student .. 90_.../   Nine readable instance domains (deterministically derived from `_store/`)
+```
 
-## Read this before you start: what is and is not translated
-
-The rule and user-facing document layers are now English. The edition is not yet
-English-only: historical records and parts of the tool surface deliberately retain
-Chinese or bilingual text. The table is the whole disclosure.
-
-| Layer | Language | Consequence for you |
-|---|---|---|
-| Entry surface (this README, `AGENTS.md`, the constitution `main/t2ag.md`, `first_run.md`, `environment_assumptions.md`, the cloud bridge docs, the profile template, the offline HTML guide) | **English** | You can install, start up, and run a first lesson without reading Chinese. |
-| Teaching output the model produces for you | **Whatever you set** | Controlled by `teaching_language` in your profile. Set it to `en-US` during first run and lessons are taught in English. |
-| The rule layer — every playbook in `main/50_playbook/**` and the core contracts in `main/00_core/` | **English** | This is the part that decides how the harness behaves. **You can read and modify the harness internals.** |
-| Tool output — `doctor`, `t2ag_context.py`, `state_refresh` | **Mixed English and Chinese** | Top-level verdicts and many common paths are English. Some diagnostics, generated prompts, compatibility markers and test fixtures remain Chinese or bilingual. Stable IDs such as `FAIL`, `WARN` and `first_run_required` remain machine-readable. |
-| Instance templates, `docs/`, the journal and the group/student scaffolds | **English** | These files can be inspected and filled in without relying on Chinese instructions. A small number of source-language examples and compatibility tokens remain where a test or migration contract needs them. |
-| `main/00_core/t2ag_changelog.md` — this project's own change history | **Chinese, on purpose** | It is an append-only record of what already happened, and the harness forbids editing historical lines. It is provenance, not instruction: nothing reads it to decide behaviour, and once you start your own instance you append your own entries in your own language. |
-
-**What this actually costs you.** T2AG is a prompt harness: the documents *are*
-the program. The rule layer — the part that determines behaviour — is now English,
-so you can inspect *why* the harness behaves the way it does and change it. The
-remaining language friction is concentrated in diagnostics, compatibility code,
-fixtures and historical provenance rather than in the operating rules or the
-files a new student must fill in.
-
-We are telling you this up front rather than letting you discover it when `doctor`
-prints a mixed-language diagnostic, because a tool that misrepresents its own
-completeness wastes the time of exactly the people generous enough to try it early.
-
-**Translation coverage is not feature parity.** A clean runtime result proves that
-this edition satisfies the contracts it currently carries. It does not prove that
-every mechanism added later to Main has already been backported. When a Chinese
-peer edition is mounted, `release.cross_edition_parity` compares registered
-identifiers and section numbers. Its registered backport-debt lines are disclosures,
-not proof of equivalence; current-Main parity may be claimed only after that debt is
-closed and the release checks for the frozen candidate pass.
-
-**Known rough edges.** The translated corpus is new and has had no external
-readers. Expect wording that assumes context you do not have, and occasional mixed
-language in diagnostics. Those are the most useful things you can report back.
+- **Co-located or standalone instance**: A fresh `install <package.zip> <path-to-runtime> --language en` initializes `<path-to-runtime>/instance`; during an `upgrade`, a brand-new runtime directory is created and pointed at your existing `instance/` while retaining the previous installation intact for recovery.
+- **No default language**: Every installation or initialization requires an explicit `--language en` or `--language zh`. T2AG never guesses language from OS locale or environment variables.
 
 ---
 
-## Operator: startup formation and diagnostics
+## 2. Nine Readable Instance Domains (`10_student` to `90_governance_records`)
 
-Three agents are available by default: a main agent handles the welcome, user
-interaction, joining, and is the sole writer; a Runtime Sentinel does read-only
-checks of the runtime doctor and state; a Context Prefetcher read-only-consumes L0
-and returns a minimal structured handoff. A healthy instance's timing targets are
-split by driver (canonical in `startup_orchestration.md` §1): the critical route
-≤10 seconds; for a **non-textbook** course, the first actionable piece of learning
-content ≤15 seconds; a **textbook** course must first consume the Scope text and
-visuals of the same snapshot, and targets 45–60 seconds together with a complete
-`recovery-settled`. Degrade when helper agents are unavailable, but never skip a
-gate.
+Running `notebook` deterministically projects the authoritative `_store/` ledgers into nine clean English Markdown directories with zero untranslated residue and safe GFM link escaping (`%20`, `%25`, `%28`, `%29` while preserving readable UTF-8 names):
 
-The empty-template profile uses the generic defaults from
-`agent_collaboration_preferences.v1`: `agent_pool_limit: 6`,
-`agent_max_active: 3`, `agent_parallel_startup: enabled`. The former is the
-identity-pool capacity including Main; the latter is the concurrent-run ceiling
-including Main. A student may override both at first run. The preference also
-defaults to `agent_startup_readiness: learning_ready_first` and reports only
-blockers in the background. It grants no write, close, migration or RT3
-authority.
+| Instance Directory | Contents & Human Reading Purpose |
+|---|---|
+| `10_student/` | Learner profile, preferences, personal expression taboos, `reading/` books & `engagements_EG/` |
+| `20_teachers/` | Built-in instructor template (`T001`), shared customization `overlays/`, and `course-teacher-map.md` |
+| `30_learning_plans/` | Recorded learning conditions, curricula, draft proposals & confirmed plan history |
+| `40_courses/` | Per-course homepages (`README.md`), ASCII knowledge graphs, lesson handout links, exercises & mistake retests |
+| `50_skills_and_rules/` | **Readable summaries of all 14 built-in skills** (titles, triggers & one-line purposes) plus active custom rules |
+| `60_methods/` | Cross-course `thoughts/`, `reflections/`, `methods/`, `keystones/`, actual `uses/` & `feedback/` |
+| `70_resources/` | Imported source metadata, page mappings & shared reference indices |
+| `80_interfaces/` | External source availability checks, cloud baseline instructions & cross-project exchange views |
+| `90_governance_records/` | Instance-scoped issue tracking (`problemlog`), maintenance receipts & `changelog` |
 
-Startup formation and construction-helper budget are different things: routine
-takeover may use two read-only helpers, while ordinary system changes and
-verification still default to one helper, three tests, ten minutes. Full rules
-live in `main/50_playbook/startup_orchestration.md`.
+> **One-way derivation rule**: Readable Markdown pages are derived views, never a second writable state store. On `session.close`, T2AG commits the stopping point and study time to the ledger first, then refreshes the instance home `README.md` and `memory.md` in place (plus the course catalog and course `README.md` when the course is known), reporting refresh status in `readable_pages` while preserving all untouched pages in `.notebook-manifest.json`—and reporting `VIEW_CONFLICT` rather than overwriting or rolling back the close if you hand-edited a target page.
 
-## Quick start
+---
 
-1. Enter the **English edition directory containing this README**, then copy the
-   current directory into a new target, excluding `.git/` and runtime caches.
-   This works both in a standalone Skeleton checkout and in the public bilingual
-   repository's `en/` directory:
+## 3. Dual Classroom Modes & Anti-Wall-of-Text Delivery Floor
 
-   **Windows (PowerShell)**:
+Under the unified `rules6` action contract, courses and teaching blocks support two complementary classroom modes:
 
-   ```powershell
-   $target = Join-Path $env:USERPROFILE "Documents\my-t2ag"
-   robocopy . $target /E /XD .git __pycache__ .venv .cache .recovery .staging .uploads
-   Set-Location $target
-   ```
+1. **`handout_guided` (Structured Handout-Guided Mode)**
+   Designed for textbook concepts, theorem breakdowns, and structured exposition. Under `log_first` delivery, `classroom-reply <reply.json>` safely stages the authorized block into `exports/<course>/<lesson>/teaching_log.md` and builds the **`log_first` 3-line pointer card** with its real line link (the host shows that link to the learner in chat before recording `block.present`; other handout delivery modes or historical receipt recovery on spent tickets continue to use `lesson-stage <ticket>`):
+   - Line 1: A standalone clickable link to the staged block location in `teaching_log.md`;
+   - Line 2: One concise sentence orienting what this block covers (**never re-pasting the handout body or full proof in chat**);
+   - Line 3: One focused check question for the current gate (for worked examples, the first block states the problem only and pauses for your approach; long proofs advance one branch at a time).
+2. **`stepwise_qa` (Socratic Stepwise Q&A Mode)**
+   Designed for problem-solving drills, proof exploration, and oral retests, supporting `direct_chat` micro-stepped turns.
 
-   **macOS / Linux (bash)**: uses `tar` only; no `rsync` dependency.
+### Built-In Classroom Safeguards
+- **Inlined Teaching Floor (`teaching_floor`)**: `resume <course>` directly inlines the active teacher's core rules, top-pinned student personal taboos, active `body_delivery` guidance, and the current block's frozen rubric (`current_criterion`).
+- **Cross-Session Continuation Orientation (`continuation_orientation`)**: When resuming an open lesson in a fresh conversation, `resume` supplies completed block titles and current tree position so the teacher briefly recaps where you stopped (and why any opening retest is triggered) before asking a question.
+- **Dual Text/PNG Edition Check (`source-edition-check`)**: Whenever a textbook page carries both verified text and a full-page rendered PNG, `source-edition-check <receipt.json>` verifies that separately recorded text and image headings, example markers, and theorem order agree before blocks are drafted (enforced on new `preparation.create`; unchanged same-Scope work reuses saved receipts).
+- **Same-Source Q&A Handout Sync (`sync_to_handout`)**: Passing `"sync_to_handout": true` on `question.answer` deterministically renders the Q&A clarification into the managed section of `teaching_log.md` and returns its exact line number.
+- **"Let Me Think" Zero-Spoiler Discipline**: Whenever the learner asks for time to think, the agent stops immediately—zero hints, zero extra sub-questions, and zero premature ledger writes (`classroom-reply` also returns a quiet one-line acknowledgment for explicit `pause` requests or recognized pause phrases before opening any instance, sent by the host).
 
-   ```bash
-   set -eu
-   target="$HOME/Documents/my-t2ag"
-   test ! -e "$target" || { echo "target already exists: $target" >&2; exit 1; }
-   mkdir -p "$target"
-   tar -cf - \
-     --exclude='.git' --exclude='__pycache__' --exclude='.venv' \
-     --exclude='.cache' --exclude='.recovery' --exclude='.staging' --exclude='.uploads' \
-     . | (cd "$target" && tar -xf -)
-   cd "$target"
-   for required in AGENTS.md README.md main/t2ag.md; do
-     test -e "$required" || { echo "copy is missing $required" >&2; exit 1; }
-   done
-   test ! -e .git || { echo "a personal instance must not contain .git" >&2; exit 1; }
-   ```
+---
 
-2. In the target directory, run the three read-only startup branches in parallel
-   per `startup_orchestration.md` (Main welcome / Runtime Sentinel / Context
-   Prefetcher). Only single-agent environments degrade to running the commands
-   below in sequence — note that these five commands belong to those three
-   branches rather than being five branches of their own, and that **critical
-   must run first** (the canonical healthy path is critical-first; the full
-   Markdown packet comes after it):
+## 4. Three-Chain Append-Only Ledger & Governance (`1 Main + 2 Side Chains`)
 
-   **Windows (PowerShell)**:
+Each instance's `_store/` runs on **`Journal v4 / checker 2 / CURRENT = 6 (rules6)`** across three physically separated JSONL streams:
 
-   ```powershell
-   python -B main/70_tools/t2ag_context.py --format critical
-   python -B main/70_tools/t2ag_doctor.py --profile runtime
-   python -B main/70_tools/t2ag_state_refresh.py --check
-   python -B main/70_tools/t2ag_context.py --format markdown
-   python -B main/70_tools/t2ag_context.py --include-l1 --format markdown
-   ```
+- **`transactions.jsonl` (Learning Main Chain)**: Learner profile, plans, course preparation, tickets, presentations, answers, mistake retests, and session lifecycle—protected by SHA-256 hash chaining and checkpoint acceleration;
+- **`governance.jsonl` (Governance Side Chain)**: Instance issues (`gov.issue.*`), custom rules, and maintenance receipts (`gov.maintenance.complete`), keeping maintenance writes at zero disturbance to learning revisions—paired with read-only 14/40-day custom-rule idle observation (`skill --category custom_rule --as-of YYYY-MM-DD`, never auto-retiring rules) and two-strikes-out `doctor` diagnostics (`issue.machine_landing_due` once an issue's root cause recurs twice);
+- **`telemetry.jsonl` (Telemetry Side Chain)**: Best-effort append-only token usage spans that never block or roll back classroom commits.
 
-   **macOS / Linux (bash)**: macOS has shipped no `python` since 12.3 — only `python3`.
+---
 
-   ```bash
-   python3 -B main/70_tools/t2ag_context.py --format critical
-   python3 -B main/70_tools/t2ag_doctor.py --profile runtime
-   python3 -B main/70_tools/t2ag_state_refresh.py --check
-   python3 -B main/70_tools/t2ag_context.py --format markdown
-   python3 -B main/70_tools/t2ag_context.py --include-l1 --format markdown
-   ```
+## 5. Passive Tri-Host Token Attribution (`host-usage`) & 0.3.4 Verifiable Capabilities
 
-3. On an empty template the context command must return `first_run_required`.
-   Then read `main/t2ag.md` and `main/50_playbook/first_run.md`.
-4. Present the complete reference learning plan and obtain one plan confirmation before
-   explicitly writing the Course and Group.
+Instead of manually estimating token costs during class, `host-usage` passively parses local host transcripts in read-only mode and attributes token spans to sessions and blocks via **`time_slice_v1`**:
 
-**Choosing your first course (important)**: you do not have to start from a
-textbook. When creating the first course, tell the agent to use a `goal` or
-`project` driver (for example "learn X by building Y"). That bypasses the
-textbook page-asset pipeline entirely — PDF scanning, page images and
-page-by-page proofreading are the heaviest chain in the system and a poor fit
-for a first run. Open a `textbook`-driven course later, once the system runs
-smoothly and you genuinely need to work through a book page by page.
+- **Supported hosts**: `--host codex`, `--host antigravity`, `--host claude` (parsing `~/.claude/projects` JSONL with `message.id` deduplication), or `--host all`;
+- **Strict instance matching**: Only attributes conversation trees (including subagent branches) that explicitly reference your `--instance` path or carry committed `request_id` receipts from your ledger;
+- **Preview before write**: Runs read-only by default; pass `--apply` to idempotently append new spans into `telemetry.jsonl`.
 
-**Expected output** (**two states — depends on whether you have a release package
-or a development tree**):
+`0.3.4` also adds verifiable learning depth, offline lab visualizations, sidecar protection, and auditable diagnostics:
+- **Offline Fold Atlas Labs (`lab-export`)**: Enforces attributed student prediction (`PREDICTION_REQUIRED`), conservation residual tolerance (`INVARIANT_CHECK_FAILED`), and zero external URLs (`EXTERNAL_ASSET_FORBIDDEN`) before emitting self-contained dual-pane HTML;
+- **4D Comprehension Granularity Ruler (`comprehension-atlas` / `read comprehension-depth`)**: Tracks four independent axes without collapsing to a single scalar score and flags fluent-terse unprobed-boundary blind spots;
+- **Protected AR Sidecars & Doctor Semantics**: `ar-annotation` writes validated `AR-NNNN.annotation.md` sidecars preserved across `notebook` rebuilds; `doctor --semantics` exposes the 4-question semantic registry across all 34 retained checks.
 
-- **Official release package**: the release-qualification line for
-  `doctor --profile runtime` is **`0 FAIL, 0 WARN`**.
-- **Development-state Skeleton (a direct clone of this repository)**: you **may** see
-  **`0 FAIL, 1 WARN`**, where the WARN is
-  `VER-BUMP-002 ... candidate_review=not_run` for the predecessor version.
-  **This is normal, not a breakage**: independent review is a fact established *after*
-  the package is generated, so the Skeleton carries a **build-time snapshot**. That
-  field **must not be pre-written as `passed`** — doing so would create a
-  "write passed -> repackage -> the new package was never reviewed" loop (see the
-  three-layer write rule at the top of `main/60_journal/t2ag_version_ledger.md`).
-  Once the predecessor's review completes and is backfilled the WARN goes away;
-  **it reappears in the next development window**, which is the normal rhythm.
-  Final qualification for that version is authoritative in the **Main ledger and
-  its independent-review evidence**.
+---
 
-If you see `EA-0003 ... can create files but cannot unlink`,
-the mount holding that directory does not support deletion (common when a
-container mounts a host directory). In that case **do not run any git write
-operation in that environment**; switch to the host machine. Nothing else is
-affected. See `main/50_playbook/environment_assumptions.md`.
+## 6. Quick Setup & Daily Classroom Commands
 
-Any **FAIL** is not expected. Fix it before continuing.
+Assuming you installed T2AG at `<path-to-runtime>` following [`../INSTALL.md`](../INSTALL.md) (running inside `<path-to-runtime>` uses `installation.json` automatically, or pass `--instance <path-to-instance>` explicitly):
 
-The post-initialization source-inventory ratio only describes the selection
-range. The soft budget is measured against fully serialized Markdown (L0, and L0
-plus the first L1). Do not call that ratio an end-to-end token reduction.
+```console
+# 1. Inspect instance overview and first-run status
+python -B -m t2ag_next --instance <path-to-instance> home --language en
 
-## Release roles
+# 2. Read first-plan workflow, built-in skills catalog & custom-rule idle observation (read-only)
+python -B -m t2ag_next workflow first-plan --language en
+python -B -m t2ag_next skill --language en
+python -B -m t2ag_next --instance <path-to-instance> skill --category custom_rule --as-of 2026-11-15
 
-- Main: the master copy of rules and the real instance.
-- Skeleton: generic rules and the empty-instance master.
-- Lite: a review snapshot, generated one-way from Main only.
+# 3. Resume a course & verify dual text/PNG textbook page editions before slicing blocks
+python -B -m t2ag_next --instance <path-to-instance> resume <course_id>
+python -B -m t2ag_next --instance <path-to-instance> source-edition-check <receipt.json>
 
-All three forms must carry the runtime/release doctor layering, the atomic check
-control file, the test selector, the dependency manifest and the tree-shaped
-flows. Main and Skeleton are executable; Lite keeps only a byte-identical
-read-only review copy. Base files are enforced by `BASE_VALIDATION_FILES` in
-`t2ag_doctor.py` and are not optional release attachments. Full flow in
-`main/50_playbook/validation_flow.md`.
+# 4. Stage handout body (3-line pointer card) & commit an attributed action request
+python -B -m t2ag_next --instance <path-to-instance> classroom-reply <reply.json>
+python -B -m t2ag_next --instance <path-to-instance> lesson-stage <ticket_id>
+python -B -m t2ag_next --instance <path-to-instance> act <request.json>
 
-Ordinary startup, doctor and first run must never create, delete, rebuild or
-upgrade `.venv`, must never auto-install dependencies, download textbooks, or
-generate real Engagements. Tests are composed from persistent atomic tests per
-`main/50_playbook/test_strategy.md`; an on-the-fly plan exists only in memory and
-on stdout, and never generates-then-deletes a temporary Python suite.
+# 5. Prepare session close, rebuild notebook & comprehension atlas, and run Doctor
+python -B -m t2ag_next --instance <path-to-instance> close-prepare <activity_id>
+python -B -m t2ag_next --instance <path-to-instance> notebook --language en
+python -B -m t2ag_next --instance <path-to-instance> comprehension-atlas <course_id>
+python -B -m t2ag_next --instance <path-to-instance> doctor --full
+python -B -m t2ag_next doctor --semantics --language en
 
-## License
+# 6. Preview passive token attribution across Codex, Antigravity, and Claude Code
+python -B -m t2ag_next --instance <path-to-instance> host-usage --host all
+```
 
-A copy obtained from the public GitHub repository is open source: the code layer
-is licensed under Apache-2.0 and the prose layer under CC BY-SA 4.0. See
-`LICENSING.md` for the path boundary and `NOTICE` for attribution notices.
+---
+
+## 7. Further Reading & Whitebox Documentation Map
+
+- **User & Architecture Guides**: [English User Guide](../docs/user-guide.en.md) · [End-to-End Flow Map](../docs/t2ag-flow.en.md) · [Runtime Structure](../docs/structure.en.md) · [Instance Layout](../docs/instance-layout.en.md) · [Synthetic Walkthrough](../docs/english-walkthrough.md) · [Action Request Guide](../docs/action-guide.md) · [Token Estimation Guide](../docs/token-estimation.en.md)
+- **Agent Operating Protocol**: [Startup Entry `AGENTS.md`](../AGENTS.md) · [Saving `entry-save.md`](../docs/entry-save.md) · [Teaching & Closure `entry-teaching.md`](../docs/entry-teaching.md) · [Checks & Maintenance `entry-checks.md`](../docs/entry-checks.md) · [External & Upgrades `entry-external.md`](../docs/entry-external.md)
+- **Five Whitebox Package Guides**: [`core`](../t2ag_next/core/README.md) · [`domains`](../t2ag_next/domains/README.md) · [`service`](../t2ag_next/service/README.md) · [`projections`](../t2ag_next/projections/README.md) · [`guides`](../t2ag_next/guides/README.md)
