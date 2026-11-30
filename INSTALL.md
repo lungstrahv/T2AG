@@ -23,7 +23,7 @@ Choose your language / 选择你的语言：
 ## 2. 环境要求与零第三方依赖说明 / Prerequisites
 
 - **Python 3.11+**（支持 Windows、macOS、Linux）。
-- **纯标准库核心 / Standard-library core**：日常上课、三链账本读写、可读笔记本生成、全仓自检（`doctor`）、双宿主 Token 归因（`host-usage`）与打包安装均**只需 Python 标准库，无需安装任何第三方包**。
+- **纯标准库核心 / Standard-library core**：日常上课、三链账本读写、可读笔记本生成、全仓自检（`doctor`）、三宿主 Token 归因（`host-usage`）与打包安装均**只需 Python 标准库，无需安装任何第三方包**。
 - **按需可选扩展 / Optional extras**（仅在需要对应功能时于虚拟环境中安装）：
   - `pip install ".[pdf]"`：用于本地 PDF 教材页面光栅化预热与版面坐标提取；
   - `pip install ".[okf]"`：启用基于 `PyYAML` 的 OKF 0.2 知识包结构校验与导出。
@@ -99,7 +99,7 @@ T2AG 的 `upgrade` 采用**并存式无损切换**：新运行目录指向既有
 
 ### 升级前四步准备 / Pre-Upgrade Checklist
 1. **停课归档 / Close active classroom session**：确认当前无未决课堂写入，若存在活动会话先正常执行 `session.close` 保存停点。
-2. **成对冷备份 / Paired backup**：将**旧 `runtime` 目录**与**完整 `instance` 目录**成对复制到独立的备份归档目录（如 `<path-to-backup>/2026xxxx-before-033/`），核实 `installation.json` 与 `anki-decks.json`。
+2. **成对冷备份 / Paired backup**：将**旧 `runtime` 目录**与**完整 `instance` 目录**成对复制到独立的备份归档目录（如 `<path-to-backup>/2026xxxx-before-034/`），核实 `installation.json` 与 `anki-decks.json`。
 3. **构建并验包 / Build & verify candidate**：从 0.3.4 发行源构建 `t2ag-0.3.4.zip` 并跑通 `package-verify`。
 4. **演练副本（推荐）/ Rehearse on a copy**：重大跨版本切换前，先在实例副本上跑通 `doctor --full` 与 `resume <course>`。
 

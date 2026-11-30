@@ -1,4 +1,4 @@
-# The Personal Instance: Reading Space and Internal Storage (0.3.3)
+# The Personal Instance: Reading Space and Internal Storage (0.3.4)
 
 > **What lives here**: The complete layout reference for a learner's `instance/` directory — covering the nine numbered reading domains, `exports/` handouts, `_store/` three-stream machine storage, `.notebook-manifest.json` conflict protection, and incremental session-close refresh.
 > **Who writes & reads**: Maintained in lockstep with `core/instance_layout.py` and `projections/views.py`; read by learners and maintainers to see what every directory holds, which views regenerate automatically, and which internal files must never be moved by hand.
@@ -47,10 +47,11 @@ instance/                        Logical instance root (always pass THIS directo
 │  └─ <course_*|reading_*|global|scope_unresolved>/ Full pages for thoughts, methods, method_use records & method_feedback calibration
 ├─ 70_resources/<course_*|shared_resources|unassigned_resources>/ Readable source tables (short SHA + detail page, OCR/PNG dual-source check) & student_illustrations
 ├─ 80_interfaces/                External T1 two-tier contracts (frozen pinned SHA-256 vs copy_on_use snapshot), Reading Bridge & exchange records
-├─ 90_governance_records/        changelog.md, problemlog.md, and status-grouped governance records (issues, changes, R-GATE negative-test contracts)
+├─ 90_governance_records/        changelog.md, problemlog.md, collapsible 34-check Doctor semantics table, and status-grouped governance records
 ├─ _legacy_archive/              Generated ONLY when legacy migration data exists; local provenance, unnumbered
 ├─ exports/
-│  └─ <course>/<lesson>/         Fixed lesson handout teaching_log.md (with synced Q&A) & separate learning_record.md
+│  ├─ <course>/comprehension_atlas.html  Offline 4D comprehension granularity course atlas (from comprehension-atlas)
+│  └─ <course>/<lesson>/         Fixed lesson handout teaching_log.md (with synced Q&A), learning_record.md & offline labs/*.html
 ├─ derived/                      Regenerable caches at the logical root (such as page-cache/ rendered PDF pages)
 ├─ memory/host-profile.md        Small regenerable personal profile mirror written on full notebook refresh
 ├─ anki-decks.json               Local Anki deck preferences (T2AG Inbox / T2AG Roots defaults; preserved on upgrade)

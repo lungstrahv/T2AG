@@ -1,6 +1,6 @@
-# T2AG 0.3.3 全景功能与程序流程图谱
+# T2AG 0.3.4 全景功能与程序流程图谱
 
-> **这里放什么**：把 T2AG 从首次建档、冷热恢复、双模式单步课堂、错题抽查复测、停课局部刷新、三链账本与被动 Token 采集，到**多复利回路模式、思维方法接替、四线门控有向图与技能三级保护**的八张全景回路，用统一的字符框线图摊开呈现（个人实例运行 `notebook` 后也会在 `50_技能与规则/全景流程图谱.md` 生成实例侧可读图谱）。
+> **这里放什么**：把 T2AG 从首次建档、冷热恢复、双模式单步课堂、错题抽查复测、停课局部刷新、三链账本与三宿主被动 Token 采集、**多复利回路模式与思维方法接替、四线门控有向图与技能三级保护**，到 **`0.3.4` 可验证科学 Fold Atlas、四维理解细度标尺、AR 旁路批注与 34 项诊断语义**的九张全景回路，用统一的字符框线图摊开呈现（个人实例运行 `notebook` 后也会在 `50_技能与规则/全景流程图谱.md` 生成实例侧可读图谱）。
 > **谁写・谁读**：随产品版本同源维护；主要供学习者自己通读以掌控全局，也供开发者与教学 Agent 对照程序在底下究竟做了什么。
 > **什么时候来这里**：想一眼看懂「整套系统是怎么转起来的」「讲义导读与逐步问答差在哪」「错题衰减链与方法积累链为什么不一样」「四线门控与三级技能保护管什么」时，直接翻阅本图谱。
 
@@ -174,7 +174,8 @@
    │
    ◇ 课程存在活跃/到期错题且本课次尚未处理抽查？
    ├─ 学生明确选择先不抽查 ─→ 提交 retest.skip（留痕放行正课，错题保留下次提醒）
-   └─ 正常执行课首抽查     ─→ 提交 retest.plan 生成变式抽查题（绝不拿原题背答案充数）
+   └─ 正常执行课首抽查     ─→ 提交 retest.plan 生成变式抽查题（variant.create 强检合法字符串题号 INVALID_PROBLEM_ID 与正式复测原题干防重 RETEST_REPETITION；
+                                 criterion.create 强检未决复测槽位齐全 RETEST_SLOTS_INCOMPLETE，绝不拿原题背答案充数）
                                 │
                                 ▼ 学生作答变式题 → 记录抽查执行（execution）与评价证据
                                 │
@@ -224,7 +225,7 @@
 
 ---
 
-## 图 6 · 三链账本分流与双宿主被动 Token 采集归因流
+## 图 6 · 三链账本分流与三宿主被动 Token 采集归因流
 
 <!-- FLOW:tri_stream_and_host_usage -->
 ```text
@@ -242,17 +243,18 @@
 │  │
 │  └─ 遥测副链 telemetry.jsonl    ◄── 课中附带 --telemetry 或课后 host-usage --apply 批量幂等追加的 Token 跨度
 │
-└─ [下半部：双宿主被动 Token 采集与 time_slice_v1 归因流（无需课中自报、无需改宿主）]
+└─ [下半部：三宿主被动 Token 采集与 time_slice_v1 归因流（无需课中自报、无需改宿主）]
    │
-   ● 运行 python -m t2ag_next --instance <abs> host-usage --host {codex,antigravity,all} [--since <ISO>] [--apply]
+   ● 运行 python -m t2ag_next --instance <abs> host-usage --host {codex,antigravity,claude,all} [--since <ISO>] [--apply]
    │
    ▼ 1. 提取实例时间轴（service/host_usage.extract_instance_timeline）
    │  └─ 从主链与治理链提取全部已提交事务 request_id、各 session 起止时刻与每次 block.present 时间戳
    │
-   ▼ 2. 双宿主只读适配器扫描本地会话日志
+   ▼ 2. 三宿主只读适配器扫描本地会话日志
    │  ├─ Codex 适配器（codex.v1）：解析会话 JSONL 累计差分 exact 用量，识别 user / subagent / guardian_review 审批线程，
    │  │                            并提取最新配额快照 latest_rate_limits
-   │  └─ Antigravity 适配器（antigravity.v1）：解析 transcript 步骤级 exact 用量，串联 invoke_subagent 与 swarm_worker 子会话
+   │  ├─ Antigravity 适配器（antigravity.v1）：解析 transcript 步骤级 exact 用量，串联 invoke_subagent 与 swarm_worker 子会话
+   │  └─ Claude Code 适配器（claude_code.v1）：解析 ~/.claude/projects/**/*.jsonl，按 message.id 去重归并 input/cache/output 并关联子代理
    │
    ▼ 3. 被动两级匹配 + 父子线程树递归继承
    │  ├─ M1 匹配：线程工具调用中显式出现了指向本实例的 --instance 路径
@@ -396,7 +398,48 @@
 ```
 <!-- /FLOW:process_and_skill_governance -->
 
-**程序在底下做了什么**：旧版 Fable 总结出的两大血泪教训是——「删掉确认门会讲错照走，删掉下一块授权门会直接走飞」以及「写一句没有失败可见性的品性口号，只会制造让人盲目安心的假保障」。`0.3.3` 将这套过程治理固化进源码：教学门 A 线由 `domains/course/learning.py` 逐块验票；机器门 C 线由 [domains/governance/rules.py](../t2ag_next/domains/governance/rules.py) 在 `gov.rule.register` 时强验 `protection in {'meta', 'core', 'ordinary'}`、区分 `program` 强制（必填 `implementation_ref` + `negative_test_ref`）与软约束风险声明（`accepted_risk`），并用 `STRIKE_LIMIT = 2` 追踪重复发作的问题；跨边界 D 线由 [domains/course/references.py](../t2ag_next/domains/course/references.py) 与 `distribution.py` 守住外部漂移与零隐私底线。
+**程序在底下做了什么**：旧版 Fable 总结出的两大血泪教训是——「删掉确认门会讲错照走，删掉下一块授权门会直接走飞」以及「写一句没有失败可见性的品性口号，只会制造让人盲目安心的假保障」。`0.3.3` 起将这套过程治理固化进源码：教学门 A 线由 `domains/course/learning.py` 逐块验票；机器门 C 线由 [domains/governance/rules.py](../t2ag_next/domains/governance/rules.py) 在 `gov.rule.register` 时强验 `protection in {'meta', 'core', 'ordinary'}`、区分 `program` 强制（必填 `implementation_ref` + `negative_test_ref`）与软约束风险声明（`accepted_risk`），并用 `STRIKE_LIMIT = 2` 追踪重复发作的问题；跨边界 D 线由 [domains/course/references.py](../t2ag_next/domains/course/references.py) 与 `distribution.py` 守住外部漂移与零隐私底线。
+
+---
+
+## 图 9 · 可验证科学 Fold Atlas、四维理解标尺、AR 长文旁路与诊断语义流（`0.3.4`）
+
+<!-- FLOW:verifiable_science_and_ruler -->
+```text
+● 科学论证、深度理解核验、长篇细读或可审计体检入口（全部只读派生或受保护旁路，绝不污染学习主链）
+│
+├─ [分支 A：分层可验证科学与离线双栏 Fold Atlas（projections/lab_atlas.py · lab-export <spec>）]
+│  ├─ 日常概念与小题 ─→ 轻量量纲分析、极限趋势或双路径快检（不滥建重型实验）
+│  └─ 里程碑 / 反直觉科学探究 ─→ 运行 lab-export <spec> 依次通过三道硬门：
+│     ◇ 门 1 · 是否绑定可归因学生盲猜原文（attempt/block/response 真实记录）？
+│     │  └─ 否 ─→ 拒绝导出（PREDICTION_REQUIRED），严禁先给仿真动画再问猜想
+│     ◇ 门 2 · 是否至少存在一条实线成立分支且守恒/不变量残差在容差内？
+│     │  └─ 否 ─→ 拒绝导出（INVARIANT_CHECK_FAILED）
+│     ◇ 门 3 · HTML/SVG 是否零外链、全量转义且无手改冲突？
+│        └─ 否 ─→ 拒绝导出（EXTERNAL_ASSET_FORBIDDEN / LAB_EXPORT_CONFLICT）
+│     ▼ 通过全部三门 ─→ 导出纯离线双栏交互 HTML（实线成立 vs 虚线越界、分叉切换与盲猜对比）
+│
+├─ [分支 B：四维理解细度标尺与课程图谱（projections/comprehension_ruler.py · comprehension-atlas <course>）]
+│  ▼ 只读扫取该课全部已提交作答、判评与复测证据（绝不折叠为单一总分）
+│  ├─ 四条独立正交维度：[前提拆解 · 边界与反例 · 辨伪抗干扰 · 跨期独立保持]
+│  ├─ 严格核验口径：仅无提示独立通过（independent）计为 verified，受助通过单独留痕
+│  └─ 盲区探测：命中「已判正确且独立，但边界或辨伪未探测」─→ 显式标出 fluent_terse_unprobed_boundary 告警
+│  ▼ 渲染进 40_课程/<课程>/README.md 矩阵表，并导出单文件离线 exports/<课程>/comprehension_atlas.html
+│
+├─ [分支 C：AR 长篇细读旁路批注（projections/ar_sidecar.py · ar-annotation <reading_id> <file>）]
+│  ▼ 校验 reading/<AR-NNNN> 已登记、文件名严守 AR-NNNN.annotation.md 且无路径穿越/符号链接
+│  ├─ 默认保护已有文件（AR_SIDECAR_EXISTS）；全量 notebook 经 catalog.is_preserved_user_sidecar 保留不误删
+│  └─ 非法命名、跨 ID 错放或未登记孤儿注解 ─→ 扫描器报 AR_SIDECAR_INVALID
+│
+└─ [分支 D：Doctor 34 项诊断语义入册与跨宿主只读画像（service/doctor_registry.py + projections/host_memory_bridge.py）]
+   ├─ doctor --semantics [CODE] / read doctor-semantics ─→ 返回全部 34 项 / 13 族的四问语义（归属/管什么/退场策略/删去失明什么）
+   │  └─ 同步以可折叠 <details> 嵌入 90_治理记录/README.md，单测双向锁死防未来出现孤儿检查
+   └─ notebook 刷新单向生成 memory/host-profile.md（<= 2,500 B）：三宿主共享只读概览，手改绝不反写 _store
+◉ 科学论断可证伪、理解深度不压缩、长文批注有护栏、机器检查全透明
+```
+<!-- /FLOW:verifiable_science_and_ruler -->
+
+**程序在底下做了什么**：`0.3.4` 在零新增 `rules6` 账本动作的前提下，把四块容易流于口号的学习体验落成了机器硬门：[projections/lab_atlas.py](../t2ag_next/projections/lab_atlas.py) 在导出物理/数学交互仿真前强检真实学生盲猜与数值残差；[projections/comprehension_ruler.py](../t2ag_next/projections/comprehension_ruler.py) 直接从既有账本证据抽出四维理解细度并暴露「学生精熟 × 边界未测」盲区；[projections/ar_sidecar.py](../t2ag_next/projections/ar_sidecar.py) 让长篇细读笺注在 `notebook` 刷新下安全共存；[service/doctor_registry.py](../t2ag_next/service/doctor_registry.py) 让每一项 `doctor` 诊断检查都能回答「为什么留着它」。
 
 ---
 

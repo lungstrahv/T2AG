@@ -1,4 +1,4 @@
-# T2AG: Capabilities, Records, and Execution Structure (0.3.3)
+# T2AG: Capabilities, Records, and Execution Structure (0.3.4)
 
 > **What lives here**: The architectural map of how T2AG's domain records (courses, groups, AR reading, EG practice, dual compounding loops, three-stream journals, and external bridges) connect, alongside the three-tier layout of source, runtime, and personal instance.
 > **Who writes & reads**: Maintained alongside the runtime architecture; read by learners and developers who want a structural view of how the five Python subpackages map onto the nine instance domains.
@@ -84,8 +84,8 @@ Workspace Separation (source, installed runtime, and learner instance stay separ
 │  ├─ t2ag_next/                    Five white-box subpackages:
 │  │  ├─ core/                      Three-stream Journal, locks, read-only blobs/ & layout (../t2ag_next/core/README.md)
 │  │  ├─ domains/                   Pure planners & rules6 gates for 235 public actions (../t2ag_next/domains/README.md)
-│  │  ├─ service/                   Dispatch, --batch, recovery slices & passive host-usage (../t2ag_next/service/README.md)
-│  │  ├─ projections/               Nine-domain views, incremental close refresh & handouts (../t2ag_next/projections/README.md)
+│  │  ├─ service/                   Dispatch, --batch, recovery slices, 34-check semantics & tri-host usage (../t2ag_next/service/README.md)
+│  │  ├─ projections/               Nine-domain views, close refresh, handouts, Fold Atlas, 4D ruler & AR sidecars (../t2ag_next/projections/README.md)
 │  │  └─ guides/                    14 built-in skills, action catalog & offline estimator (../t2ag_next/guides/README.md)
 │  ├─ docs/                         Bilingual guides, Flow Atlases (t2ag-flow.*.md) & protocol chapters
 │  └─ tests/                        Synthetic verification suite (excluded from runtime packages)
@@ -102,8 +102,9 @@ Workspace Separation (source, installed runtime, and learner instance stay separ
    ├─ 80_interfaces/                External T1 references, Reading Bridge contracts, and exchanges
    ├─ 90_governance_records/        changelog.md, problemlog.md, and governance records by kind
    ├─ _legacy_archive/              Conditional provenance map when legacy material was imported
-   ├─ exports/                      Stable lesson handout teaching_log.md & separate learning_record.md
-   ├─ derived/                      Regenerable caches (e.g. page-cache/) and memory/host-profile.md
+   ├─ exports/                      Lesson handouts (teaching_log.md / learning_record.md), Fold Atlas labs & comprehension_atlas.html
+   ├─ derived/                      Regenerable caches (e.g. page-cache/)
+   ├─ memory/host-profile.md        Read-only bounded cross-host profile mirror (<= 2,500 B; regenerated on full notebook)
    ├─ instance.json                 Layout marker pointing machine storage at _store
    ├─ .notebook-manifest.json       Managed view fingerprints (guards manual edits via VIEW_CONFLICT)
    ├─ .writer.lock                  Cross-process instance writer lock
@@ -124,6 +125,8 @@ python -m t2ag_next --instance ./demo-instance read memory
 python -m t2ag_next --instance ./demo-instance read course MATH101
 python -m t2ag_next --instance ./demo-instance read classroom MATH101/lesson01
 python -m t2ag_next --instance ./demo-instance read progress MATH101
+python -m t2ag_next --instance ./demo-instance read comprehension-depth MATH101
+python -m t2ag_next --instance ./demo-instance read doctor-semantics
 python -m t2ag_next --instance ./demo-instance read token-efficiency
 ```
 

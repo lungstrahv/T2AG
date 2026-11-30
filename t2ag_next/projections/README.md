@@ -32,11 +32,17 @@
 │       ├─ 讲义层 exports/<课程>/<课次>/teaching_log.md：渲染已呈现正文、补充说明及已答澄清问答（受管区被手改或写入期间文件变化时报 LESSON_LOG_CONFLICT）
 │       └─ 记录层 exports/<课程>/<课次>/learning_record.md：单独存放历次原答、判据判断、学习感受与停点，不污染讲义正文
 │
-└─► 流水线 C：课堂恢复不可裁减底线与效率汇总（resume_floor.py + token_efficiency.py）
-     ├─ build_resume_floor：同源提取生效教师核心规则、置顶学生个人表达禁忌、当前交付模式一句释义（含三行短卡与思考静默铁律）、
-     │                      内联当前块冻结判据 current_criterion、跨对话续讲定位 continuation_orientation 与历史块粒度参照 pacing_reference
-     └─ token_efficiency：汇总 telemetry.jsonl，按锚点、教学模式、线程角色（user/subagent/guardian_review/swarm_worker）与会话覆盖率输出真实成本
-◉ 输出受管可读 Markdown 页面或精炼恢复面板（底层账本零副作用；测试中的 `< 8,500 B` 恢复预算针对标准合成压测基准，真实课堂体积随课程历史与待核上下文自然浮动）
+├─► 流水线 C：课堂恢复不可裁减底线与效率汇总（resume_floor.py + token_efficiency.py）
+│    ├─ build_resume_floor：同源提取生效教师核心规则、置顶学生个人表达禁忌、当前交付模式一句释义（含三行短卡与思考静默铁律）、
+│    │                      内联当前块冻结判据 current_criterion、跨对话续讲定位 continuation_orientation 与历史块粒度参照 pacing_reference
+│    └─ token_efficiency：汇总 telemetry.jsonl，按锚点、教学模式、线程角色（user/subagent/guardian_review/swarm_worker）与会话覆盖率输出真实成本
+│
+└─► 流水线 D：可验证科学实验、四维理解标尺、AR 旁路与宿主只读镜像（lab_atlas.py + comprehension_ruler.py + ar_sidecar.py + host_memory_bridge.py）
+     ├─ lab_atlas：强检归因学生盲猜（PREDICTION_REQUIRED）、守恒残差（INVARIANT_CHECK_FAILED）与零外链（EXTERNAL_ASSET_FORBIDDEN），导出单文件离线双栏 Fold Atlas HTML
+     ├─ comprehension_ruler：不折叠单一总分，仅以独立四维向量呈示理解细度并标记未探测边界盲区，导出课程 README 摘要表与 exports/<课程>/comprehension_atlas.html
+     ├─ ar_sidecar：校验并保护合法长篇阅读批注 AR-NNNN.annotation.md（notebook 重建绝不误删，非法/错放报 AR_SIDECAR_INVALID）
+     └─ host_memory_bridge：全量 notebook 时单向生成有界只读 memory/host-profile.md（<= 2,500 B，手改不反写账本）
+◉ 输出受管可读 Markdown / 离线 HTML 页面或精炼恢复面板（底层账本零副作用；测试中的 `< 8,500 B` 恢复预算针对标准合成压测基准，真实课堂体积随课程历史与待核上下文自然浮动）
 ```
 
 ### 模块职责表
@@ -81,11 +87,17 @@
 │    │  if the managed section was hand-edited or the file changed mid-write)
 │    └─ learning_record.md: learner's original answers, judgments, feelings, and stopping points
 │
-└─► C. Non-Truncatable Resume Floor & Token Efficiency (resume_floor.py + token_efficiency.py)
-     ├─ Inject teaching_floor (teacher rules, top-pinned personal taboos, body_delivery guide), current_criterion,
-     │  cross-session continuation_orientation, and historical pacing_reference
-     └─ Summarize telemetry.jsonl by anchor, teaching mode, thread_role, and session_coverage
-◉ Emit manifest-guarded Markdown views or compact read payloads (zero journal mutation)
+├─► C. Non-Truncatable Resume Floor & Token Efficiency (resume_floor.py + token_efficiency.py)
+│    ├─ Inject teaching_floor (teacher rules, top-pinned personal taboos, body_delivery guide), current_criterion,
+│    │  cross-session continuation_orientation, and historical pacing_reference
+│    └─ Summarize telemetry.jsonl by anchor, teaching mode, thread_role, and session_coverage
+│
+└─► D. Offline Fold Atlas Labs, 4D Comprehension Ruler, AR Sidecars & Host Mirror (lab_atlas.py + comprehension_ruler.py + ar_sidecar.py + host_memory_bridge.py)
+     ├─ lab_atlas: enforce attributed prediction, conservation tolerance & zero external URLs before emitting offline dual-pane HTML
+     ├─ comprehension_ruler: project four uncollapsed comprehension axes + unprobed-boundary warnings into course README & comprehension_atlas.html
+     ├─ ar_sidecar: validate & preserve legal AR-NNNN.annotation.md commentary files across notebook rebuilds
+     └─ host_memory_bridge: emit bounded read-only memory/host-profile.md (<= 2,500 B; never writes back to _store)
+◉ Emit manifest-guarded Markdown / offline HTML views or compact read payloads (zero journal mutation)
 ```
 
 > **Note on `resume` payload size**: The `< 8,500 B` budget benchmark targets a standard synthetic history fixture; in live courses, `resume` output scales naturally with course history and active recovery context.

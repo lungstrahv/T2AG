@@ -1214,7 +1214,7 @@ def _display_body(store, data):
     return _legacy_display(body) if _is_legacy(data) else body
 
 
-_LABELS = LocalizedMap({'status': '状态', 'position': '真实停点', 'waiting_for': '等待', 'next_action': '下一动作', 'course_id': '课程', 'reading_id': '阅读活动', 'engagement_id': '实践', 'activity_id': '活动', 'governance': '治理归属', 'governance_source': '治理来源', 'linked_courses': '关联课程', 'course_ids': '关联课程', 'group_id': '课程组', 'scope': '适用范围', 'effect': '实际影响', 'student_text': '学生原话', 'teacher_observation': '教师观察', 'body': '已保存正文', 'text': '已保存内容', 'intent': '意图', 'note': '记录', 'rationale': '判断依据', 'owner': '拥有者', 'consumer': '消费者', 'trigger': '触发条件', 'steps': '步骤', 'method': '方法', 'prediction': '可检验预测', 'next_probe': '下一校准', 'feedback': '反馈', 'peer_system': '对端系统', 'reference_id': '引用', 'usage_rule': '使用边界', 'contract': '合同', 'peer_accessed': '是否实际访问', 'transport_status': '传输状态', 'root_cause': '根因记录', 'decision_class': '决策类别'})
+_LABELS = LocalizedMap({'status': '状态', 'position': '真实停点', 'waiting_for': '等待', 'next_action': '下一动作', 'course_id': '课程', 'reading_id': '阅读活动', 'engagement_id': '实践', 'activity_id': '活动', 'governance': '治理归属', 'governance_source': '治理来源', 'linked_courses': '关联课程', 'course_ids': '关联课程', 'group_id': '课程组', 'scope': '适用范围', 'effect': '实际影响', 'student_text': '学生原话', 'teacher_observation': '教师观察', 'body': '已保存正文', 'text': '已保存内容', 'intent': '意图', 'note': '记录', 'verdict': '判断结果', 'rationale': '判断依据', 'owner': '拥有者', 'consumer': '消费者', 'trigger': '触发条件', 'steps': '步骤', 'method': '方法', 'prediction': '可检验预测', 'next_probe': '下一校准', 'feedback': '反馈', 'peer_system': '对端系统', 'reference_id': '引用', 'usage_rule': '使用边界', 'contract': '合同', 'peer_accessed': '是否实际访问', 'transport_status': '传输状态', 'root_cause': '根因记录', 'decision_class': '决策类别'})
 
 
 def _fields(data, names):
@@ -1691,11 +1691,13 @@ def render(store, state, section='memory', identity=None, *, view_paths=None, la
             for act_id, act in course_acts:
                 act_title = str(act.get('title') or act_id)
                 ex = get(state, 'exercise', act_id, False)
-                act_kind = str(act.get('kind') or act.get('type') or ('exercise' if ex else 'lesson'))
+                act_kind = str(act.get('activity_type') or act.get('kind') or act.get('type') or ('exercise' if ex else 'lesson'))
                 act_status = human_status(act.get('status') or ('active' if act_id == aid else 'recorded'))
                 blocks_here = [b for b in all_blocks.values() if b.get('activity_id') == act_id]
                 covered_here = sum(1 for b in blocks_here if b.get('coverage') == 'covered' or b.get('status') in {'understood', 'feeling_recorded'})
-                if ex:
+                if act_kind == 'lesson' and blocks_here:
+                    prog_str = _gov_label(f'小节 {covered_here}/{len(blocks_here)}', f'Blocks {covered_here}/{len(blocks_here)}')
+                elif ex:
                     probs_n = len(ex.get('problems') or {})
                     att_n = sum(1 for a in all_attempts.values() if a.get('activity_id') == act_id)
                     prog_str = _gov_label(f'习题 {probs_n} · 提交 {att_n}', f'Problems {probs_n} · Attempts {att_n}')

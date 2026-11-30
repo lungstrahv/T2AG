@@ -1,4 +1,4 @@
-# T2AG：功能、记录与执行结构（0.3.3）
+# T2AG：功能、记录与执行结构（0.3.4）
 
 > **这里放什么**：T2AG 内部各领域对象（课程、组、AR 阅读、EG 实践、两条复利链、三链账本与跨系统接口）之间的结构关系图，以及开发仓、运行时与个人实例三层目录全景。
 > **谁写・谁读**：随产品架构演进同步维护；供希望从全局理解「学习记录怎么连成网络、源码五子包与实例九大域怎么对位」的学习者与开发者阅读。
@@ -89,8 +89,8 @@ T2AG 是个人可审计学习与治理系统。外部工程工单与跨项目治
 │  ├─ t2ag_next/                  五层白盒实现子包：
 │  │  ├─ core/                    三链 Journal、写锁、只读 blobs/ 与存储布局（../t2ag_next/core/README.md）
 │  │  ├─ domains/                 235 个公开动作纯函数规划与 rules6 门控（../t2ag_next/domains/README.md）
-│  │  ├─ service/                 执行调度、--batch、恢复切片与双宿主 Token 采集（../t2ag_next/service/README.md）
-│  │  ├─ projections/             九大域视图、停课局部刷新、讲义导出与续讲底线（../t2ag_next/projections/README.md）
+│  │  ├─ service/                 执行调度、--batch、恢复切片、34 项诊断语义与三宿主 Token 采集（../t2ag_next/service/README.md）
+│  │  ├─ projections/             九大域视图、停课局部刷新、讲义导出、Fold Atlas、四维标尺与 AR 旁路（../t2ag_next/projections/README.md）
 │  │  └─ guides/                  14 项内建技能、动作目录示例与离线估算（../t2ag_next/guides/README.md）
 │  ├─ docs/                       双语指南、全景流程图谱（t2ag-flow.*.md）与运行协议章节
 │  └─ tests/                      合成场景与回归测试（不进入公开发行包）
@@ -107,8 +107,9 @@ T2AG 是个人可审计学习与治理系统。外部工程工单与跨项目治
    ├─ 80_跨项目接口/              外部系统只读引用、阅读桥与交换记录
    ├─ 90_治理记录/                changelog.md、problemlog.md 及分类治理记录
    ├─ _旧版迁移档案/              仅在含旧版迁入数据时生成，只属本机，不占编号
-   ├─ exports/                    每课固定讲义 teaching_log.md 与独立 learning_record.md
-   ├─ derived/                    可再生缓存（如 page-cache/ PDF 渲染页图）与 memory/host-profile.md
+   ├─ exports/                    每课固定讲义 teaching_log.md、learning_record.md、离线 Fold Atlas 与四维理解图谱
+   ├─ derived/                    可再生缓存（如 page-cache/ PDF 渲染页图）
+   ├─ memory/host-profile.md      全量 notebook 单向生成的三宿主共享只读个人速览镜像（<= 2,500 B）
    ├─ instance.json               布局声明（指明机器存储位于 _store）
    ├─ .notebook-manifest.json     受管阅读页指纹清单（防人工手改被静默覆盖，支持局部刷新合并）
    ├─ .writer.lock                跨进程实例写锁
@@ -123,7 +124,7 @@ T2AG 是个人可审计学习与治理系统。外部工程工单与跨项目治
 
 无需重建整套阅读页，任何时候都可以用只读命令直接从当前快照查询：
 - `resume <course>`：一次取回精确停点、不可裁减 `teaching_floor`、`current_criterion`、跨会话续讲定位与教材计划；
-- `read memory` / `read course <id>` / `read classroom <activity>` / `read progress <id>` / `read token-efficiency`：直接读取对应领域快照；
+- `read memory` / `read course <id>` / `read classroom <activity>` / `read progress <id>` / `read comprehension-depth <id>` / `read doctor-semantics` / `read token-efficiency`：直接读取对应领域快照；
 - `session.close` 提交停课时自动调用 `refresh_on_session_close` 刷新根导航、`memory.md` 与当前课程 `README.md`；需要整站刷新九大域时运行 `notebook`。
 
 ---

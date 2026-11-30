@@ -1,4 +1,4 @@
-# 个人实例的阅读目录与内部存储（0.3.3）
+# 个人实例的阅读目录与内部存储（0.3.4）
 
 > **这里放什么**：个人学习空间 `instance/` 的完整目录说明书——解释九大编号阅读域、`exports/` 讲义层、`_store/` 三链内部存储、`.notebook-manifest.json` 手改保护与停课局部刷新机制，以及旧版 `main/` 到新版目录的对应表。
 > **谁写・谁读**：随 `core/instance_layout.py` 与 `projections/views.py` 同源维护；供学习者了解每个文件夹放什么、哪些页面会自动刷新、哪些文件千万不要手动挪动。
@@ -49,10 +49,11 @@ instance/                        逻辑实例根（所有 CLI 命令的 --instan
 │  └─ <课程_*|阅读_*|全局|待明确范围>/ 每条原话、思维方法卡、实际调用（method_use）与正反校准反馈（method_feedback）成页
 ├─ 70_资料/<课程_*|共享资料|未归属资料>/ 可读资料总表（短指纹+详情页，原文/OCR 与整页 PNG 版面双源核对）及学生插图
 ├─ 80_跨项目接口/                外部系统 T1 两档引用合同（frozen 锁 SHA256 vs copy_on_use 按次快照）、阅读桥与交换记录
-├─ 90_治理记录/                  changelog.md、problemlog.md 及问题/演进/架构决策/建议/变更分目录（按状态分组，含 R-GATE 负例契约记录）
+├─ 90_治理记录/                  changelog.md、problemlog.md、34 项 Doctor 诊断语义折叠表及问题/演进/架构决策/建议/变更分目录（按状态分组，含 R-GATE 负例契约记录）
 ├─ _旧版迁移档案/                仅在有旧版迁入数据时生成，只属本机，不占编号（含 legacy-map.json 与旧版工作记忆）
 ├─ exports/
-│  └─ <课程>/<课次>/             单课固定学生讲义 teaching_log.md（含同步答疑节）与独立 learning_record.md
+│  ├─ <课程>/comprehension_atlas.html  课程四维理解细度离线交互图谱（由 comprehension-atlas 生成）
+│  └─ <课程>/<课次>/             单课固定学生讲义 teaching_log.md（含同步答疑节）、learning_record.md 与离线实验图 labs/*.html
 ├─ derived/                      可重建派生缓存（固定留在逻辑根，如 page-cache/ 教材页图缓存）
 ├─ memory/host-profile.md        全量 notebook 刷新时生成的小型可再生个人画像镜像
 ├─ anki-decks.json               本地 Anki 牌组配置（默认 T2AG Inbox / T2AG Roots，升级时保留既有设置）
@@ -98,7 +99,7 @@ instance/                        逻辑实例根（所有 CLI 命令的 --instan
 
 旧版 `main/` 把通用规则代码与个人学习历史混在同一棵目录树里；新版将通用机制收归 `development/` 与 `runtime/`，让 `instance/` 纯粹承载你的个人学习事实与可读札记：
 
-| 旧版 `main/` 目录职责 | 当前 `0.3.3` 入口位置 |
+| 旧版 `main/` 目录职责 | 当前 `0.3.4` 入口位置 |
 |---|---|
 | `t2ag.md`（宪法与序） | 项目根与开发根 `README.md`（《序》与核心原则）+ `runtime/AGENTS.md`（启动页）及 `docs/entry-*.md` |
 | `00_core/` 工作记忆 | 根 `memory.md`（实时停点）；迁入实例的旧人工工作集单独保存在 `_旧版迁移档案/旧版工作记忆.md` |

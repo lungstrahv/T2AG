@@ -269,7 +269,7 @@ _GUIDES = {
                 '▼ 追加写入 _store/ 三链账本（权威事实层）\n'
                 '├─ transactions.jsonl  → 课程进度、原答、判评、AR/EG、复利方法\n'
                 '├─ governance.jsonl    → 问题台账、变更史、自定义现役规则\n'
-                '└─ telemetry.jsonl     → 双宿主会话被动 Token 与缓存指标\n'
+                '└─ telemetry.jsonl     → 三宿主会话被动 Token 与缓存指标（Codex / Antigravity / Claude Code）\n'
                 '▼ 派生投影与多复利沉淀（阅读面层）\n'
                 '├─ 停课局部刷新 ──→ 先落账本，再刷 README.md + memory.md（及所属课程目录与主页，见 readable_pages）\n'
                 '├─ 纠错衰减回路 ──→ 课程错题库（3 次独立做对转维护）& 事前纪律存证\n'
@@ -286,7 +286,7 @@ _GUIDES = {
                 '▼ Append to _store/ three-stream journal (sole authority)\n'
                 '├─ transactions.jsonl  → course stops, original answers, verdicts, AR/EG, methods\n'
                 '├─ governance.jsonl    → issue ledger, changelog, active custom rules\n'
-                '└─ telemetry.jsonl     → passive dual-host token and cache metrics\n'
+                '└─ telemetry.jsonl     → passive tri-host token and cache metrics (Codex / Antigravity / Claude Code)\n'
                 '▼ Derived projections & compounding settlement (reading surface)\n'
                 '├─ Session-close refresh ──→ commit stop first, then refresh README.md + memory.md (+ course index & page if known)\n'
                 '├─ Error-decay loop      ──→ course mistake bank (3 clean passes → maintenance)\n'
@@ -734,7 +734,7 @@ _GUIDES = {
                 '● 开课 / 续课恢复（resume + 当次读源核对原文与整页 PNG）\n'
                 '▼ 备块并冻结本块判据（criterion.create）+ 签发一次性呈现票（ticket.issue）\n'
                 '◇ 课堂推进模式？\n'
-                '├─ handout_guided ──→ 写入完整讲义文件 + 聊天窗只发「三行短卡」（位置 / 核心看点 / 读完喊我）\n'
+                '├─ handout_guided ──→ 写入完整讲义文件 + 聊天窗只发「三行指路短卡」（可点击行号链接 / 一句路标 / 末尾单句确认短问）\n'
                 '└─ stepwise_qa    ──→ 聊天窗直接呈现单步精炼讲解块与探测问题\n'
                 '▼ 学生真实回应（说「我思考一下」则静默等待，严禁催促或偷塞提示）\n'
                 '├─ 门 ① 理解确认（comprehension.assess，对照冻结判据实判原答）\n'
@@ -750,7 +750,7 @@ _GUIDES = {
                 '● Start / resume class (resume + current-session text & whole-page PNG scan)\n'
                 '▼ Prepare block, freeze rubric (criterion.create) & issue one-shot ticket\n'
                 '◇ Classroom delivery mode?\n'
-                '├─ handout_guided ──→ write full handout + send 3-line chat card (locator / focus / ping when ready)\n'
+                '├─ handout_guided ──→ write full handout + send 3-line pointer card (clickable line link / one-line signpost / single check question)\n'
                 '└─ stepwise_qa    ──→ present one concise block and check question in chat\n'
                 '▼ Learner response ("Let me think" triggers silent waiting—zero hints or rushing)\n'
                 '├─ Gate ① Comprehension (comprehension.assess against frozen rubric)\n'
@@ -1050,7 +1050,7 @@ _GUIDES = {
             'zh': (
                 '本保护级别下归属「练习与收尾」主题的流程技能、现役规则与旧版参考（覆盖独立做题提示闸门、正式考试、错题到期抽查与停课收尾对账）。',
                 '由 `practice-hint`、`exam`、`retest`、`save-close` 等入口消费；做题、考试、开课抽查与下课落盘时调用。',
-                '了解四级提示梯如何防剧透、错题如何按证据衰减退出、以及停课时如何核对未完事项并局部刷新阅读页时。',
+                '了解分级提示闸门（方向提示 / 指定资料 / 完整解答）如何防剧透、错题如何按证据衰减退出、以及停课时如何核对未完事项并局部刷新阅读页时。',
             ),
             'en': (
                 'Workflows, active rules, and legacy references under this tier for **Practice and closing** (exercise hint gates, formal exams, mistake retests, and session-close reconciliation).',
@@ -1683,7 +1683,7 @@ _FLOW_ATLAS = {
         '```text\n'
         '● 备妥当前小节（block.create + criterion.create 冻结判据）并签发单步票（ticket.issue）\n'
         '◇ 课程讲授模式？\n'
-        '├─ handout_guided（讲义精读） ──→ 完整讲义落盘文件 + 聊天窗仅发「三行短卡」（位置 / 核心看点 / 读完喊我）\n'
+        '├─ handout_guided（讲义精读） ──→ 完整讲义落盘文件 + 聊天窗仅发「三行指路短卡」（可点击行号链接 / 一句路标 / 末尾单句确认短问）\n'
         '└─ stepwise_qa（微步问答）    ──→ 聊天窗呈现单步讲解与一个清晰理解探测题（block.present）\n'
         '▼ 等待学生回应\n'
         '◇ 学生说「我思考一下 / 等我想想」？\n'
@@ -1695,15 +1695,15 @@ _FLOW_ATLAS = {
         '   └─ 已清楚   ──→ 【门 ③ 下一块一次性授权】经学生点头后才为下一块签发新 ticket\n'
         '◉ 单步扎实过门，彻底杜绝 AI 连讲几千字走飞\n'
         '```\n\n'
-        '## 图 4：开课错题抽查与独立习题四级提示梯（`retest` + `practice-hint`）\n\n'
+        '## 图 4：开课错题抽查与独立习题分级提示闸门（`retest` + `practice-hint`）\n\n'
         '```text\n'
         '● 独立解题或开课错题抽查（复利线索自动切为 pointers_only 防剧透模式）\n'
         '◇ 学生卡壳请求帮助？\n'
         '├─ 未请求 ──→ 独立提交原答（attempt.submit，标记 autonomous + not_seen 干净证据）\n'
-        '└─ 主动请求提示（提示闸门由学生掌控）\n'
-        '   ▼ 按四级提示梯最小步递进：L1 审题定位 → L2 方向线索 → L3 关键桥梁 → L4 局部示范\n'
+        '└─ 主动请求提示（提示闸门由学生掌控；一般概念提问只讲概念本身，不自动桥接当前题）\n'
+        '   ▼ 按三级分级提示逐级单独授权：方向提示 → 指定资料 → 完整解答（严禁擅自升级）\n'
         '   ▼ 如实登记本次帮助等级（assisted 证据不冒充独立清债）\n'
-        '▼ 对照冻结习题判据批改（review.record）\n'
+        '▼ 对照冻结习题判据批改（review.record；多小问支持 criterion.subparts 拆步给分；变式复测强检合法题号与原题干防重）\n'
         '├─ 失分 / 概念性错误 ──→ 登记或重激活错题（mistake.record，定位自身归因层）\n'
         '└─ 独立复测连续 3 次正确 ──→ 错题转入 maintenance 维护期（若超过 6 轮未过则标 aged 重点提示）\n'
         '◉ 掌握度由干净独立证据说话\n'
@@ -1738,11 +1738,11 @@ _FLOW_ATLAS = {
         '    └─ 90_治理记录 problemlog ─→ 根因修复并结算进代码/Doctor/现役规则\n'
         '◉ 错题越学越少，方法越炼越精\n'
         '```\n\n'
-        '## 图 7：停课按需局部刷新、三链分储与双宿主被动 Token 采集（`save-close`）\n\n'
+        '## 图 7：停课按需局部刷新、三链分储与三宿主被动 Token 采集（`save-close`）\n\n'
         '```text\n'
         '● 学生决定下课或切换任务（session.close）\n'
         '▼ 先把本节停点游标、未闭疑问与时间质量稳妥写入 transactions.jsonl\n'
-        '├─ 课后可按需运行 host-usage 只读预览 Codex / Antigravity 日志归因（加 --apply 幂等写入 telemetry.jsonl）\n'
+        '├─ 课后可按需运行 host-usage 只读预览 Codex / Antigravity / Claude Code 日志归因（加 --apply 幂等写入 telemetry.jsonl）\n'
         '▼ 随后触发 refresh_on_session_close 局部刷新（先比对 .notebook-manifest.json 指纹防覆盖手改）：\n'
         '├─ 刷新 README.md（学习空间首页）\n'
         '├─ 刷新 memory.md（全局当前记忆与停点表）\n'
@@ -1783,7 +1783,7 @@ _FLOW_ATLAS = {
         '```text\n'
         '● Prepare block (block.create + frozen criterion.create) & issue one-shot ticket (ticket.issue)\n'
         '◇ Classroom delivery mode?\n'
-        '├─ handout_guided ──→ write complete handout file + send 3-line chat card (locator / focus / ping when ready)\n'
+        '├─ handout_guided ──→ write complete handout file + send 3-line pointer card (clickable line link / one-line signpost / single check question)\n'
         '└─ stepwise_qa    ──→ present one concise block and check question directly in chat (block.present)\n'
         '▼ Wait for learner response\n'
         '◇ Learner says "Let me think / hold on"?\n'
@@ -1795,15 +1795,15 @@ _FLOW_ATLAS = {
         '   └─ Clear               ──→ [Gate ③ Next-Block Authorization] issue next ticket only after learner nod\n'
         '◉ Single-block progression with zero runaway lecturing\n'
         '```\n\n'
-        '## Diagram 4: Mistake Spot-Checks & Four-Level Exercise Hint Ladder (`retest` + `practice-hint`)\n\n'
+        '## Diagram 4: Mistake Spot-Checks & Tiered Exercise Hint Gate (`retest` + `practice-hint`)\n\n'
         '```text\n'
         '● Independent exercise or class-start mistake retest (compounding cues switch to pointers_only)\n'
         '◇ Learner requests a hint?\n'
         '├─ No  ──→ submit unassisted attempt (attempt.submit with autonomous + not_seen clean evidence)\n'
-        '└─ Yes (student-controlled hint gate)\n'
-        '   ▼ Step minimally up the 4-level ladder: L1 Prompt orientation → L2 Direction cue → L3 Key bridge → L4 Local worked step\n'
+        '└─ Yes (student-controlled hint gate; general concept questions never bridge the active problem)\n'
+        '   ▼ Authorize one tier at a time per problem: directional hint → named reference → full solution (never escalate unasked)\n'
         '   ▼ Record assistance level honestly (assisted solves never count as independent mistake clearance)\n'
-        '▼ Grade against frozen exercise rubric (review.record)\n'
+        '▼ Grade against frozen exercise rubric (review.record; supports criterion.subparts; retests guard valid IDs & duplicate probes)\n'
         '├─ Miss / conceptual slip ──→ record or re-activate mistake (mistake.record with controllable attribution)\n'
         '└─ 3 consecutive clean independent passes ──→ transition mistake to maintenance (6 unpassed rounds → aged)\n'
         '◉ Mastery grounded strictly in unassisted evidence\n'
@@ -1838,11 +1838,11 @@ _FLOW_ATLAS = {
         '    └─ 90_governance problemlog ─→ settles into verified fixes, Doctor checks, or active rules\n'
         '◉ Mistakes decay toward zero while methods compound in precision\n'
         '```\n\n'
-        '## Diagram 7: Session-Close Partial Refresh, Three-Stream Ledger & Passive Token Telemetry (`save-close`)\n\n'
+        '## Diagram 7: Session-Close Partial Refresh, Three-Stream Ledger & Passive Tri-Host Telemetry (`save-close`)\n\n'
         '```text\n'
         '● Learner closes session or switches tasks (session.close)\n'
         '▼ Commit exact cursor stop, open questions & time quality to transactions.jsonl first\n'
-        '├─ After class, optionally run host-usage to preview Codex / Antigravity log attribution (--apply appends to telemetry.jsonl)\n'
+        '├─ After class, optionally run host-usage to preview Codex / Antigravity / Claude Code log attribution (--apply appends to telemetry.jsonl)\n'
         '▼ Run refresh_on_session_close partial refresh (checking .notebook-manifest.json hashes to protect hand edits):\n'
         '├─ Refresh README.md (instance home)\n'
         '├─ Refresh memory.md (global current memory & stop table)\n'
@@ -1936,7 +1936,7 @@ COPY = {
     '治理归属': 'Governance owner', '治理来源': 'Governance source', '关联课程': 'Related courses',
     '课程组': 'Course group', '适用范围': 'Scope', '实际影响': 'Actual effect', '学生原话': 'Student wording',
     '教师观察': 'Teacher observation', '已保存正文': 'Saved body', '已保存内容': 'Saved content',
-    '意图': 'Intent', '记录': 'Record', '判断依据': 'Rationale', '拥有者': 'Owner', '消费者': 'Consumer',
+    '意图': 'Intent', '记录': 'Record', '判断结果': 'Verdict', '判断依据': 'Rationale', '拥有者': 'Owner', '消费者': 'Consumer',
     '触发条件': 'Trigger', '步骤': 'Steps', '可检验预测': 'Testable prediction', '下一校准': 'Next calibration',
     '反馈': 'Feedback', '对端系统': 'Peer system', '引用': 'Reference', '使用边界': 'Usage boundary',
     '合同': 'Contract', '是否实际访问': 'Actually accessed', '传输状态': 'Transport status',

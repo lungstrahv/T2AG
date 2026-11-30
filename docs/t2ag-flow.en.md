@@ -1,6 +1,6 @@
-# T2AG 0.3.3 Functional & White-Box Flow Atlas
+# T2AG 0.3.4 Functional & White-Box Flow Atlas
 
-> **What lives here**: The complete end-to-end visual atlas of T2AG — mapping first-run onboarding, cold/warm session recovery, dual-mode single-step teaching, class-start mistake retests, incremental session-close refresh, three-stream passive token attribution, **multi-chain compounding loops with method supersession, and the four-line gate graph with three-tier skill governance** in eight uniform character diagrams (a learner instance also renders its companion atlas at `50_skills_and_rules/flow-atlas.md` via `notebook`).
+> **What lives here**: The complete end-to-end visual atlas of T2AG — mapping first-run onboarding, cold/warm session recovery, dual-mode single-step teaching, class-start mistake retests, incremental session-close refresh, three-stream tri-host passive token attribution, **multi-chain compounding loops with method supersession, the four-line gate graph with three-tier skill governance**, and **`0.3.4` verifiable science Fold Atlas labs, 4D comprehension ruler, protected AR sidecars, and 34-check Doctor semantics** in nine uniform character diagrams (a learner instance also renders its companion atlas at `50_skills_and_rules/flow-atlas.md` via `notebook`).
 > **Who writes & reads**: Maintained alongside the runtime source; written primarily for learners who want full transparency over their own learning system, and used by developers and agents to trace what the program does under the hood.
 > **When to come here**: Come here whenever you want to see the whole loop at a glance — how `handout_guided` differs from `stepwise_qa`, how decaying debt loops differ from calibrating accumulation loops, or how the four-line gate graph and three-tier skill protection work.
 
@@ -236,7 +236,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 
 ---
 
-## Diagram 6 · Three-Stream Ledger Routing & Dual-Host Passive Token Attribution
+## Diagram 6 · Three-Stream Ledger Routing & Tri-Host Passive Token Attribution
 
 <!-- FLOW:tri_stream_and_host_usage -->
 ```text
@@ -254,9 +254,9 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  │
 │  └─ Telemetry stream telemetry.jsonl   ◄── append-only token spans from --telemetry or passive host-usage --apply
 │
-└─ [Lower Half: Passive Dual-Host Token Collection & time_slice_v1 Attribution]
+└─ [Lower Half: Passive Tri-Host Token Collection & time_slice_v1 Attribution]
    │
-   ● Run python -m t2ag_next --instance <abs> host-usage --host {codex,antigravity,all} [--since <ISO>] [--apply]
+   ● Run python -m t2ag_next --instance <abs> host-usage --host {codex,antigravity,claude,all} [--since <ISO>] [--apply]
    │
    ▼ 1. Extract committed instance timeline (service/host_usage.extract_instance_timeline)
    │  └─ Collect every committed request_id, session start/close window, and block.present timestamp
@@ -264,7 +264,9 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
    ▼ 2. Read local host logs via read-only adapters (zero host modification, zero live classroom self-reporting)
    │  ├─ Codex adapter (codex.v1)             ─→ exact cumulative-diff token counts across user, subagent, and
    │  │                                          guardian_review threads + read-only latest_rate_limits snapshot
-   │  └─ Antigravity adapter (antigravity.v1) ─→ exact step-level token counts linked across invoke_subagent & swarm_worker
+   │  ├─ Antigravity adapter (antigravity.v1) ─→ exact step-level token counts linked across invoke_subagent & swarm_worker
+   │  └─ Claude Code adapter (claude_code.v1) ─→ parses ~/.claude/projects/**/*.jsonl, deduplicating input/cache/output by
+   │                                             message.id and linking subagent threads
    │
    ▼ 3. Two-tier passive matching + recursive parent-child tree inheritance
    │  ├─ Tier M1: CLI command explicitly passed --instance pointing to this logical instance root
@@ -418,7 +420,48 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ```
 <!-- /FLOW:process_and_skill_governance -->
 
-**Under the hood**: Fable's hard-won process laws — *"deleting Gate ① lets wrong teaching pass; deleting Gate ③ lets the agent run away"* and *"a false guarantee is more toxic than no guarantee"* — map directly onto `0.3.3` modules: Line A runs through `domains/course/learning.py`; Line C runs through [domains/governance/rules.py](../t2ag_next/domains/governance/rules.py) (`PROTECTION = {'ordinary', 'core', 'meta'}`, `STRIKE_LIMIT = 2`, `_negative_ref` enforcing `tests/...::...` on `check`/`tool` claims, and `RULE_FALSE_PROGRAM` blocking unverified prose claims); and Line D runs through [domains/course/references.py](../t2ag_next/domains/course/references.py) (`frozen` vs `copy_on_use`) and `distribution.py`.
+**Under the hood**: Fable's hard-won process laws — *"deleting Gate ① lets wrong teaching pass; deleting Gate ③ lets the agent run away"* and *"a false guarantee is more toxic than no guarantee"* — map directly onto the runtime modules since `0.3.3`: Line A runs through `domains/course/learning.py`; Line C runs through [domains/governance/rules.py](../t2ag_next/domains/governance/rules.py) (`PROTECTION = {'ordinary', 'core', 'meta'}`, `STRIKE_LIMIT = 2`, `_negative_ref` enforcing `tests/...::...` on `check`/`tool` claims, and `RULE_FALSE_PROGRAM` blocking unverified prose claims); and Line D runs through [domains/course/references.py](../t2ag_next/domains/course/references.py) (`frozen` vs `copy_on_use`) and `distribution.py`.
+
+---
+
+## Diagram 9 · Verifiable Science Fold Atlas, 4D Comprehension Ruler, AR Sidecars & Doctor Semantics (`0.3.4`)
+
+<!-- FLOW:verifiable_science_and_ruler -->
+```text
+● Science verification, deep-comprehension inspection, long-form reading notes, or auditable diagnostics (read-only projections / guarded sidecars)
+│
+├─ [Branch A: Tiered Verifiable Science & Offline Fold Atlas (projections/lab_atlas.py · lab-export <spec>)]
+│  ├─ Routine problems ─→ lightweight dimensional checks, limiting cases, or dual-path verification
+│  └─ Milestones & counterintuitive science ─→ lab-export <spec> enforces three hard gates:
+│     ◇ Gate 1 · Bound to an attributed learner blind prediction (attempt/block/response record)?
+│     │  └─ No ─→ reject (PREDICTION_REQUIRED); never show simulation before learner commits a prediction
+│     ◇ Gate 2 · At least one valid solid branch within conservation/invariant residual tolerance?
+│     │  └─ No ─→ reject (INVARIANT_CHECK_FAILED)
+│     ◇ Gate 3 · Zero external URLs, full HTML escaping, and no hand-edit conflict?
+│        └─ No ─→ reject (EXTERNAL_ASSET_FORBIDDEN / LAB_EXPORT_CONFLICT)
+│     ▼ All three gates pass ─→ emit self-contained dual-pane offline HTML (solid valid vs dashed forbidden paths + prediction diff)
+│
+├─ [Branch B: 4D Comprehension Granularity Ruler & Course Atlas (projections/comprehension_ruler.py · comprehension-atlas <course>)]
+│  ▼ Read-only scan of all committed answers, judgments & retest evidence (never collapsed into one scalar score)
+│  ├─ Four independent axes: [unpack_premise · boundary_counterexample · refute_specious · delayed_retention]
+│  ├─ Strict evidence standard: only unassisted passes (independent) mark verified; assisted solves stay distinct
+│  └─ Blind-spot detector: independent correct answer with unprobed boundary/refutation ─→ flags fluent_terse_unprobed_boundary
+│  ▼ Render matrix into 40_courses/<course>/README.md and emit offline exports/<course>/comprehension_atlas.html
+│
+├─ [Branch C: Legal AR Long-Form Sidecar (projections/ar_sidecar.py · ar-annotation <reading_id> <file>)]
+│  ▼ Verify registered reading/<AR-NNNN>, strict AR-NNNN.annotation.md naming, and zero symlinks/traversal
+│  ├─ Protects existing files by default (AR_SIDECAR_EXISTS); preserved across full notebook rebuilds via catalog.is_preserved_user_sidecar
+│  └─ Uncontracted names, cross-ID misplacements, or orphan sidecars ─→ flagged as AR_SIDECAR_INVALID
+│
+└─ [Branch D: 34-Check Doctor Semantics & Shared Host Profile (service/doctor_registry.py + projections/host_memory_bridge.py)]
+   ├─ doctor --semantics [CODE] / read doctor-semantics ─→ 4-question registry across all 34 checks / 13 families (owner / guards / retirement / blindness if deleted)
+   │  └─ Embedded as a collapsible <details> table in 90_governance_records/README.md; guarded by unit tests against orphan checks
+   └─ Full notebook regenerates bounded memory/host-profile.md (<= 2,500 B): read-only cross-host mirror that never writes back to _store
+◉ Falsifiable science labs, uncollapsed 4D comprehension depth, safe reading sidecars, and auditable checks
+```
+<!-- /FLOW:verifiable_science_and_ruler -->
+
+**Under the hood**: Without adding a single new `rules6` journal action, `0.3.4` turns four high-leverage learning safeguards into executable machinery: [projections/lab_atlas.py](../t2ag_next/projections/lab_atlas.py) blocks science visualization until an attributed blind prediction and numerical invariant check pass; [projections/comprehension_ruler.py](../t2ag_next/projections/comprehension_ruler.py) extracts four independent understanding axes and highlights the *expert learner × unprobed boundary* danger cell directly from existing ledger facts; [projections/ar_sidecar.py](../t2ag_next/projections/ar_sidecar.py) keeps long-form reading commentary safe across full `notebook` rebuilds; and [service/doctor_registry.py](../t2ag_next/service/doctor_registry.py) ensures every retained `doctor` check documents exactly what blindness deleting it would create.
 
 ---
 

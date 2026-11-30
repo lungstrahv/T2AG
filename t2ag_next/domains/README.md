@@ -42,8 +42,8 @@
 
 | 模块 / 子包 | 核心职责（白盒说明） |
 |---|---|
-| `course/` · [learning.py](course/learning.py) | 课堂与练习主状态机：备课与 Scope、开场确认、许可票签发、双模式呈现（`handout_guided` / `stepwise_qa`）、合门确认（`proceed` / `deferred` / `revisit`）、`lesson.prepare_next` 同会话续备、`question.answer`（含 `sync_to_handout`）、`block.supplement.record`（含超长拆块提醒）、习题逐题批改与考试结算。 |
-| `course/` · [retests.py](course/retests.py) | 课首错题抽查门控、抽查计划与跳过、随堂变式与正式错题周期计次分离、跨日学习结算（`settle_session`）。 |
+| `course/` · [learning.py](course/learning.py) | 课堂与练习主状态机：备课与 Scope、开场确认、许可票签发、双模式呈现（`handout_guided` / `stepwise_qa`）、合门确认（`proceed` / `deferred` / `revisit`）、`lesson.prepare_next` 同会话续备、`question.answer`（含 `sync_to_handout`）、`block.supplement.record`（含超长拆块提醒）、习题 `criterion.subparts` 拆步评分、未决复测槽位完整性预检（`RETEST_SLOTS_INCOMPLETE`）与考试结算。 |
+| `course/` · [retests.py](course/retests.py) | 课首错题抽查门控、抽查计划与跳过、随堂变式与正式错题周期计次分离、合法字符串题号校验（`INVALID_PROBLEM_ID`）与正式复测变式防重预检（`RETEST_REPETITION`）、跨日学习结算（`settle_session`）。 |
 | `course/` · [episode_evidence.py](course/episode_evidence.py) | 单次作答与评价的多维学习证据（结果、受助程度、推理过程、可靠性）及开放锚点 `scope_anchor` 规范化。 |
 | `course/` · [knowledge.py](course/knowledge.py) & [knowledge_verification.py](course/knowledge_verification.py) | 课程内知识网络四类连边（字段、引用、同标签、教师注记）推导，以及单知识锚点的纵向多源验证读取。 |
 | `course/` · [continuity.py](course/continuity.py) & [attribution.py](course/attribution.py) | 修订块的显式连续性追踪，以及已存理解证据的事后结构化归属补记（保留原始记录不篡改）。 |
@@ -52,7 +52,7 @@
 | [planning.py](planning.py) & `groups/` · [planning.py](groups/planning.py) | 首次建档方案确认/否决、课程定义修订，以及课程组容量、频率、日历周期、评估与结组阈值规则。 |
 | `student/` · [teachers.py](student/teachers.py) & [vocabulary.py](student/vocabulary.py) | 新实例内建默认教师 `T001` 与不可覆盖防剧透/情绪红线 `overlay`；持续实践生词（EG）双语词义、词根族与收件箱规划。 |
 | [support.py](support.py) & [compounding.py](compounding.py) & [dialogue.py](dialogue.py) | 学生档案/心情、AR 低治理跨书阅读、EG 实践、R 弹性绑定、想法/方法/关键推理复利回路，以及课后/自由提问中性 `dialogue` 记录。 |
-| `governance/` · [rules.py](governance/rules.py) & [reconciliation.py](governance/reconciliation.py) | 实例级自定义规则注册/原位更新、系统问题（issue）生命周期、维护完成登记及历史歧义显式对账（写入治理链）。 |
+| `governance/` · [rules.py](governance/rules.py), [reconciliation.py](governance/reconciliation.py), [contract.py](governance/contract.py), [migration_records.py](governance/migration_records.py) | 实例级自定义规则注册/原位更新、系统问题（issue）生命周期、维护完成登记、历史歧义显式对账与迁移记录校验（写入治理链）。 |
 | `bridges/` · [cloud.py](bridges/cloud.py), [exchange.py](bridges/exchange.py), [reading_bridge.py](bridges/reading_bridge.py) | 独立云端课堂事件（`retain_only` / `evidence_only` / 停点采纳）、显式 JSON 交换信封与外部阅读桥 v1 合同规划。 |
 | [common.py](common.py) | 跨领域共用的纯读取辅助与按学生时区/日界折算真实学习日（`student_learning_day`）。 |
 

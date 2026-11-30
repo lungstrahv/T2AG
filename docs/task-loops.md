@@ -25,17 +25,17 @@
   ─► 冷会话实读当前 LessonScope 每页证据（PNG 版式核对标题/例题防漏题） ─► 课首抽查门或开场知识树 ◉
 
 [回路 3 · 课堂单步与保存 feedback-save]
-● 冻结判据 + ticket.issue ─► handout_guided（lesson-stage + 聊天三行指路短卡）或 stepwise_qa（微步对话）
+● 冻结判据 + ticket.issue ─► handout_guided（log_first 用 classroom-reply 暂存并输出三行指路短卡；其余讲义模式用 lesson-stage）或 stepwise_qa（微步对话）
   ─► 若学生说「我思考一下」则零提示静默等待 ─► 原答判据反馈 + act/--batch 落盘（可选 sync_to_handout）
   ─► 闭合声明 → 感受/疑问门 → 下一块唯一名称授权 ◉
 
-[回路 4 · 习题与分级提示 practice-hint]
-● 仅展示当前题面保护独立尝试 ─► 概念提问不桥接原题 / 方向·资料·全解按题逐级授权
-  ─► 保存原答与手写原图 ─► 对照冻结判据批改 ─► 错题与疑问各自归档 ◉
+[回路 4 · 习题、分级提示与科学验证 practice-hint]
+● 仅展示当前题面保护独立尝试（多小问支持 criterion.subparts 拆步评分） ─► 概念提问不桥接原题 / 方向·资料·全解按题逐级授权
+  ─► 科学里程碑先提交归因盲猜再过守恒残差与零外链 lab-export ─► 保存原答与手写原图 ─► 对照冻结判据批改 ─► 错题与疑问各自归档 ◉
 
-[回路 5 · 课首抽查与错题复测 retest + exam]
-● 检测到活跃/陈年错题 ─► retest.plan 变式抽查（或学生显式 retest.skip）
-  ─► 分离抽查执行与正式周期计次（独立答对进周期 / 受助答对不冒充独立 / 剧透记污染） ◉
+[回路 5 · 课首抽查、错题复测与理解细度 retest + exam]
+● 检测到活跃/陈年错题 ─► retest.plan 变式抽查（强检合法题号、变式防重与未决槽位完整，或学生显式 retest.skip）
+  ─► 分离抽查执行与正式周期计次（独立答对进周期 / 受助答对不冒充独立 / 剧透记污染） ─► 可随时以 comprehension-atlas 检视四维理解细度 ◉
 
 [回路 6 · 结课与局部刷新 save-close]
 ● close-prepare 单快照对账 ─► 保存完整复盘 + 聊天展示至多 8 行要点 ─► 学生确认结课结论
@@ -47,7 +47,7 @@
   （supported / contradicted / uncertain，防存量“自信地错下去”）─► candidate → reinforced → automatic → superseded ◉
 
 [回路 8 · 体检、准入门与治理对账 repair + governance-history]
-● 按变更面跑最小充分检查（异常/发版跑 doctor --full）；新增自定义规则过 R-GATE Q0 失败可见性拒收线
+● 按变更面跑最小充分检查（异常/发版跑 doctor --full；doctor --semantics 查全部 34 项诊断四问语义）；新增自定义规则过 R-GATE Q0 失败可见性拒收线
   （check/tool 必填 implementation_ref + negative_test_ref，两振出局落机器层）；
   断电残尾先实例外备份再 repair-tail；维护闭合写治理链后换干净新对话再恢复上课 ◉
 ```

@@ -31,6 +31,24 @@ def _recent(state, kinds):
                   key=lambda row: (-row["version"], row["kind"], row["id"]))
 
 
+def _plain_markdown_excerpt(body):
+    """Strip legacy Markdown heading/list/emphasis syntax for a clean single-line excerpt."""
+    body = re.sub(r"\A---\r?\n.*?\r?\n---(?:\r?\n|\Z)", "", body, flags=re.S)
+    parts = []
+    for raw in body.splitlines():
+        cleaned = raw.strip()
+        if not cleaned or re.fullmatch(r"[-*_]{3,}", cleaned):
+            continue
+        cleaned = re.sub(r"^#{1,6}\s*", "", cleaned)
+        cleaned = re.sub(r"^[-*+]\s+", "", cleaned)
+        cleaned = re.sub(r"\*\*([^*]+)\*\*", r"\1", cleaned)
+        cleaned = re.sub(r"__([^_]+)__", r"\1", cleaned)
+        cleaned = cleaned.strip()
+        if cleaned:
+            parts.append(cleaned)
+    return " · ".join(parts)
+
+
 def _preferences(state, label):
     student = get(state, "student", "current", False) or {}
     items = []
@@ -54,9 +72,9 @@ def _preferences(state, label):
     if not isinstance(body, str):
         body = student.get("preferences")
     if isinstance(body, str):
-        body = re.sub(r"\A---\r?\n.*?\r?\n---(?:\r?\n|\Z)", "", body, flags=re.S)
-        if _line(body):
-            items.append(label("已保存偏好摘录", "Saved preference excerpt") + " · " + _excerpt(body, 190))
+        plain = _plain_markdown_excerpt(body)
+        if _line(plain):
+            items.append(label("已保存偏好摘录", "Saved preference excerpt") + " · " + _excerpt(plain, 190))
     return items
 
 
