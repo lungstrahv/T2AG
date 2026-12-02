@@ -1,117 +1,81 @@
 # T2AG 0.3.4 — Talk to AI and Grow
 
-> **考你而不是替你答的本地双语 AI 学习与自治运行时 / A Local Bilingual AI Learning & Self-Governance Runtime**
+> **给长期自学者的本地 AI 伴学工具 / A local AI study companion for long-term self-learners**
 >
-> **中文导览**：[`zh/README.md`](zh/README.md) · **English Guide**: [`en/README.md`](en/README.md) · **安装与升级 / Install & Upgrade**: [`INSTALL.md`](INSTALL.md)
-> **白盒全链路图谱 / System Flows**：[中文全景图](docs/t2ag-flow.zh.md) · [English Flow Map](docs/t2ag-flow.en.md)
+> **中文导览**：[`zh/README.md`](zh/README.md) · **English Guide**: [`en/README.md`](en/README.md) · **安装与升级 / Install**: [`INSTALL.md`](INSTALL.md)
+> **流程图谱 / Flow Maps**：[中文](docs/t2ag-flow.zh.md) · [English](docs/t2ag-flow.en.md)
 
 ---
 
 ## 这是什么 / What T2AG Is
 
-**T2AG（Talk to AI and Grow）** 是一套运行在本地、面向长期自学者与 AI 编程/对话宿主（Codex、Claude Code、Antigravity 等）的**白盒学习运行时**。
+**T2AG（Talk to AI and Grow）** 是一个运行在本地的 AI 学习工具，配合你日常使用的 AI Agent（Codex、Claude Code、Antigravity 等）一起读硬书、做练习、攒笔记。
 
-与直接替你吐出整页标准答案的问答聊天不同，T2AG 让 AI 成为守纪律的讲师与陪练：**切块精读原书、先停下等你给思路、按既定判据核对作答、把错题留进课首抽查闭环，并把每一次真实决策写进归你所有的本地纯文本账本。** 换对话、换模型、甚至换宿主时，下一位 Agent 都能用一条 `resume` 命令从精确停点继续，无需从头复述，也不会篡改你的历史原答。
+用 AI 自学一本有难度的书，通常很容易滑向两个方向：一开口问它，它就把整页解答全吐出来，看着都懂、合上书还是不会；或者聊了几天换个对话窗口、换个模型，之前的进度、卡点和错过的题就全散了。
 
-**T2AG (Talk to AI and Grow)** is a local, whitebox learning runtime built for long-horizon learners working alongside AI agents (Codex, Claude Code, Antigravity, and others).
+T2AG 想把自学重新变回一件**每天都能迈出一小步、并且留得下痕迹的事**：
 
-Instead of dumping full solutions in a chat window, T2AG turns an AI agent into a disciplined tutor: **reading primary sources in bounded scopes, pausing at examples so you think first, grading against explicit rubrics, routing mistakes into spaced retests, and recording every verified step in append-only local plain-text journals that you own.** Across sessions, models, or hosts, a single `resume` command restores your exact stopping point without losing original answers or inventing consent.
-
----
-
-## 核心理念 / Core Principles
-
-1. **学生始终拥有 `root` 权限 / Learner Sovereignty**
-   继续推进的许可（permission to continue）、单题作答表现（performance evidence）与长期掌握（longitudinal verification）彼此独立；Agent 记录实际发生的事，绝不替学生伪造确认。
-2. **降价与留痕 / Lowering Friction & Keeping Traceable Facts**
-   把“开始学习”的阻力缩到最小——下一步在上一次停课时就已写好；把“今天做过的事”留在追加式账本（JSONL）里，所有人类阅读页均可从账本确定性重建。
-3. **程序与个人数据彻底物理分离 / Strict Runtime–Instance Separation**
-   公开发行源与运行程序（`runtime/`）不含任何个人数据或教材；你的学习记录、讲义与错题保存在独立的个人实例（`instance/`）中，升级程序绝不覆盖学习增量。
-4. **纯标准库零第三方运行依赖 / Pure Python Standard Library Core**
-   Python 3.11+ 标准库即可完整运行全部课堂教学、三链账本、可读笔记本投影、全仓自检（`doctor`）与净室打包验证；仅在需要 PDF 页面渲染（`pdf`）或 OKF YAML 导出校验（`okf`）时按需启用可选扩展。
+- **先等你开口，再给反馈**：按原书内容切小块往前走，遇到例题先停下来听你的思路；你说“我思考一下”，它就安静等着，不剧透也不催促。
+- **错题和卡点不会被聊天记录冲走**：哪道题卡过、当时怎么想的、之后什么时候再抽查，都会按时间顺序记在本地账本里，隔一段时间再换个角度考回你。
+- **记录归你自己，跨宿主带走**：宿主的记忆为任务服务，T2AG 给你另建一份记录。讲义、笔记、原答和学习轨迹都存在你自己的纯文本文件夹里——人可以直接读，换一个模型或工具，一条 `resume` 就能从上次停下的那一行接着学。
 
 ---
 
-## 0.3.4 架构全景 / Architecture Panorama
+**T2AG (Talk to AI and Grow)** is a local study companion that works alongside AI agents such as Codex, Claude Code, and Antigravity when you are working through demanding books or courses on your own.
+
+Self-studying with a chat window usually breaks down in two ways: the model dumps a full solution before you have had a chance to struggle with the problem, or your progress, rough patches, and past mistakes scatter the moment you open a new thread or switch models.
+
+T2AG turns long-term self-study into **small daily steps that leave an honest record**:
+
+- **Space to think first**: You move through primary sources in manageable pieces. At examples, the agent pauses for your approach; when you say "let me think," it actually stops and waits.
+- **Mistakes stay with you instead of vanishing in chat history**: What you wrote, where you got stuck, and when to revisit a problem are recorded chronologically and brought back later for spaced retests.
+- **A record that belongs to you**: Host memory serves tasks; T2AG builds a record for the person. Handouts, notebooks, original answers, and study history live in plain text in your own folder—readable in any editor, portable across models and hosts, and ready to pick up from your exact stopping point with `resume`.
+
+---
+
+## 一堂课通常怎么进行 / What a Study Session Feels Like
+
+1. **接着上次继续（`resume`）**：打开新对话后，Agent 读回你上次停下的位置、待抽查的旧错题和你的个人学习偏好，简单交代两句就开始，不用你重新翻聊天记录。
+2. **一小块一小块推进**：可以按讲义顺着原书精读（`handout_guided`，正文写进固定的 `teaching_log.md`，聊天框里只留链接、一句话路标和一个问题，不刷屏），也可以按问答一步步推导（`stepwise_qa`）。
+3. **停课即留痕（`session.close`）**：学完随时停下，系统记下今天的停点和时长，并顺手更新首页 `README.md` 和 `memory.md`——下一次哪怕状态不好、只打算学五分钟，第一步也已经写好了。
+4. **随时回头看自己走过的路**：随时把账本导出成一套完整的 Markdown 笔记本（课程主页、讲义、错题、反思与方法），还可以查看分维度的理解图谱（`comprehension-atlas`）、生成离线交互实验页（`lab-export`），或用 `host-usage` 回看不同宿主上实际的 Token 消耗。
+
+---
+
+## 文件怎么放 / How It Is Organized
+
+程序和你的个人学习资料分开放：升级 T2AG 时只替换运行目录，不会动到你的笔记、原书素材和学习历史。整个核心只用 **Python 3.11+ 标准库**，不需要装第三方依赖就能跑起全部日常学习功能（需要 PDF 渲染或 OKF 导出时再按需安装可选扩展）。
 
 ```text
-+-----------------------------------------------------------------------------------+
-|                        Learner + AI Agent Host (Codex / Claude / Antigravity)     |
-|     Natural dialogue in chat  <--->  Explicit CLI (`python -m t2ag_next ...`)     |
-+-----------------------------------------+-----------------------------------------+
-                                          |
-                 +------------------------+------------------------+
-                 v                                                 v
-+----------------------------------------+       +----------------------------------+
-|  Installed Runtime (`runtime/`)        |       |  Personal Instance (`instance/`) |
-|  Stateless, replaceable, verifiable    |       |  Owned by learner, never shipped |
-|                                        |       |                                  |
-|  AGENTS.md + docs/entry-*.md           |       |  _store/ (1 Main + 2 Side Chains)|
-|  t2ag_next/                            |       |   |- transactions.jsonl (Learn)  |
-|   |- core/        (Journal v4, locks)  |       |   |- governance.jsonl   (Rules)  |
-|   |- domains/     (Course, student...) |       |   `- telemetry.jsonl    (Tokens) |
-|   |- service/     (Execute, doctor,    |       |                                  |
-|   |                host_usage,         |       |  exports/<course>/               |
-|   |                doctor_registry)    |       |   |- comprehension_atlas.html    |
-|   |- projections/ (Views, lesson_log,  |       |   `- <lesson>/                   |
-|   |                resume_floor,       |       |      |- teaching_log.md          |
-|   |                lab_atlas,          |       |      |- learning_record.md       |
-|   |                comprehension_ruler)|       |      `- labs/*.html (Fold Atlas) |
-|   `- guides/      (14 skills, actions) |       |                                  |
-|  installation.json (binds instance)    |       |  README.md, memory.md            |
-+----------------------------------------+       |  10_学生..90_治理记录 (zh)        |
-                                                 |  10_student..90_governance_...   |
-                                                 +----------------------------------+
+你的工作区 / Your Workspace
+├─ T2AG 发行源（本仓库）        源码、文档与打包入口
+├─ t2ag-runtime/               安装后的运行环境（可随时升级或并存多版本）
+│  ├─ AGENTS.md                Agent 读取的日常启动说明
+│  ├─ docs/                    使用手册、流程图与教学协议
+│  └─ t2ag_next/               Python 标准库核心包
+└─ instance/                   你的个人学习文件夹（归你所有，可独立存放）
+   ├─ _store/                  追加式纯文本账本（学习、治理、Token 记录）
+   ├─ exports/                 每门课的讲义、学习记录、理解图谱与离线实验页
+   ├─ README.md & memory.md    打开就能看的学习总览与近期记忆
+   └─ 10_学生 .. 90_治理记录/   九个分类清晰的 Markdown 阅读目录（英文版为 10_student .. 90_governance_records）
 ```
 
-### 0.3.4 关键能力演进 / Key Capabilities in 0.3.4
-
-- **三宿主被动 Token 归因（`time_slice_v1`）**：`host-usage` 在 Codex 与 Antigravity 之外新增 Claude Code（`~/.claude/projects` JSONL + `message.id` 去重）适配器，`--host {codex,antigravity,claude,all}` 默认只读预览、传入 `--apply` 才幂等写入 `telemetry.jsonl`，全程不打扰正常教学。
-- **科学仿真双栏 Fold Atlas 与先盲猜硬门（`lab-export`）**：里程碑科学论证强检「先提交归因学生盲猜（`PREDICTION_REQUIRED`）→ 守恒/不变量残差校验（`INVARIANT_CHECK_FAILED`）→ 零外链纯离线双栏 Fold Atlas HTML 导出（`EXTERNAL_ASSET_FORBIDDEN`）」；同时提供 `criterion.subparts` 拆步评分。
-- **四维理解细度标尺与课程图谱（`comprehension-atlas`）**：以不折叠总分的四维向量 `[unpack_premise, boundary_counterexample, refute_specious, delayed_retention]` 只读核验理解深度，显式标记「判对独立但边界未探测（`fluent_terse_unprobed_boundary`）」，输出课程 `README.md` 摘要表与单文件交互图谱。
-- **可审计诊断语义、长篇阅读旁路与防错复测保护**：`doctor --semantics` 覆盖 34 项诊断码 / 13 族的 4 问语义登记表并内联进治理总页；`ar-annotation` 安全维护 `AR-NNNN.annotation.md` 旁路批注且在 `notebook` 重建中受保护不被误删；强化正式复测变式去重与复测槽位完整性预检，并明确宿主工作记忆与学习者记录主权的物理边界。
-- **课堂底线、三链账本与去乱码可读视图（继承自 `0.3.3`）**：保持 `Journal v4 / checker 2 / CURRENT = 6 (rules6)`、`handout_guided` / `stepwise_qa` 双模式、`resume_floor`、`source-edition-check`、`session.close` 停课局部刷新与 UTF-8 Readable GFM links。
-
 ---
 
-## 快速导航 / Quick Navigation
+## 快速体验 / Quick Start
 
-| 入口 / Entry | 中文说明 | English Description |
-|---|---|---|
-| [`INSTALL.md`](INSTALL.md) | 跨平台净室安装、初始化、配对备份与升级指南 | Cross-platform cleanroom install, init, backup & upgrade guide |
-| [`zh/README.md`](zh/README.md) | 中文完整导览：三层结构、九大实例域、双课堂模式与日常命令 | Complete Chinese overview of architecture, instance domains & CLI |
-| [`en/README.md`](en/README.md) | 英文对等完整导览 | Complete English overview with full structural parity |
-| [`docs/t2ag-flow.zh.md`](docs/t2ag-flow.zh.md) / [`en`](docs/t2ag-flow.en.md) | 全链路字符流程图谱（恢复、上课、抽查、三链、Token 归因） | End-to-end ASCII flowcharts (recovery, teaching, retests, 3-chain, tokens) |
-| [`docs/user-guide.zh.md`](docs/user-guide.zh.md) / [`en`](docs/user-guide.en.md) | 完整用户操作手册 | Complete user operating manual |
-| [`docs/structure.md`](docs/structure.md) / [`en`](docs/structure.en.md) | 运行时与功能结构说明 | Runtime & capability structure reference |
-| [`docs/instance-layout.md`](docs/instance-layout.md) / [`en`](docs/instance-layout.en.md) | 个人实例九大域目录布局说明 | Personal instance 9-domain directory layout |
-| [`docs/english-walkthrough.md`](docs/english-walkthrough.md) | 纯合成材料端到端英文命令演示 | Synthetic end-to-end command walkthrough |
+需要 **Python 3.11+**。安装时显式选一下语言（`zh` 或 `en`），并给运行环境挑一个新的目标目录名：
 
-### 白盒源码包导读 / Whitebox Package Guides
-
-- [`t2ag_next/core/README.md`](t2ag_next/core/README.md) — 追加式账本（`Journal v4`）、检查点、原子锁与三链物理布局 / Append-only journal, checkpoints, locks & 3-chain storage
-- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 学生、教师、学习计划、课程教学、复测与治理领域规则 / Pure domain planners & invariants
-- [`t2ag_next/service/README.md`](t2ag_next/service/README.md) — 事务提交编排、`doctor` 体检（含 34 项 4 问语义登记）、迁移导入与三宿主 Token 采集 / Execution orchestration, Doctor & tri-host usage
-- [`t2ag_next/projections/README.md`](t2ag_next/projections/README.md) — 九大域可读笔记本、讲义分层、离线 Fold Atlas 实验、四维理解标尺与 AR 旁路批注 / Readable notebooks, Fold Atlas labs & 4D ruler
-- [`t2ag_next/guides/README.md`](t2ag_next/guides/README.md) — 14 项内建技能、任务短回路（`workflow`）、动作目录与离线 Token 估算 / Built-in skills, workflows & action catalog
-
----
-
-## 30 秒净室快速体验 / 30-Second Cleanroom Quickstart
-
-要求 **Python 3.11+**（核心功能仅使用 Python 标准库，零第三方安装依赖）。
-安装前必须明确选择语言（`zh` 或 `en`，**无默认语言 / no default language**），且目标路径必须尚不存在：
-
-Requires **Python 3.11+** (standard library only for all core operations). Explicitly choose `zh` or `en` (**there is no default language**), and choose unused destination paths:
+Requires **Python 3.11+**. Choose `zh` or `en` when installing, and point to a fresh directory path:
 
 ```console
+# 1. 从当前仓库打包并安装到一个新的运行目录（英文版把 zh 换成 en）
 python -B -m t2ag_next package . ../t2ag-0.3.4.zip
 python -B -m t2ag_next package-verify ../t2ag-0.3.4.zip
 python -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language zh
 ```
 
-进入新安装的 `../t2ag-runtime` 目录（英文请将 `--language zh` 换为 `--language en`）：
-Enter `../t2ag-runtime` (replace `zh` with `en` for an English edition):
+进入装好的 `../t2ag-runtime`，生成可读笔记本并查看首页状态：
 
 ```console
 cd ../t2ag-runtime
@@ -120,7 +84,35 @@ python -B -m t2ag_next notebook
 python -B -m t2ag_next doctor --full
 ```
 
-完整 Windows PowerShell / macOS / Linux 安装、独立实例绑定、停课备份与版本升级步骤见 [`INSTALL.md`](INSTALL.md)。
+之后把你的 AI Agent（Codex / Claude Code / Antigravity）打开在 `../t2ag-runtime` 目录里，它会按 `AGENTS.md` 引导你建立第一份学习档案和课程计划。
+关于 Windows PowerShell / macOS / Linux 的详细步骤、独立存放个人目录、备份与升级方法，请看 [`INSTALL.md`](INSTALL.md)。
+
+---
+
+## 深入阅读 / Documentation & Internals
+
+如果你想了解更细的目录结构、日常命令，或者像白盒一样看清代码底下每一步是怎么运转的，可以顺着这里往下读：
+
+| 文档 / Document | 中文说明 | English Description |
+|---|---|---|
+| [`zh/README.md`](zh/README.md) | 中文完整导览：目录结构、两种上课节奏与日常命令 | Full Chinese guide to layout, study modes & daily CLI |
+| [`en/README.md`](en/README.md) | 英文对等导览 | Full English guide with structural parity |
+| [`INSTALL.md`](INSTALL.md) | 安装、独立实例目录、备份与版本升级 | Installation, standalone instance, backup & upgrade |
+| [`docs/user-guide.zh.md`](docs/user-guide.zh.md) / [`en`](docs/user-guide.en.md) | 完整使用手册 | Complete user manual |
+| [`docs/t2ag-flow.zh.md`](docs/t2ag-flow.zh.md) / [`en`](docs/t2ag-flow.en.md) | 全链路流程图（恢复、上课、抽查、账本、Token 统计） | End-to-end ASCII flow maps |
+| [`docs/structure.md`](docs/structure.md) / [`en`](docs/structure.en.md) | 功能与运行结构说明 | Runtime & capability structure |
+| [`docs/instance-layout.md`](docs/instance-layout.md) / [`en`](docs/instance-layout.en.md) | 个人实例九大目录说明 | Personal instance directory layout |
+| [`docs/english-walkthrough.md`](docs/english-walkthrough.md) | 从头到尾可跟着跑的英文示例演练 | End-to-end synthetic English walkthrough |
+
+### 源码包导读 / Source Package Guides
+
+如果你关心实现细节、数据账本和各项检查规则，五个源码子包各自都有单独说明：
+
+- [`t2ag_next/core/README.md`](t2ag_next/core/README.md) — 追加式账本、检查点、文件锁与三链存储
+- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则校验
+- [`t2ag_next/service/README.md`](t2ag_next/service/README.md) — 事务提交、会话恢复、`doctor` 自检与三宿主 Token 归因
+- [`t2ag_next/projections/README.md`](t2ag_next/projections/README.md) — 可读 Markdown 笔记本、讲义同步、理解图谱与离线实验导出
+- [`t2ag_next/guides/README.md`](t2ag_next/guides/README.md) — 14 项内建学习技能、工作流与动作目录
 
 ---
 
@@ -143,6 +135,29 @@ python -B -m t2ag_next doctor --full
 > yours sincerely, mikp from t2ac
 
 > **序言纪律**：序言随本系统的产品文书一起维护。系统功能变动时，对应句子同步修——序言是对读者的承诺，承诺不许过期。
+
+<details>
+<summary>Read the Author's Preface in English</summary>
+
+> This system has no coercive power, and should not have any. An agent can be talked into loosening its grip; files can be rewritten. Honestly: the student always has root, just as nobody can force you to walk into a gym.
+>
+> It exists for one small reason — a student's small plea: that a tired person, on the days they doubt themselves, still has something trustworthy nearby, such as the rules they themselves once set and kept.
+>
+> The machine here is responsible for only two things: lowering the price, and leaving a trace. Lowering the price means shrinking "beginning" to its smallest form: the next step was already written when the last one ended, so on the hardest days it can be five minutes, or even just lifting one finger. Leaving a trace means turning "your actions produced results" into an account you can check every day. The contract is re-signed by the student daily: renew, or walk into the ceremony and amend the terms.
+>
+> So self-discipline here is not a personality trait, still less an unbridgeable neurological deficit. It is only this: today, do you or do you not perform the one action that has already been shrunk very small. The system never asks you to become a disciplined person. It only makes "doing" easy, and then lets the ledger remember how many times you have already done it — proving to you that a person can get better.
+>
+> What this system optimizes is not task throughput but the state of a human being. Older productivity tools assume an operator of constant state, infinite patience, and no self-doubt. Every page of this system assumes the operator gets tired, wants to quit, and was humiliated by a hard proof last week. That assumption is not pessimism; it rests on a simple belief: state is the matrix of ability. Someone in poor state can barely finish old problems assigned by others. Someone in good state not only learns faster but begins to ask questions they could not previously ask. And once you begin asking, the positive feedback loop has started.
+>
+> In this era, as AI becomes capable of everything, the anxiety of not being needed appears like a dark cloud on the horizon of people's minds. But even if the machine clusters no longer need you, no longer need most individuals to create value, we humans choose to act simply because we want to. We may advance to any step, and we may stop at any time, because we want to.
+>
+> Now, let us try once more.
+>
+> yours sincerely, mikp from t2ac
+
+> **Preface discipline**: The preface is maintained alongside the product documentation. When system behaviour changes, the corresponding sentence changes with it — the preface is a promise to the reader, and a promise is not allowed to expire.
+
+</details>
 
 ---
 
