@@ -2,7 +2,7 @@
 
 > **给长期自学者的本地 AI 伴学工具 / A local AI study companion for long-term self-learners**
 >
-> **中文导览**：[`zh/README.md`](zh/README.md) · **English Guide**: [`en/README.md`](en/README.md) · **安装与升级 / Install**: [`INSTALL.md`](INSTALL.md)
+> **中文导览**：[`zh/README.md`](zh/README.md) · **English Guide**: [`en/README.md`](en/README.md) · **安装 / Install**: [`INSTALL.md`](INSTALL.md) / [`INSTALL.en.md`](INSTALL.en.md)
 > **流程图谱 / Flow Maps**：[中文](docs/t2ag-flow.zh.md) · [English](docs/t2ag-flow.en.md)
 
 ---
@@ -42,22 +42,31 @@ T2AG turns long-term self-study into **small daily steps that leave an honest re
 
 ---
 
+1. **Pick up right where you stopped (`resume`)**: Open a fresh chat and the agent loads your exact stopping point, due mistake retests, and study preferences—opening with a brief orientation instead of asking you to dig through old threads.
+2. **Move one piece at a time**: Study dense sections through a fixed handout (`handout_guided`, writing full notes into `teaching_log.md` while keeping chat to a link, one-line signpost, and one question), or work through derivations turn by turn (`stepwise_qa`).
+3. **Stop cleanly anytime (`session.close`)**: Ending a session records your stopping point and study time, then refreshes `README.md` and `memory.md`—so even on a tired five-minute day, your first step is already waiting.
+4. **Review your track record anytime**: Rebuild a plain-text Markdown notebook of courses, handouts, mistakes, reflections, and methods; inspect four-dimensional understanding (`comprehension-atlas`), export offline interactive labs (`lab-export`), or review real token usage across hosts (`host-usage`).
+
+---
+
 ## 文件怎么放 / How It Is Organized
 
 程序和你的个人学习资料分开放：升级 T2AG 时只替换运行目录，不会动到你的笔记、原书素材和学习历史。整个核心只用 **Python 3.11+ 标准库**，不需要装第三方依赖就能跑起全部日常学习功能（需要 PDF 渲染或 OKF 导出时再按需安装可选扩展）。
 
+Program files stay separate from your personal study folder, so upgrading only replaces the runtime directory while leaving your notes, textbooks, and study history untouched. The entire core runs on the **Python 3.11+ standard library** with zero required third-party packages (optional extras are only needed for PDF rendering or OKF export).
+
 ```text
 你的工作区 / Your Workspace
-├─ T2AG 发行源（本仓库）        源码、文档与打包入口
-├─ t2ag-runtime/               安装后的运行环境（可随时升级或并存多版本）
-│  ├─ AGENTS.md                Agent 读取的日常启动说明
-│  ├─ docs/                    使用手册、流程图与教学协议
-│  └─ t2ag_next/               Python 标准库核心包
-└─ instance/                   你的个人学习文件夹（归你所有，可独立存放）
-   ├─ _store/                  追加式纯文本账本（学习、治理、Token 记录）
-   ├─ exports/                 每门课的讲义、学习记录、理解图谱与离线实验页
-   ├─ README.md & memory.md    打开就能看的学习总览与近期记忆
-   └─ 10_学生 .. 90_治理记录/   九个分类清晰的 Markdown 阅读目录（英文版为 10_student .. 90_governance_records）
+├─ T2AG 发行源（本仓库）        源码、文档与打包入口 / Source, docs & packaging root
+├─ t2ag-runtime/               安装后的运行环境 / Installed runtime (easy to upgrade side by side)
+│  ├─ AGENTS.md                Agent 读取的日常启动说明 / Startup guide read by your AI agent
+│  ├─ docs/                    使用手册、流程图与教学协议 / Manuals, flow maps & teaching protocols
+│  └─ t2ag_next/               Python 标准库核心包 / Standard-library Python core
+└─ instance/                   你的个人学习文件夹 / Your personal study folder (owned by you)
+   ├─ _store/                  追加式纯文本账本 / Append-only plain-text ledgers (learning, governance, telemetry)
+   ├─ exports/                 讲义、学习记录、理解图谱与实验页 / Handouts, records, atlas & offline labs
+   ├─ README.md & memory.md    学习总览与近期记忆 / Human-readable home page & recent study memory
+   └─ 10_学生 .. 90_治理记录/   九大 Markdown 笔记本目录 / Nine Markdown notebook folders (10_student .. 90_governance_records)
 ```
 
 ---
@@ -66,16 +75,16 @@ T2AG turns long-term self-study into **small daily steps that leave an honest re
 
 需要 **Python 3.11+**。安装时显式选一下语言（`zh` 或 `en`），并给运行环境挑一个新的目标目录名：
 
-Requires **Python 3.11+**. Choose `zh` or `en` when installing, and point to a fresh directory path:
+Requires **Python 3.11+**. Choose `zh` or `en` explicitly during installation and point to a fresh directory path:
 
 ```console
-# 1. 从当前仓库打包并安装到一个新的运行目录（英文版把 zh 换成 en）
+# 1. Build, verify, and install into a fresh runtime directory (use --language en or --language zh)
 python -B -m t2ag_next package . ../t2ag-0.3.4.zip
 python -B -m t2ag_next package-verify ../t2ag-0.3.4.zip
-python -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language zh
+python -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language en
 ```
 
-进入装好的 `../t2ag-runtime`，生成可读笔记本并查看首页状态：
+进入装好的 `../t2ag-runtime`，生成可读笔记本并查看首页状态 / Enter `../t2ag-runtime`, build your readable notebook, and verify the instance:
 
 ```console
 cd ../t2ag-runtime
@@ -84,20 +93,21 @@ python -B -m t2ag_next notebook
 python -B -m t2ag_next doctor --full
 ```
 
-之后把你的 AI Agent（Codex / Claude Code / Antigravity）打开在 `../t2ag-runtime` 目录里，它会按 `AGENTS.md` 引导你建立第一份学习档案和课程计划。
-关于 Windows PowerShell / macOS / Linux 的详细步骤、独立存放个人目录、备份与升级方法，请看 [`INSTALL.md`](INSTALL.md)。
+之后把你的 AI Agent（Codex / Claude Code / Antigravity）打开在 `../t2ag-runtime` 目录里，它会按 `AGENTS.md` 引导你建立第一份学习档案和课程计划。关于 Windows PowerShell / macOS / Linux 的详细步骤、独立存放个人目录、备份与升级方法，请看 [`INSTALL.md`](INSTALL.md)。
+
+Then open your AI agent (Codex, Claude Code, or Antigravity) inside `../t2ag-runtime`; it follows `AGENTS.md` to walk you through your profile and first study plan. For Windows PowerShell and macOS/Linux steps, standalone instance paths, backups, and safe upgrades, see [`INSTALL.en.md`](INSTALL.en.md).
 
 ---
 
 ## 深入阅读 / Documentation & Internals
 
-如果你想了解更细的目录结构、日常命令，或者像白盒一样看清代码底下每一步是怎么运转的，可以顺着这里往下读：
+如果你想了解更细的目录结构、日常命令，或者像白盒一样看清代码底下每一步是怎么运转的，可以顺着这里往下读（Explore the full guides, flow maps, and white-box internals below）：
 
 | 文档 / Document | 中文说明 | English Description |
 |---|---|---|
 | [`zh/README.md`](zh/README.md) | 中文完整导览：目录结构、两种上课节奏与日常命令 | Full Chinese guide to layout, study modes & daily CLI |
 | [`en/README.md`](en/README.md) | 英文对等导览 | Full English guide with structural parity |
-| [`INSTALL.md`](INSTALL.md) | 安装、独立实例目录、备份与版本升级 | Installation, standalone instance, backup & upgrade |
+| [`INSTALL.md`](INSTALL.md) / [`INSTALL.en.md`](INSTALL.en.md) | 安装、独立实例目录、备份与版本升级 | Installation, standalone instance, backup & upgrade |
 | [`docs/user-guide.zh.md`](docs/user-guide.zh.md) / [`en`](docs/user-guide.en.md) | 完整使用手册 | Complete user manual |
 | [`docs/t2ag-flow.zh.md`](docs/t2ag-flow.zh.md) / [`en`](docs/t2ag-flow.en.md) | 全链路流程图（恢复、上课、抽查、账本、Token 统计） | End-to-end ASCII flow maps |
 | [`docs/structure.md`](docs/structure.md) / [`en`](docs/structure.en.md) | 功能与运行结构说明 | Runtime & capability structure |
@@ -106,13 +116,13 @@ python -B -m t2ag_next doctor --full
 
 ### 源码包导读 / Source Package Guides
 
-如果你关心实现细节、数据账本和各项检查规则，五个源码子包各自都有单独说明：
+五个源码子包各自都有中英双语导读（Each of the five subpackages has its own bilingual white-box guide）：
 
-- [`t2ag_next/core/README.md`](t2ag_next/core/README.md) — 追加式账本、检查点、文件锁与三链存储
-- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则校验
-- [`t2ag_next/service/README.md`](t2ag_next/service/README.md) — 事务提交、会话恢复、`doctor` 自检与三宿主 Token 归因
-- [`t2ag_next/projections/README.md`](t2ag_next/projections/README.md) — 可读 Markdown 笔记本、讲义同步、理解图谱与离线实验导出
-- [`t2ag_next/guides/README.md`](t2ag_next/guides/README.md) — 14 项内建学习技能、工作流与动作目录
+- [`t2ag_next/core/README.md`](t2ag_next/core/README.md) — 追加式账本、检查点、文件锁与三链存储 / Append-only three-stream ledger, checkpoints & writer locks
+- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则校验 / Pure planners and `rules6` gates for courses, retests, plans & rules
+- [`t2ag_next/service/README.md`](t2ag_next/service/README.md) — 事务提交、会话恢复、`doctor` 自检与三宿主 Token 归因 / Transaction execution, recovery, `doctor` & tri-host token attribution
+- [`t2ag_next/projections/README.md`](t2ag_next/projections/README.md) — 可读 Markdown 笔记本、讲义同步、理解图谱与离线实验导出 / Readable notebooks, handout sync, comprehension atlas & offline labs
+- [`t2ag_next/guides/README.md`](t2ag_next/guides/README.md) — 14 项内建学习技能、工作流与动作目录 / 14 built-in skills, workflows & action request catalog
 
 ---
 
@@ -155,7 +165,7 @@ python -B -m t2ag_next doctor --full
 >
 > yours sincerely, mikp from t2ac
 
-> **Preface discipline**: The preface is maintained alongside the product documentation. When system behaviour changes, the corresponding sentence changes with it — the preface is a promise to the reader, and a promise is not allowed to expire.
+> **Preface discipline**: The preface is maintained alongside the product documentation. When system behavior changes, the corresponding sentence changes with it — the preface is a promise to the reader, and a promise is not allowed to expire.
 
 </details>
 

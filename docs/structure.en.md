@@ -68,9 +68,9 @@
 
 | Protection Tier | Meaning |
 |---|---|
-| `00_meta/` (`00_元治理/`) | Lifecycle governance, issue tracking, and safe journal repair (`repair-tail`). |
-| `10_core/` (`10_核心流程/`) | Core loops: onboarding, source recovery, single-step classroom, hints, retests, exams, and closeout. |
-| `20_ordinary/` (`20_常规流程/`) | Routine AR cross-book reading and EG practice workflows. |
+| `00_meta/` | Lifecycle governance, issue tracking, and safe journal repair (`repair-tail`). |
+| `10_core/` | Core loops: onboarding, source recovery, single-step classroom, hints, retests, exams, and closeout. |
+| `20_ordinary/` | Routine AR cross-book reading and EG practice workflows. |
 
 Unclassified historical navigation stays in `unclassified/` without inventing a fourth protection tier. Issues, evolutions, decisions, and suggestions live at top-level `90_governance_records/`. Source (`builtin`, `custom`, `legacy`) and active status stay distinct from protection tier.
 

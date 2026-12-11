@@ -21,7 +21,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ● Point at a brand-new target instance directory (never re-run init on an existing learner instance)
 │
 ▼ init --language en|zh       · Create three-stream genesis journal, _store layout, default teacher T001,
-│                               non-overridable red-line overlay, and default Anki deck config
+│                               non-overridable guardrail overlay, and default Anki deck config
 ▼ Check identity & home       · Confirm no active courses exist; enter first-run onboarding
 │
 ◇ One natural conversation: goals + materials + preferences · Pause A: every field is optional
@@ -90,7 +90,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ```
 <!-- /FLOW:recovery_and_source -->
 
-**Under the hood**: `projections/resume_floor.py` extracts the active teacher's core clauses and pins the learner's personal expression taboos right at the top of `resume`, keeping core teaching guardrails front and center on every recovery (the `< 8,500 B` budget benchmark targets a standard synthetic history fixture; real classroom payloads scale naturally with course history and active recovery context).
+**Under the hood**: `projections/resume_floor.py` extracts the active teacher's core clauses and pins the learner's personal communication boundaries (`personal_taboos`) right at the top of `resume`, keeping core teaching guardrails front and center on every recovery (the `< 8,500 B` budget benchmark targets a standard synthetic history fixture; real classroom payloads scale naturally with course history and active recovery context).
 
 ---
 
@@ -132,7 +132,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │
 ◇ Learner response branch (including the "Let me think" quiet-thinking safeguard):
 │
-├─ Learner says "Let me think / Give me a moment / Let me work it out" ("我思考一下")
+├─ Learner says "Let me think / Give me a moment / Let me work it out"
 │  └─► Immediate quiet-thinking discipline (classroom-reply also returns a quiet one-line reply for pause requests or
 │      recognized phrases without touching the instance, sent by the host): ZERO derivation, ZERO hints, ZERO follow-up prompts,
 │      and NO premature ledger batching! Wait quietly at the current gate until the learner speaks next
@@ -223,7 +223,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  ├─ 2. Hand-edit conflict guard against manifest SHA-256 fingerprints (status recorded under readable_pages):
 │  │     ├─ Target page was manually edited ─→ report VIEW_CONFLICT in readable_pages to protect your manual edits,
 │  │     │                                      without ever rolling back the committed session.close transaction
-│  │     └─ Clean match                     ─→ write updated stopping-point pages (clean UTF-8 links, zero %E6 noise)
+│  │     └─ Clean match                     ─→ write updated stopping-point pages (clean UTF-8 links, no percent-encoded noise)
 │  │                                            and merge updated hashes back into .notebook-manifest.json
 │  └─ 3. Safety invariant: all other hundreds of untouched managed pages remain byte-identical and are NEVER deleted as stale!
 │
@@ -347,7 +347,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ```
 <!-- /FLOW:compounding_loops -->
 
-**Under the hood**: [domains/compounding.py](../t2ag_next/domains/compounding.py), [domains/support.py](../t2ag_next/domains/support.py), and [domains/course/retests.py](../t2ag_next/domains/course/retests.py) turn Fable's compounding-loop pattern into executable guardrails: active independent exercises and running retests automatically suppress spoiler method cues (`withheld_during_independent_work`), read-only catalog discovery never records consumption (`discovery_is_not_consumption`), and every `method_use` tracks `calibration_state` so a `contradicted` prediction immediately flags `review_needed` instead of letting an uncalibrated profile stay confidently wrong. The worked paradigm **"compress fast, but defer commitment"** captures the habit loop in miniature: when the immediate certainty of *"it is essentially just …"* fires (trigger cue), pause formal commitment (stop signal), mark the synthesis as a candidate, and write down at least one remaining difference or failing counterexample (minimal replacement action) before promoting it.
+**Under the hood**: [domains/compounding.py](../t2ag_next/domains/compounding.py), [domains/support.py](../t2ag_next/domains/support.py), and [domains/course/retests.py](../t2ag_next/domains/course/retests.py) turn T2AG's compounding-loop pattern into executable guardrails: active independent exercises and running retests automatically suppress spoiler method cues (`withheld_during_independent_work`), read-only catalog discovery never records consumption (`discovery_is_not_consumption`), and every `method_use` tracks `calibration_state` so a `contradicted` prediction immediately flags `review_needed` instead of letting an uncalibrated profile stay confidently wrong. The worked paradigm **"compress fast, but defer commitment"** captures the habit loop in miniature: when the immediate certainty of *"it is essentially just …"* fires (trigger cue), pause formal commitment (stop signal), mark the synthesis as a candidate, and write down at least one remaining difference or failing counterexample (minimal replacement action) before promoting it.
 
 ---
 
@@ -396,19 +396,19 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │        In niche or private domains (like T2AG itself), they hit the negative-correlation danger cell [expert learner × thin model data] —
 │        human vigilance drops right where model hallucination risk peaks, so evidence discipline stays unconditional
 │
-└─ [Three-Tier Procedural Memory Governance: 50_skills_and_rules (50_技能与规则)]
+└─ [Three-Tier Procedural Memory Governance: 50_skills_and_rules]
    ▼ Separate PROCEDURAL MEMORY (how to run a verified process) from facts & raw cases (kept in memory.md / problemlog.md)
    │
    ◇ Adding, revising, or reviewing a procedural skill or custom rule?
-   ├─ 00_meta (00_元治理)
+   ├─ 00_meta
    │  └─ Primary functional criterion (governs lifecycle of rules, issues, repairs & skills) + verifying regeneration corollary
    │     (if removed with no upstream canonical source, the system cannot regenerate it); diff-patch by default + migration closure
    │
-   ├─ 10_core (10_核心流程)
+   ├─ 10_core
    │  └─ Promoted by explicit long-term learner request / ≥3 major revisions with ≥12 key steps / >5 triggers within 13 days;
    │     protected from automatic archiving or casual merging; semantic boundary edits require diff-patch & migration closure
    │
-   └─ 20_ordinary (20_常规流程)
+   └─ 20_ordinary
       ├─ 8-point creation threshold: non-temporary · ≥6 key steps · ≥6 tool calls · ≥1 correction round · cross-course generalizable
       │  · >7-day shelf life · uncovered by existing skills · explicit trigger/IO/pitfalls
       ├─ Rule usage observation: run skill --category custom_rule --as-of YYYY-MM-DD (or skill rule/<id>) for read-only idle-day tracking on active ordinary custom rules —
@@ -420,7 +420,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ```
 <!-- /FLOW:process_and_skill_governance -->
 
-**Under the hood**: Fable's hard-won process laws — *"deleting Gate ① lets wrong teaching pass; deleting Gate ③ lets the agent run away"* and *"a false guarantee is more toxic than no guarantee"* — map directly onto the runtime modules since `0.3.3`: Line A runs through `domains/course/learning.py`; Line C runs through [domains/governance/rules.py](../t2ag_next/domains/governance/rules.py) (`PROTECTION = {'ordinary', 'core', 'meta'}`, `STRIKE_LIMIT = 2`, `_negative_ref` enforcing `tests/...::...` on `check`/`tool` claims, and `RULE_FALSE_PROGRAM` blocking unverified prose claims); and Line D runs through [domains/course/references.py](../t2ag_next/domains/course/references.py) (`frozen` vs `copy_on_use`) and `distribution.py`.
+**Under the hood**: T2AG's core process laws — *"deleting Gate ① lets wrong teaching pass; deleting Gate ③ lets the agent run away"* and *"a false guarantee is more toxic than no guarantee"* — map directly onto the runtime modules since `0.3.3`: Line A runs through `domains/course/learning.py`; Line C runs through [domains/governance/rules.py](../t2ag_next/domains/governance/rules.py) (`PROTECTION = {'ordinary', 'core', 'meta'}`, `STRIKE_LIMIT = 2`, `_negative_ref` enforcing `tests/...::...` on `check`/`tool` claims, and `RULE_FALSE_PROGRAM` blocking unverified prose claims); and Line D runs through [domains/course/references.py](../t2ag_next/domains/course/references.py) (`frozen` vs `copy_on_use`) and `distribution.py`.
 
 ---
 

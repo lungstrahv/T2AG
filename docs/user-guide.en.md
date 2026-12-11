@@ -1,113 +1,220 @@
 # Using T2AG (0.3.4 User Guide)
 
-> **What lives here**: The complete learner-facing guide to T2AG — covering onboarding, cold/warm session recovery, handout-guided and stepwise-Q&A classroom modes, exercises and mistake retests, automatic stopping-point refresh on close, cross-device continuity, and passive token accounting.
-> **Who writes & reads**: Maintained alongside each runtime release (and rendered into an offline HTML guide via `build-guide`); read by learners to understand their rights, classroom gates, and file locations.
-> **When to come here**: Come here when starting a new course, checking why the teacher pauses at each gate, locating your handouts and answer records, or reviewing safe upgrade and backup rules.
+> **What lives here**: Your learner-facing manual for T2AG—covering setup, resuming across chats, classroom modes, practice and mistake retests, clean session closing, and token tracking.
+> **Who writes & reads**: Maintained with each runtime release (and exportable as an offline HTML guide via `guide`); written for learners who want to know how sessions work and where their records live.
+> **When to come here**: Open this guide when starting a new course, checking why the teacher pauses before moving on, finding your handouts and answers, or preparing a safe upgrade.
 
 [中文使用指南](user-guide.zh.md) · [Flow Atlas](t2ag-flow.en.md) · [Structure](structure.en.md) · [Instance layout](instance-layout.en.md) · [Token estimates & host usage](token-estimation.en.md) · [Synthetic walkthrough](english-walkthrough.md)
 
-T2AG connects source material, direct explanations, worked examples, practice, authentic feedback, and long-term study plans inside an auditable local space. A teacher may explain directly or guide step by step through questions as the material and your preferences require. It records what was actually taught, answered, and confirmed — a single correct answer is evidence for that episode, never automatic proof of permanent mastery.
+T2AG brings your textbooks, explanations, worked examples, practice, honest feedback, and long-term plans together in one local folder you own. Depending on the material and your preferences, the teacher can explain directly or guide you step by step with questions. Every lesson records what was actually taught, answered, and confirmed—getting one question right counts as evidence for that moment, never as automatic proof of permanent mastery.
 
-## Getting to know you
+---
 
-Begin naturally with what you want to learn and how you prefer to study. Share any textbooks, background, schedule constraints, or personal expression taboos (such as avoiding vague metaphors) whenever convenient; there is no mandatory questionnaire to complete upfront. Unstated facts remain `not_provided` or explicitly labeled plan assumptions. After choosing English or Chinese, you review a complete, editable reference plan before any course is created. Every new space includes one default teacher (`T001`) and one shared overlay carrying non-overridable anti-spoiler and emotional-safety red lines; you may revise any parameter, switch to another registered teacher, or decline the plan altogether.
+## 1. Getting started
 
-```text
-Your goals, source materials, and preferences
-↓
-Complete editable courses, default teacher T001, and schedule
-↓
-Your confirmation of the actual plan (revise or decline freely)
-↓
-Create courses (e.g. MATH101) & group (e.g. G01), render the nine domains, and begin Activity 1
-```
+Begin with a normal conversation about what you want to learn and how you like to study. There is no upfront questionnaire to fill out. Whenever convenient, share your textbooks, background, schedule limits, or styles you want the teacher to avoid (such as unexplained metaphors). Anything you do not mention stays blank (`not_provided`) or clearly marked as an editable assumption.
 
-English and Chinese share the exact same runtime code and `rules6` journal contract. Supported read and export commands accept a temporary `--language en` or `--language zh` display override; otherwise output follows `student/current.language` (falling back to Chinese on legacy profiles without it, while unbound static workflow help defaults to English). Display overrides **never** translate source textbooks, saved lesson bodies, or your original answers, nor do they rename an existing reading layout on disk. New English instances create `10_student` through `90_governance_records`; existing Chinese instances keep `10_学生` through `90_治理记录`.
-
-Course types match how work is verified: `Mastery` supports textbook, goal, and project modes; `Project` uses reproducible external milestones; `Praxis` preserves real-world actions, external feedback, and explicit uncertainty. A `schedule` group organizes study cadence without inventing artificial milestones. Low-governance AR reading can span multiple books under one inquiry before you ever decide to promote it into a course, and neither AR reading nor R flexible bindings consume group time budgets automatically.
-
-## Resume learning and cross-session orientation
-
-Open your instance's root `README.md`, with `memory.md` beside it showing current stopping points, active courses, and open follow-ups. Nine numbered domains organize your profile (including AR reading and EG practice), teachers, learning plans, courses, skills and rules (expanding summaries for all 14 built-in skills), compounding methods, resources, external interfaces, and governance records. Same-repo Markdown links retain clean UTF-8 titles without `%E6` percent-encoding noise. See the [structure guide](structure.en.md) and [instance layout guide](instance-layout.en.md) for full directory maps. Because these pages are generated from committed journal state, editing a Markdown view never alters learning progress, and manual edits are protected by `VIEW_CONFLICT` pre-checks before any refresh writes to disk.
-
-Tell your teacher which course to continue (for example, "Continue `MATH101`"; if you say only "Class", the teacher asks first whether to continue from the saved stop or review). The `resume` packet (targeting `< 8.5 KB` on the standard synthetic benchmark while scaling naturally on live courses) keeps essential classroom context pinned at the top:
-
-- **Non-truncatable teaching floor (`teaching_floor`)**: extracts the effective teacher's core clauses, **pins your personal expression taboos at the top**, and gives a crisp one-line rule for the active delivery mode;
-- **Inline frozen rubric (`current_criterion`)**: embeds the active block's frozen grading rubric directly so cross-session grading never misses criteria;
-- **Cross-session continuation orientation (`continuation_orientation`)**: when resuming an already-opened, unfinished lesson in a new conversation, prompts the teacher to open with a warm 2–3 sentence orientation (last stop, position in the lesson tree, and why any class-start retest triggered) rather than dropping a bare question out of nowhere;
-- **Historical pacing reference (`pacing_reference`)**: surfaces completed-lesson block counts and body sizes from the same course so new block slicing stays balanced.
-
-Every cold conversation on a textbook lesson must actually read appropriate evidence for each page in the active `LessonScope`. Layout-critical or unflagged pages require full-page rendered images (PNG), while pages confirmed plain-text-safe after viewing the full page may use `verified_text`. **Source-slicing safeguard**: whenever migrated `verified_text` and original textbook scan PNGs coexist, the teacher must inspect the PNG page layout to verify section headings, worked-example numbers, and theorem order before slicing blocks so no example or theorem is silently skipped.
-
-## Classroom flow: dual modes, three-line cards, and three gates
+Before any course is created, T2AG shows you a complete, editable study plan. Every new space starts with one default teacher (`T001`) and a shared overlay carrying non-overridable anti-spoiler and emotional-safety guardrails. You can revise any part of the plan, pick a different teacher, or turn the plan down altogether.
 
 ```text
-Original textbook pages & layout verification (consumed in this session)
-↓
-Lesson overview + ASCII knowledge tree & route feeling check (session.opening)
-↓
-Per-block frozen criterion + one-shot permission ticket (at most one new block per round)
-↓
-Handout-guided delivery (handout_guided)  OR  Stepwise dialogue (stepwise_qa)
+Your goals, books, and study preferences
+  ↓
+A complete editable plan (courses, default teacher T001, and schedule)
+  ↓
+Your confirmation (revise freely or decline)
+  ↓
+Courses (e.g., MATH101) & group (e.g., G01) created → notebook built → Lesson 1 ready
 ```
 
-Each textbook Mastery lesson maintains one stable handout at `exports/<course>/<lesson>/teaching_log.md`, while keeping your original answers, judgments, feelings, and stopping points in a separate `learning_record.md`:
+### Course types and flexible side tracks
 
-- **Handout-guided delivery (`handout_guided` + `log_first`)**: the teacher stores the complete explanation, derivation, or worked-example statement in `block.body`, obtains permission for that block, and runs `classroom-reply <reply.json>` to append it safely into `teaching_log.md` (preserving existing bytes and manual notes; page turns first announce previous-page coverage, the new PDF/in-book page numbers, and the new classroom tree in chat; other handout modes or spent-ticket receipt recovery continue using `lesson-stage <ticket>`). **Chat then sends only the fixed "Three-Line Pointer Card"**: (1) a standalone clickable line link `teaching_log.md#L<body_line>`; (2) a one-sentence structural signpost (**never pasting the handout prose or full proof into chat**); and (3) one concise confirmation question (showing only the problem statement first on worked examples, and walking one logical branch at a time on long proofs). After sharing the link, the teacher commits `block.present` and runs `lesson-export`.
-- **Stepwise dialogue (`stepwise_qa` + `direct_chat`)**: freezes the core trunk and rubric and obtains permission upfront without exposing a full handout first, walking through micro-questions interactively in chat and recording presentation and assessment once the core trunk is covered (an early stop records only the real stopping point).
-- **"Let me think" quiet-thinking safeguard**: whenever you say "Let me think" ("我思考一下") on an example, proof, or check question, the teacher stops immediately — **zero derivation, zero hints, zero extra prompts, and no premature ledger batching** — waiting quietly until you speak next.
+Different goals verify progress in different ways:
 
-Answering, Q&A sync, and advancing follow explicit gates (see the [Flow Atlas](t2ag-flow.en.md) for full character diagrams):
+- **`Mastery`**: Standard textbook, goal-led, or project-mode study grounded in comprehension checks and practice.
+- **`Project`**: Verified through concrete, reproducible external milestones.
+- **`Praxis`**: Built for real-world action, preserving external feedback and honest uncertainty.
+- **Course groups (`schedule`)**: Coordinate your weekly study rhythm across courses without inventing artificial milestones.
+- **Lightweight reading (`AR`) & flexible bindings (`R`)**: Follow a reading question across several books before ever turning it into a formal course. Neither `AR` reading nor flexible `R` bindings consume your course-group time budget automatically.
+
+### Language settings
+
+English and Chinese run on the exact same codebase and `rules6` ledger format:
+
+- Commands that read or export views accept `--language en` or `--language zh` for a temporary display override. Without it, T2AG follows `student/current.language` (falling back to Chinese on older profiles without that field, while unbound static workflow help defaults to English).
+- Display overrides **never** translate your textbooks, saved handouts, or original answers, and never rename folders already on disk.
+- New English instances create `10_student` through `90_governance_records`; existing Chinese instances keep their Chinese-edition folders (`10_学生` through `90_治理记录`).
+
+---
+
+## 2. Picking up where you left off
+
+Open your study folder's root `README.md` for the big picture, and `memory.md` beside it for your current stopping points, active courses, and open follow-ups. Nine numbered folders organize everything—your profile, teachers, plans, courses, built-in skills, distilled methods, resources, external links, and governance records. Markdown links keep clean UTF-8 names without ugly percent-encoded text. For the full folder map, see the [structure guide](structure.en.md) and [instance layout guide](instance-layout.en.md).
+
+Because these Markdown files are generated from your ledger, editing a page never changes your underlying progress. If you do add personal notes directly inside a generated page, T2AG detects the edit (`VIEW_CONFLICT`) before overwriting anything so your edits stay safe.
+
+### Resuming a course in a fresh chat
+
+Tell your teacher which course to continue (for example, *"Continue `MATH101`"*). If you simply say *"Class"*, the teacher asks first whether you want to pick up from your saved stop or review.
+
+Running `resume <course>` loads a compact recovery packet (targeted under 8.5 KB on the standard benchmark, scaling naturally with live course history) with four essentials pinned up front:
+
+- **Teaching floor (`teaching_floor`)**: Keeps your teacher's core rules, your personal communication boundaries (`personal_taboos`), and a one-line delivery rule visible on every session start.
+- **Active rubric (`current_criterion`)**: Includes the current block's frozen grading criteria so feedback stays consistent across chats.
+- **Warm handoff (`continuation_orientation`)**: When you return to an unfinished lesson in a new conversation, the teacher opens with 2–3 grounding sentences—where you stopped, where you sit in the lesson map, and why any class-start retest is coming up—instead of dropping a cold question out of nowhere.
+- **Pacing reference (`pacing_reference`)**: Shows how previous lessons in the same course were sized so new blocks stay comfortable and consistent.
+
+### Reading the real textbook each session
+
+Every new conversation on a textbook lesson must actually inspect the pages in the active `LessonScope` before teaching. Pages with formulas, diagrams, or sensitive layouts require full-page rendered images (PNG); pages confirmed safe as plain text may use `verified_text`.
+
+Whenever both `verified_text` and scanned page PNGs exist, the teacher runs `source-edition-check` against the PNG layout first to confirm section headings, worked-example numbers, and theorem order—so nothing gets skipped or misnumbered.
+
+---
+
+## 3. How a classroom session works
 
 ```text
-Your actual answer + frozen criterion → prompt mathematical feedback (asking for working if only a bare answer was given)
-Answer + judgment + stopping point    → single act or atomic same-stream act --batch → say "saved" only after receipt
-Comprehension confirmed               → [1] Closure statement → [2] Feeling/question gate → [3] Single next-block consent
+Inspect current textbook pages (fresh in this conversation)
+  ↓
+Lesson overview + ASCII knowledge tree & route check (session.opening)
+  ↓
+Freeze this block's rubric + issue one-shot permission (at most one new block per round)
+  ↓
+Handout-guided study (handout_guided)   OR   Stepwise Q&A (stepwise_qa)
 ```
 
-- **Same-source Q&A sync (`sync_to_handout`)**: when a doubt answered via `question.answer` has lasting study value, passing `sync_to_handout=true` automatically renders that Q&A into the managed clarification section of `teaching_log.md` and returns its exact line number.
-- **Clarification vs. new block**: `block.supplement.record` keeps brief clarifications on the current block; if a supplement grows into a long multi-step proof or missing textbook example, the planner advises splitting it into a proper block via `lesson.prepare_next` inside the same session and unchanged Scope.
-- **Right to defer**: use `block.defer` anytime a block feels too heavy right now (carrying open doubts visibly at start and close) and return to it later via `revisit`.
+Each textbook lesson keeps one stable handout at `exports/<course>/<lesson>/teaching_log.md`, while your original answers, teacher feedback, feelings, and stopping points stay cleanly separated in `learning_record.md`.
 
-## Practice, exams, and mistake retests
+### Two study rhythms
 
-Exercises keep textbook order distinct from teaching order and preserve every attempt, handwritten photo, frozen rubric (supporting per-subpart grading via `criterion.subparts`), and review. With the Exercise Hint Gate enabled, conceptual questions explain only the concept asked without bridging back to solve the current problem; directional hints, named references, and full solutions require separate level- and problem-bound consent. Instructor over-assistance affects independence metadata without counting as your mistake. Extra practice problems are strictly opt-in and labeled as teacher-generated supplements. For physics and non-lab sciences, routine concepts use lightweight dimensional/limiting/dual-path checks, while milestone inquiries run `lab-export <spec>` through three hard gates (attributed blind prediction → invariant residual tolerance → zero-external-URL offline dual-pane Fold Atlas HTML).
+- **Handout-guided (`handout_guided` + `log_first`)**:
+  Best for dense textbook sections, definitions, and theorems. The teacher writes the full explanation into `block.body`, gets permission for that block, and stages it into `teaching_log.md` (`classroom-reply <reply.json>` in `log_first` mode; `lesson-stage <ticket>` for other handout modes or recovering receipts on spent tickets).
+  In chat, the teacher sends only a **three-line pointer card**—never pasting the whole handout or proof into chat:
+  1. A standalone clickable line link (`teaching_log.md#L<line>`).
+  2. One sentence orienting you to the block.
+  3. One concise check question (showing only the problem statement first on worked examples, and taking long proofs one branch at a time).
+  When moving to a new textbook page, the teacher first notes what the previous page covered, announces the new PDF and printed page numbers, and shows the updated lesson tree. Once the link is shared in chat, the teacher records `block.present` and refreshes the files via `lesson-export`.
+- **Stepwise dialogue (`stepwise_qa` + `direct_chat`)**:
+  Best for problem sets, working out proofs interactively, and oral checks. The teacher freezes the core goal and rubric upfront, walks through small questions turn by turn in chat, and records presentation and assessment once the core idea is covered (stopping early saves only your actual stopping point).
 
-When a course has active or aged mistakes, the class-start check gate runs before the session's first new-block ticket (configurable per session or when due, or explicitly skipped via `retest.skip`). Retests always use variant problems (with `variant.create` guarding valid string IDs and duplicate formal probes, and `criterion.create` checking active slot coverage) and separate classroom check execution from formal mistake-cycle credit: independent success advances the cycle, assisted success retains evidence without faking independent transfer, and spoiled prompts mark contamination. `read progress <course>` separates physical PDF position, adopted activity coverage, and learner-confirmed whole-course progress; `read comprehension-depth <course>` and `comprehension-atlas <course>` project four uncollapsed understanding axes and flag unprobed-boundary blind spots; `knowledge verification <course> <anchor>` inspects longitudinal evidence for an anchor without inventing a global mastery score.
+### Pausing to think, asking questions, and moving on
 
-## Continue between phone and computer
+- **"Let me think" really pauses**: Whenever you say *"Let me think"* on an example, proof, or check question, the teacher stops immediately—no derivation, no hints, no extra questions, and no rushing ahead in the ledger.
+- **Checking understanding and advancing**:
+  ```text
+  Your answer + frozen rubric   → concrete feedback (asking for steps if only a bare answer was given)
+  Answer + judgment + stop      → saved via act / act --batch ("saved" is announced only after receipt)
+  Understanding confirmed       → [1] Closure note → [2] Feeling & doubt check → [3] Explicit consent for one next block
+  ```
+- **Syncing useful Q&A into your handout**: When a classroom question answered via `question.answer` is worth keeping, setting `sync_to_handout=true` adds it into the managed Q&A section of `teaching_log.md` and returns its exact line link.
+- **Quick note vs. new block**: Short clarifications stay attached to the current block via `block.supplement.record`. If an explanation grows into a full multi-step proof or a missing textbook example, the teacher splits it cleanly into a new block with `lesson.prepare_next` inside the same session.
+- **Deferring a heavy block**: If a section feels too dense right now, use `block.defer` to set it aside (any open questions stay visible at class start and close) and come back later with `revisit`.
 
-Controlling a session on the same computer from your phone shares the exact same instance, sources, and stopping point with no mirror upload. After a brief disconnect, check whether the last request committed before continuing so time and answers are never counted twice.
+For full step-by-step diagrams of every gate, see the [Flow Atlas](t2ag-flow.en.md).
 
-Explicit cloud exchange is needed only for an independent remote conversation that cannot reach the local instance: `retain_only` preserves raw text without changing stops or timers; `evidence_only` logs reported duration and candidate evidence; adopting progress keeps unfinished local confirmation gates intact pending local mapping.
+---
 
-## Save, close, and automatic incremental refresh
+## 4. Practice, interactive labs, and mistake retests
 
-Saving at any moment (via single `act` or atomic same-stream `act --batch`) never pauses or closes your lesson.
+### Exercises and the Hint Gate
 
-When you say naturally, "Let's end here for today and save the rest for next time," the teacher runs read-only `close-prepare` (optionally delegating read-only coverage/score checks to subagents in parallel), saves the complete closing review, and shows **at most 8 lines** of key points in chat for your confirmation. Once `session.close` commits actual study time and learner-timezone study days, the runtime **automatically runs `refresh_on_session_close`**: updating only root `README.md`, `memory.md`, and the closed course's `README.md` while merging their fingerprints into `.notebook-manifest.json` (leaving all other hundreds of managed pages untouched, and reporting `VIEW_CONFLICT` without rolling back the committed journal if a target page was manually edited). Post-close exploratory questions are recorded as neutral `dialogue` without altering the closed lesson.
+Exercise sets keep textbook problem order separate from your teacher's sequence. Every attempt, handwritten photo, frozen rubric, and review is preserved verbatim. Multi-part problems can also freeze per-part rubrics (`criterion.subparts`) for granular feedback.
 
-## Plans, compounding governance, and passive token accounting
+When the **Exercise Hint Gate** is active:
 
-Revise course titles, goals, or future Mastery modes with `course.definition.revise`, and adjust group budgets, cadence, or closing thresholds with `group.plan.revise` (taking effect on the next natural cycle/assessment while preserving historical evaluations). Learner thoughts keep your exact wording; candidate methods record actual `method_use` and calibrate against subsequent evidence. Instance custom rules write to `governance.jsonl`; after logging `maintenance-complete`, start a clean conversation before resuming class.
+- Asking about a general concept gets a clean explanation of that concept—without quietly bridging back to solve your active problem.
+- Directional hints, named references, and full solutions each require separate consent tied to that specific problem and tier.
+- If the teacher accidentally gives too much away, that shows up in the assistance record without counting as your mistake.
+- Extra practice problems are never pushed unasked; they are strictly opt-in and clearly labeled as teacher-generated supplements.
 
-To inspect real token costs without asking classroom agents to self-report live usage, run the passive collector anytime after study:
+### Verifying science and math explorations
+
+For physics and non-lab sciences, routine derivations use quick dimensional, limiting-case, or dual-path checks. For milestone or counterintuitive topics, `lab-export <spec>` builds a self-contained offline dual-pane Fold Atlas HTML lab—only after clearing three checks:
+
+1. Your own written blind prediction is recorded first.
+2. At least one valid branch passes conservation or invariant residual tolerance.
+3. The exported HTML contains zero external URLs and respects existing files on disk.
+
+### Mistake retests and 4D comprehension maps
+
+When a course has active or aged mistakes, a class-start check runs before the first new block of the session (you choose whether checks run every class or when due, and you can skip any session transparently via `retest.skip`).
+
+Retests always use fresh variant problems rather than repeating exact old wording. T2AG keeps classroom execution separate from formal mistake-cycle credit:
+
+- **Unassisted correct**: advances the mistake cycle cleanly.
+- **Assisted correct**: preserved as helpful practice without faking independent mastery.
+- **Spoiled prompt**: flagged as contaminated so you get a clean retest later.
+
+Several read-only views help you see progress honestly without collapsing everything into one vague number:
+
+- `read progress <course>` — separates PDF page position, covered activities, and your confirmed whole-course progress.
+- `read comprehension-depth <course>` and `comprehension-atlas <course>` — track four independent dimensions (unpacking premises, boundary counterexamples, refuting specious arguments, and delayed retention) and highlight fluent-sounding blind spots whose boundaries have not been tested yet.
+- `knowledge verification <course> <anchor>` — shows longitudinal evidence for a concept without inventing an artificial mastery score.
+
+---
+
+## 5. Switching between phone and computer
+
+If you control a session on your computer from your phone, both devices share the exact same local instance, textbooks, and stopping point—no mirroring or cloud upload is needed. After a brief disconnect, check whether the last command committed before retrying so study time and answers are never counted twice.
+
+Explicit cloud exchange is only for an isolated remote chat that cannot reach your local files:
+
+- `retain_only` preserves the raw note without changing stopping points or study timers.
+- `evidence_only` logs reported study duration and candidate observations.
+- Adopting progress always keeps unfinished local confirmation gates intact until mapped locally.
+
+---
+
+## 6. Saving, closing, and automatic refresh
+
+Saving mid-lesson (with `act` or an atomic same-stream `act --batch`) never pauses or closes your class.
+
+When you are ready to stop—for example, *"Let's end here for today and save the rest for next time"*—closing follows a quiet, predictable sequence:
+
+1. The teacher runs read-only `close-prepare` (and may run coverage or score checks in parallel when your host supports subagents).
+2. The complete closing review is saved, and chat shows **at most 8 lines** of highlights for your confirmation.
+3. Once you confirm, `session.close` records your real study duration and learner-timezone study day in the ledger.
+4. T2AG automatically runs `refresh_on_session_close`, updating only root `README.md`, `memory.md`, and the active course's `README.md` while updating `.notebook-manifest.json`. Hundreds of unrelated notebook pages stay untouched, and if you hand-edited a target page, T2AG reports `VIEW_CONFLICT` without rolling back your saved close.
+
+Exploratory questions asked after class closes are recorded as neutral `dialogue` and never alter the closed lesson.
+
+---
+
+## 7. Updating plans, building methods, and checking token usage
+
+You can revise course titles, goals, or future Mastery modes anytime with `course.definition.revise`, and adjust group budgets, schedules, or closing thresholds with `group.plan.revise`. Changes take effect on the next natural cycle while leaving past evaluations intact.
+
+Thoughts preserve your exact wording. Candidate methods track real `method_use` and calibrate against later results so helpful habits compound instead of drifting. Custom study rules live separately on `governance.jsonl`; after logging `maintenance-complete`, open a fresh conversation before returning to class.
+
+### Passive token tracking (`host-usage`)
+
+Rather than asking classroom agents to guess token usage mid-lesson, scan local session logs passively from Codex, Antigravity, and Claude Code anytime after class:
 
 ```console
-# Read-only preview by default (0 bytes changed in the instance; includes Codex rate-limit preview)
+# Read-only preview by default (0 bytes changed; includes Codex rate-limit snapshot)
 python -m t2ag_next --instance ./my-instance host-usage --host all
 
-# Idempotently append exact spans to _store/telemetry.jsonl and read role-split efficiency
+# Idempotently append exact spans to _store/telemetry.jsonl and inspect efficiency by role
 python -m t2ag_next --instance ./my-instance host-usage --host all --apply
 python -m t2ag_next --instance ./my-instance read token-efficiency
 ```
 
-See [Token estimates and actual usage](token-estimation.en.md) for full details.
+See [Token estimates and actual usage](token-estimation.en.md) for the full breakdown.
 
-## Migration, three-stream storage, and safe upgrades
+---
 
-This runtime reads ordered `v1–v4` journal chains (preserving `v1–v3` historical prefixes byte-for-byte) and writes every new transaction in `Journal v4 / checker 2 / rules6`, physically separated under `_store/` into `transactions.jsonl` (learning), `governance.jsonl` (custom rules & maintenance), and `telemetry.jsonl` (token spans), alongside read-only SHA-256 `blobs/`.
+## 8. Storage, upgrades, and privacy boundaries
 
-- `0.3.4`, `0.3.3`, and `0.3.2` share the exact same journal format and `rules6` action set, requiring zero ledger migration (`host-usage` covers Codex, Antigravity, and Claude Code; `doctor --semantics` exposes the 4-question semantic registry across all 34 checks; `ar-annotation` safely manages long-form `AR-NNNN.annotation.md` sidecars preserved by `notebook`).
-- Upgrading from older single-stream runtimes (`0.3.1` or `0.3.0`) requires an authorized stopped-class maintenance window and paired program + instance backups; once multi-stream or newer rules records are written, older runtimes refuse to open the upgraded instance to protect data integrity — never downgrade by swapping the runtime directory alone. Existing `anki-decks.json` preferences are preserved automatically (`T2AG Inbox` and `T2AG Roots` on brand-new instances).
-- Public distributions ship only the generic runtime, bilingual guides, and protocol chapters — never personal instances, books, or host logs.
+Under `_store/`, T2AG reads ordered `v1–v4` journal histories (keeping older `v1–v3` prefixes intact byte for byte) and writes every new entry in `Journal v4 / checker 2 / rules6` across three separate plain-text streams plus read-only `blobs/`:
+
+- `transactions.jsonl` — lessons, blocks, original answers, judgments, retests, plans, and methods.
+- `governance.jsonl` — issues, custom rules, and maintenance records.
+- `telemetry.jsonl` — optional token usage spans.
+- `blobs/` — immutable SHA-256 copies of textbooks, rendered pages, and handwritten answer photos.
+
+### Compatibility and safe upgrades
+
+- **`0.3.2`, `0.3.3`, and `0.3.4` are directly compatible**: they share the exact same journal format and `rules6` action set, so upgrading needs zero ledger migration. Release `0.3.4` adds Claude Code support in `host-usage`, the 4-question semantic registry for all 34 `doctor` checks (`doctor --semantics`), offline Fold Atlas labs (`lab-export`), 4D comprehension maps (`comprehension-atlas`), and protected long-form reading sidecars (`ar-annotation` for `AR-NNNN.annotation.md`).
+- **Upgrading from `0.3.1` or `0.3.0`**: close any active class first and make a paired backup of both your runtime and instance folders. Once multi-stream or `rules6` entries are written, older runtimes refuse to open the upgraded instance to protect your records—never downgrade by simply swapping the runtime folder.
+- **Anki deck settings preserved**: existing `anki-decks.json` preferences carry over automatically on upgrade (new instances default to `T2AG Inbox` and `T2AG Roots`).
+- **Clean public packages**: public distributions include only the generic runtime, bilingual guides, and protocol chapters—never personal instances, books, or host logs.

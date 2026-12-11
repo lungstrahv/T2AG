@@ -984,8 +984,14 @@ def _method_index(rows, paths, page):
 
 
 def _stem(identity, title):
-    title = str(title)
-    name = str(identity) if title == identity else str(identity) + '_' + title
+    ident, title = str(identity), str(title)
+    if title == ident:
+        name = ident
+    elif re.match(r'^' + re.escape(ident) + r'[\s:：_-]+(.+)$', title):
+        rest = re.sub(r'^' + re.escape(ident) + r'[\s:：_-]+', '', title).strip()
+        name = ident + '_' + rest if rest else ident
+    else:
+        name = ident + '_' + title
     name = re.sub(r'[<>:"/\\|?*#\x00-\x1f]', '_', name).strip(' .')[:110].rstrip(' .') or 'record'
     if re.fullmatch(r'(?i)(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?', name):
         name = '_' + name
@@ -1029,6 +1035,8 @@ def _directory_label(directory):
     }
     for source, name in names.items():
         if directory == _p(source):
+            if source == '40_课程':
+                return _gov_label('课程', 'Courses')
             return _t(name)
     if directory.startswith(_p('40_课程') + '/') and PurePosixPath(directory).name == _p('课堂记录'):
         return _t('课堂记录')
@@ -2388,7 +2396,7 @@ def _domains_map(has_migration):
         _p('10_学生'): (_t('学生'), _t('档案、偏好、轻量活动记录 AR 与持续实践 EG；阅读是 AR 的一种类型，AR/EG 不拥有课程进度。')),
         _p('20_教师'): (_t('教师'), _t('稳定教师模板与个人教学适配分别保存。')),
         _p('30_学习计划'): (_t('学习计划'), _t('参考培养方案、课程组合、时间安排与执行绑定；不接管课程进度。')),
-        _p('40_课程'): (_t('课程'), _t('每课独立保存契约、当前停点、教学正文与学习证据。')),
+        _p('40_课程'): (_gov_label('课程', 'Courses'), _t('每课独立保存契约、当前停点、教学正文与学习证据。')),
         _p('50_技能与规则'): (_t('技能与规则'), _t('元治理、核心、常规分层；来源和生效状态分别标明。')),
         _p('60_复利'): (_t('复利'), _t('想法和证据形成方法，实际使用后继续校准；每个对象一页，按明确课程、阅读或全局范围归属。')),
         _p('70_资料'): (_t('资料'), _t('具名教材、资源与学生插图；原件仍在内部存储。')),

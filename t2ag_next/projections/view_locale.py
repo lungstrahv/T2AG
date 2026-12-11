@@ -1,4 +1,4 @@
-"""Static reading-surface copy, Fable mechanism guides, and layout names; never translate saved prose."""
+"""Static reading-surface copy, workflow mechanism guides, and layout names; never translate saved prose."""
 from collections.abc import Mapping
 from contextvars import ContextVar
 from functools import wraps
@@ -255,9 +255,9 @@ _GUIDES = {
                 '第一次打开学习空间、跨课程查看全局停点、查阅系统运转全景图，或确认某类对象归属哪个目录时。',
             ),
             'en': (
-                'The human-readable home of this learning instance, linking `memory.md`, the panoramic flow atlas, and all nine numbered domains (`10_student` through `90_governance_records`).',
-                'Actions append facts only to the three-stream ledger under `_store/` (`transactions`, `governance`, `telemetry`) and derive these Markdown pages; learners and teachers open and read them directly.',
-                'When opening your learning space for the first time, checking positions across courses, consulting the flow atlas, or locating where a record type belongs.',
+                'The home page of your study folder, linking `memory.md`, the flow atlas, and nine organized notebook folders (`10_student` through `90_governance_records`).',
+                'Generated from your append-only logs under `_store/`; open and read directly in any Markdown editor.',
+                'When opening your study space, checking where each course stopped, or finding where a note belongs.',
             ),
         },
         'body': {
@@ -280,19 +280,19 @@ _GUIDES = {
             ),
             'en': (
                 '## How the program works here\n\n'
-                'T2AG separates **append-only ledger authority** from **white-box Markdown projections**, governed by **four-line process gates** and **multi-compounding loops**. Learning, governance, and telemetry facts append to dedicated streams under `_store/`. On `session.close`, T2AG commits the stop to the ledger first and then refreshes `README.md` and `memory.md` in place (plus the course catalog and course page when the course is known), recording refresh status in `readable_pages`; any hand-edited page reports `VIEW_CONFLICT` so your manual notes and committed close both stay safe.\n\n'
+                'Your study history is stored in append-only plain-text logs under `_store/`, and these folders are a readable notebook generated from them. When you close a session (`session.close`), T2AG saves your stopping point first and refreshes `README.md` and `memory.md` in place (plus the active course page when known). If you hand-edited a target page, T2AG leaves your notes untouched and flags `VIEW_CONFLICT` in `readable_pages` without losing your saved close. Deeper gate and governance details live in `50_skills_and_rules/` and `90_governance_records/`.\n\n'
                 '```text\n'
-                '● Classroom / reading / governance action\n'
-                '▼ Append to _store/ three-stream journal (sole authority)\n'
-                '├─ transactions.jsonl  → course stops, original answers, verdicts, AR/EG, methods\n'
-                '├─ governance.jsonl    → issue ledger, changelog, active custom rules\n'
-                '└─ telemetry.jsonl     → passive tri-host token and cache metrics (Codex / Antigravity / Claude Code)\n'
-                '▼ Derived projections & compounding settlement (reading surface)\n'
-                '├─ Session-close refresh ──→ commit stop first, then refresh README.md + memory.md (+ course index & page if known)\n'
-                '├─ Error-decay loop      ──→ course mistake bank (3 clean passes → maintenance)\n'
-                '├─ Accumulating loop     ──→ 60_methods tactics (4-state takeover + method_use)\n'
-                '└─ Flow ledger parts     ──→ open questions & issue log (2 recurrences → doctor flags due check/tool)\n'
-                '◉ Humans read clean UTF-8 Markdown directly in VS Code or GitHub\n'
+                '● Daily study, reading, or maintenance actions\n'
+                '▼ Saved to plain-text ledgers under _store/\n'
+                '├─ transactions.jsonl  → course stops, original answers, feedback, reading & methods\n'
+                '├─ governance.jsonl    → logged issues, changelog & custom study rules\n'
+                '└─ telemetry.jsonl     → optional passive tri-host token metrics (Codex / Antigravity / Claude Code)\n'
+                '▼ Readable notebook pages updated from saved facts\n'
+                '├─ On session close ──→ save stop first, then refresh README.md, memory.md & active course\n'
+                '├─ Mistakes         ──→ resurface for variant retests until cleared independently\n'
+                '├─ Methods          ──→ saved in 60_methods and calibrated against later practice\n'
+                '└─ Questions & bugs ──→ tracked openly until answered or fixed\n'
+                '◉ Open and read directly in any Markdown editor or on GitHub\n'
                 '```\n\n'
             ),
         },
@@ -305,9 +305,9 @@ _GUIDES = {
                 '核对老师是否准确记住了你的学习习惯与禁忌，或翻看跨书阅读笔记与长期实践（如生词、投资或项目纪律）的月度记录时。',
             ),
             'en': (
-                'Your learner profile and preferences (`profile_and_preferences/`), lightweight activity records `AR` (`activity_records_AR/`), and sustained real-world engagements `EG` (`engagements_EG/`).',
-                'Written through preference, reading, and engagement actions; read at the top of every course `resume` so the teacher honors your habits and taboos.',
-                'When checking active preferences and taboos, or browsing monthly reading notes and long-running practice logs.',
+                'Your learner profile and preferences (`profile_and_preferences/`), casual reading threads (`activity_records_AR/`), and ongoing real-world practices (`engagements_EG/`).',
+                'Updated when you record preferences, reading notes, or practice entries; loaded at the top of every `resume` so the teacher remembers your habits.',
+                'When checking your study preferences and styles to avoid, or browsing monthly reading and practice notes.',
             ),
         },
         'body': {
@@ -326,15 +326,15 @@ _GUIDES = {
             ),
             'en': (
                 '## How the program works here\n\n'
-                'This domain holds **learner-owned context and non-course activities**, cleanly decoupled from formal course progress in `40_courses`:\n'
-                '- **Pinned teaching floor**: Personal preferences, expression taboos, and retest switches are injected into the non-droppable `teaching_floor` on every new session recovery.\n'
-                '- **Independent AR & EG lifecycles**: `AR` tracks lightweight reading without consuming course slots, while `EG` tracks real-world practice rules, actions, and evidence; entries partition strictly by explicit event month.\n\n'
+                'This folder holds your **personal context and non-course activities**, kept separate from formal courses in `40_courses`:\n'
+                '- **Preferences travel with you**: Your study habits, styles to avoid (`personal_taboos`), and class-start retest settings load automatically on every `resume`.\n'
+                '- **Lightweight reading (`AR`) & practices (`EG`)**: Track books, essays, vocabulary, or ongoing projects by explicit event month without adding formal course workload.\n\n'
                 '```text\n'
-                '● Learner domain objects\n'
-                '├─ Profile & preferences ──→ pinned into teaching_floor on every resume\n'
-                '├─ Activity records (AR) ──→ stable reading intent + explicit-month pages\n'
-                '└─ Engagements (EG)      ──→ real-world rules, actions & compounding logs\n'
-                '◉ Clean ownership without perturbing formal course cursors\n'
+                '● Personal study space\n'
+                '├─ Profile & preferences ──→ loaded automatically on every course resume\n'
+                '├─ Reading threads (AR)  ──→ multi-book notes organized by month\n'
+                '└─ Practices (EG)        ──→ real-world rules, action logs & vocabulary\n'
+                '◉ Kept cleanly separate from formal course progress\n'
                 '```\n\n'
             ),
         },
@@ -347,9 +347,9 @@ _GUIDES = {
                 '想确认自己的节奏偏好、提示习惯或表达禁忌是否已生效，或准备修改全局学习设置时。',
             ),
             'en': (
-                'Your active learner profile (`current.md`), including study preferences, expression taboos, class-start retest policy, and cognitive calibration baselines.',
-                'Updated only when you state or amend personal settings; extracted into `teaching_floor` whenever a teaching session resumes.',
-                'When verifying whether your pacing preferences, hint habits, or expression taboos are recorded accurately.',
+                'Your active learner profile (`current.md`), holding study preferences, styles to avoid, class-start retest settings, and learning-style notes.',
+                'Updated only when you state or change personal settings; loaded into `teaching_floor` whenever a class resumes.',
+                'When checking whether your pacing, hint preferences, or communication boundaries are up to date.',
             ),
         },
         'body': {
@@ -359,9 +359,9 @@ _GUIDES = {
                 '- **四维认知镜校准**：围绕「先给全景还是先看细节、直觉先行还是形式化先行、卡壳时偏好哪级提示、易在哪类隐含假设滑倒」持续校准，但单课临时微调归 `20_教师/个性化/`，课程停点归 `40_课程/`。\n\n'
             ),
             'en': (
-                '## Boundary & Calibration Discipline\n\n'
-                '- **No silent inference**: Unstated personal conditions remain blank rather than guessed from casual remarks.\n'
-                '- **Cognitive mirror calibration**: Tracks overview-vs-detail preference, intuition-vs-formalism order, hint-level preference, and recurring assumption traps, while keeping course-specific tweaks in `20_teachers/overlays/` and course stops in `40_courses/`.\n\n'
+                '## Profile Boundaries\n\n'
+                '- **No guessing**: Anything you have not stated stays blank instead of being inferred from casual chat.\n'
+                '- **Clear scope**: Global habits live here (overview vs. detail, intuition vs. formalism, hint style); course-specific tweaks go in `20_teachers/overlays/`, and course progress stays in `40_courses/`.\n\n'
             ),
         },
     },
@@ -393,16 +393,16 @@ _GUIDES = {
                 '```\n\n'
             ),
             'en': (
-                '## Object Role & Course-Upgrade Boundary\n\n'
-                '- **Lightweight & non-blocking**: Lightweight, pausable activity records (`recording`, `paused`, `closed`) that never consume formal course capacity; this version supports the reading subtype while other types are not yet available.\n'
-                '- **Non-destructive course upgrade**: If a reading thread later graduates into a formal course under `40_courses`, the original `AR` keeps all historical notes and records an explicit `upgraded_to_course` pointer.\n\n'
+                '## How Reading Threads Work\n\n'
+                '- **Lightweight and pausable**: Reading threads (`recording`, `paused`, `closed`) stay outside formal course schedules; other `AR` subtypes are reserved for future releases.\n'
+                '- **Safe promotion to a course**: If a reading thread later grows into a full course under `40_courses`, your original notes stay intact here with a pointer (`upgraded_to_course`) to the new course.\n\n'
                 '```text\n'
-                '● Open AR activity (recording)\n'
-                '▼ Append reading notes ──→ partition into YYYY-MM pages by explicit event date\n'
-                '◇ Promoted to a formal course later?\n'
-                '├─ No  ──→ pause, resume recording, or close freely\n'
-                '└─ Yes ──→ create independent course in 40_courses; retain AR & upgrade pointer\n'
-                '◉ Zero-overhead reading provenance\n'
+                '● Start an AR reading thread (recording)\n'
+                '▼ Add dated reading notes ──→ filed into YYYY-MM pages by event date\n'
+                '◇ Promote to a formal course later?\n'
+                '├─ No  ──→ pause, resume, or close freely\n'
+                '└─ Yes ──→ open a course in 40_courses while keeping all notes here\n'
+                '◉ Simple reading history with zero course overhead\n'
                 '```\n\n'
             ),
         },
@@ -472,14 +472,14 @@ _GUIDES = {
                 '```\n\n'
             ),
             'en': (
-                '## Engagement Role & Dual Compounding Support\n\n'
-                '- **Action-centered boundary**: Organized around real practice, its rules, actions, evidence, and reviews; engagements may include reading, yet never own formal course progress in `40_courses`.\n'
-                '- **Carries both compounding subtypes**: An `EG` can host a **pre-committed discipline decay loop** (locking rules before action, attributing slips to controllable choices) or an **accumulating reinforcement loop** (such as vocabulary and root families), while external governance systems retain their own authority.\n\n'
+                '## How Ongoing Practices Work\n\n'
+                '- **Centered on real-world action**: Track standing rules, real actions, evidence, and reviews (reading can be part of a practice, while formal course progress stays in `40_courses`).\n'
+                '- **Two common uses**: Works well for **habit and discipline logs** (writing your rule before acting and reviewing slips honestly) or **long-term collections** (such as vocabulary and word-root families). External systems keep their own authority.\n\n'
                 '```text\n'
-                '● Engagement EG (active / paused / archived)\n'
-                '├─ Discipline track   ──→ pre-action rule → observed outcome → self-attribution\n'
-                '└─ Accumulation track ──→ recurring entries (e.g. vocabulary) → root/method stock\n'
-                '◉ Monthly dated evidence pages, cleanly separated from course cursors\n'
+                '● Ongoing practice EG (active / paused / archived)\n'
+                '├─ Discipline log  ──→ standing rule → real action → honest review\n'
+                '└─ Collection log  ──→ recurring entries (e.g., vocabulary) → growing stock\n'
+                '◉ Monthly dated logs, kept separate from formal courses\n'
                 '```\n\n'
             ),
         },
@@ -509,7 +509,7 @@ _GUIDES = {
             'en': (
                 'Stable teacher persona templates (`templates/`), shared and per-course teaching overlays (`overlays/`), and the derived course-to-teacher mapping table.',
                 'Seeded with bilingual teacher templates at initialization and updated via teacher/overlay actions; merged by the runtime whenever a class starts or resumes.',
-                'When comparing teacher personas, checking which teacher is mapped to each course, or auditing non-overridable teaching red lines.',
+                'When comparing teacher personas, checking which teacher is mapped to each course, or auditing non-overridable teaching guardrails.',
             ),
         },
         'body': {
@@ -529,16 +529,16 @@ _GUIDES = {
             ),
             'en': (
                 '## How the program works here\n\n'
-                'Effective teaching behavior composes three layers while `resume_floor` distills active persona cues so cold recovery stays lightweight without losing character:\n'
-                '- **Three-layer composition**: `Effective Persona = Teacher Template + Shared Overlay + Course Overlay`.\n'
-                '- **Seven non-overridable red lines**: Overlays tune tone and pacing, but never bypass core pedagogy—(1) current-session source scan before teaching, (2) single-block pacing, (3) zero spoilers before independent attempts, (4) grading against frozen rubrics, (5) comprehension & feeling confirmation gates, (6) strict respect for learner taboos, and (7) explicit question tracking.\n\n'
+                'Your active teacher combines three layers: a reusable template, your shared overlay, and any course-specific overlay. On `resume`, T2AG loads the core rules up front so each new chat stays consistent without crowding the conversation:\n'
+                '- **Three layers**: `Effective Teacher = Base Template + Shared Overlay + Course Overlay`.\n'
+                '- **Seven non-overridable guardrails**: Overlays tune tone and pacing, but never bypass core standards—(1) read the current source before teaching, (2) move one block at a time, (3) no spoilers before your own attempt, (4) grade against frozen criteria, (5) confirm understanding and questions before moving on, (6) honor your communication boundaries, and (7) track open questions explicitly.\n\n'
                 '```text\n'
                 '● 20_teachers three-layer stack\n'
-                '├─ templates/ (T001–T004 & custom personas)\n'
-                '├─ overlays/  (shared rules + per-course tuning + course-teacher-map.md)\n'
-                '└─ 7 non-overridable red lines (no spoilers · source-first · frozen rubric)\n'
-                '▼ Distilled into resume_floor on recovery + full text on demand via presentation\n'
-                '◉ Consistent persona with uncompromised classroom rigor\n'
+                '├─ templates/ (built-in T001 & custom teacher personas)\n'
+                '├─ overlays/  (shared preferences + per-course tweaks + course-teacher-map.md)\n'
+                '└─ 7 non-overridable guardrails (no spoilers · read sources first · frozen rubric)\n'
+                '▼ Core rules load on resume; full text stays available via read presentation\n'
+                '◉ Consistent teaching voice with reliable classroom guardrails\n'
                 '```\n\n'
             ),
         },
@@ -601,9 +601,9 @@ _GUIDES = {
                 '统筹每周学习总时长、决定本阶段主攻哪几门课、查阅学科先修拓扑，或把阅读支线柔性挂入周期日历时。',
             ),
             'en': (
-                'Three decoupled macro-planning layers: reference curricula (`curricula/`), multi-course capacity groups (`course_groups/`), and execution bindings (`bindings/`).',
-                'Recorded after learner confirmation via planning, group, and binding actions; consulted when balancing weekly capacity and study rhythm.',
-                'When reviewing your overall study roadmap, adjusting concurrent course load, or attaching flexible reading tracks to a schedule.',
+                'Your long-term plans, kept separate from course progress: reference curricula (`curricula/`), multi-course schedules (`course_groups/`), and flexible track links (`bindings/`).',
+                'Updated after you confirm a plan or adjust your schedule; read when balancing weekly workload across courses.',
+                'When reviewing your overall roadmap, adjusting how many courses run together, or linking a side track to a schedule.',
             ),
         },
         'body': {
@@ -624,17 +624,17 @@ _GUIDES = {
             ),
             'en': (
                 '## How the program works here\n\n'
-                'T2AG separates **reference topology**, **time-capacity budgeting**, and **actual course mastery** so changing schedules never corrupts saved progress:\n'
-                '1. **`curricula/` (Reference maps)**: Prerequisite graphs and curriculum references that never auto-create courses.\n'
-                '2. **`course_groups/` (Capacity & rhythm)**: Allocates weekly hours and `plan / calendar / review` cadences across concurrent courses without owning course state.\n'
-                '3. **`bindings/` (`R` flexible links)**: Connects courses or self-chosen side-tracks to a group window; rebinding never alters a course\'s saved position in `40_courses`.\n\n'
+                'T2AG keeps **reference maps**, **weekly schedules**, and **actual course progress** separate, so changing your plan never touches what you have already studied:\n'
+                '1. **`curricula/` (Reference maps)**: Subject prerequisites and course maps—stored for reference, never auto-creating courses.\n'
+                '2. **`course_groups/` (Schedules & capacity)**: Balance weekly study time and review dates across active courses without owning their progress.\n'
+                '3. **`bindings/` (Flexible links)**: Attach courses or optional `R` side tracks to a schedule window; unbinding leaves your course files in `40_courses/` untouched.\n\n'
                 '```text\n'
-                '● Learner conditions & goals (unknowns left blank)\n'
-                '├─ curricula/     ──→ prerequisite reference topology (no auto-enrollment)\n'
-                '├─ course_groups/ ──→ weekly time budget & review cadence (owns no cursor)\n'
-                '└─ bindings/      ──→ flexible attachment of core & R side-track studies\n'
-                '▼ Actual block/problem progress ──→ owned solely by each course in 40_courses/\n'
-                '◉ Schedules adapt freely while mastery evidence stays intact\n'
+                '● Your goals & weekly availability (unknowns stay blank)\n'
+                '├─ curricula/     ──→ prerequisite reference maps (no auto-enrollment)\n'
+                '├─ course_groups/ ──→ weekly time budget & review rhythm (owns no progress)\n'
+                '└─ bindings/      ──→ flexible links for core courses & optional R tracks\n'
+                '▼ Actual lesson & exercise progress ──→ lives solely inside 40_courses/\n'
+                '◉ Plans can change freely without losing saved learning history\n'
                 '```\n\n'
             ),
         },
@@ -744,19 +744,19 @@ _GUIDES = {
                 '```\n\n'
             ),
             'en': (
-                '## How the program works here (Dual Modes & Three-Gate Loop)\n\n'
-                'Each course independently owns its contract, stopping cursor, and mastery evidence, supporting both **`handout_guided` (full handout file + 3-line chat card)** and **`stepwise_qa` (Socratic micro-step Q&A)** under three mandatory classroom gates:\n\n'
+                '## How the program works here (Two Study Modes & Step-by-Step Pacing)\n\n'
+                'Each course owns its own plan, stopping point, and study history. Lessons run in either **`handout_guided` (full handout file + 3-line pointer card in chat)** or **`stepwise_qa` (short interactive Q&A turns)**, advancing one block at a time:\n\n'
                 '```text\n'
-                '● Start / resume class (resume + current-session text & whole-page PNG scan)\n'
-                '▼ Prepare block, freeze rubric (criterion.create) & issue one-shot ticket\n'
-                '◇ Classroom delivery mode?\n'
-                '├─ handout_guided ──→ write full handout + send 3-line pointer card (clickable line link / one-line signpost / single check question)\n'
-                '└─ stepwise_qa    ──→ present one concise block and check question in chat\n'
-                '▼ Learner response ("Let me think" triggers silent waiting—zero hints or rushing)\n'
-                '├─ Gate ① Comprehension (comprehension.assess against frozen rubric)\n'
-                '├─ Gate ② Feeling & doubts (feeling.record; open question ledger if needed)\n'
-                '└─ Gate ③ Next-block authorization (issue next ticket only after learner nod)\n'
-                '◉ Commit stop first, then refresh key pages in place (or preserve hand edits via VIEW_CONFLICT in readable_pages)\n'
+                '● Start or resume class (load saved stop + inspect current textbook pages)\n'
+                '▼ Prepare one block, freeze its rubric & issue a one-shot permission ticket\n'
+                '◇ Choose delivery rhythm:\n'
+                '├─ handout_guided ──→ write full handout + send 3-line pointer card (line link / one-line signpost / single check question)\n'
+                '└─ stepwise_qa    ──→ work through one concise block and check question in chat\n'
+                '▼ Your response ("Let me think" pauses immediately—no hints, no rushing)\n'
+                '├─ Check ① Understanding (feedback against the frozen rubric)\n'
+                '├─ Check ② Feelings & doubts (open questions tracked until answered)\n'
+                '└─ Check ③ Next block (moves on only when you explicitly confirm)\n'
+                '◉ Save your stopping point first, then refresh key pages (protecting hand edits via VIEW_CONFLICT)\n'
                 '```\n\n'
             ),
         },
@@ -888,7 +888,7 @@ _GUIDES = {
             'en': (
                 '## How the program works here (Three-Tier Protection & Process Governance)\n\n'
                 'T2AG separates **procedural memory (`50_skills_and_rules`, defining how to act)** from **factual ledgers (`40_courses` / `90_governance_records`, recording what happened)**, organizing process control through **three object classes (Gates · Flows · Directed Graph, linked by pointers without duplicating canonical text)** and **three protection tiers**:\n\n'
-                '| Protection Tier | Admission Criterion | Revision & Depreciation Discipline | Typical Scope |\n'
+                '| Protection Tier | Admission Criterion | Revision & Archival Discipline | Typical Scope |\n'
                 '|---|---|---|---|\n'
                 '| **`00_meta` (`meta`)** | **Functional + Regeneration criterion**: governs the lifecycle of rules, gates, and memory itself so order can be rebuilt from first principles | Updates must clear `R-GATE` **Q0 failure-visibility rejection** ("false assurance is more toxic than no assurance") with full audit trail | Rule admission gate, two-strikes-out escalation, lifecycle governance |\n'
                 '| **`10_core` (`core`)** | Explicitly long-term, or ≥3 major iterations & ≥12 key steps, or >5 triggers within 13 days | **Default `diff-patch` incremental updates** rather than wholesale rewrites; archival or replacement requires migration & negative-test coverage | First plan, current-session source scan, block grading, hints, closing, retests |\n'
@@ -985,7 +985,7 @@ _GUIDES = {
                 '- **折旧观测与不删孤本铁律**：运行 `skill --category custom_rule --as-of YYYY-MM-DD`（或 `skill rule/<id>`）可只读查看现役常规自定义规则的 `usage_observation`——距最近一次有明确日期的使用满 **14 天**标为冷门观察（`cold_watch`），满 **40 天**列为归档候选（`archive_candidate`），缺少可靠使用日期则如实标为 `unknown`；只做提醒，退役归档仍由人拍板，**永不自动删除唯一副本**。\n\n'
             ),
             'en': (
-                '## Eight-Item Creation Threshold & 14d/40d Depreciation Discipline\n\n'
+                '## Eight-Item Creation Threshold & 14d/40d Staleness & Archival Discipline\n\n'
                 '- **8-item creation threshold**: (1) Generalizable beyond one incident, (2) explicit trigger, (3) concrete steps, (4) observable completion, (5) single owner, (6) declared `consumer`, (7) zero duplication of core skills, and (8) `R-GATE` Q0 failure visibility.\n'
                 '- **14d/40d observation & sole-copy iron rule**: Run `skill --category custom_rule --as-of YYYY-MM-DD` (or `skill rule/<id>`) for read-only `usage_observation` on active ordinary custom rules: **14 days** since the latest dated use marks `cold_watch`, **40 days** marks `archive_candidate`, and undated rules stay `unknown`; retirement remains an explicit human decision, and **the system never auto-deletes the sole copy**.\n\n'
             ),
@@ -1143,7 +1143,7 @@ _GUIDES = {
                 '想直观理解双课堂三门怎么过、四线门控怎么拦错、两条复利回路怎么分工、或停课局部刷新与 Token 采集怎么配合时。',
             ),
             'en': (
-                'The instance\'s built-in panoramic character flow atlas (inherited and upgraded from Fable\'s `t2ag_flow.md`, `gate_index.md`, and `pattern_retire_loop.md`), presenting all 7 core runtime flows in one place.',
+                'The instance\'s built-in panoramic character flow atlas, presenting all 7 core runtime flows in one place.',
                 'Derived automatically during `notebook` generation with full Chinese/English parity; read by learners, teachers, and maintenance agents as a white-box map.',
                 'When visualizing how dual classroom modes, four-line gates, dual compounding loops, session-close refresh, and passive token telemetry fit together.',
             ),
@@ -1287,9 +1287,9 @@ _GUIDES = {
                 '想确认某门课挂了哪几本教材、核对本地 `_store/blobs/` 原件是否存在，或查看原文 + OCR + 整页 PNG 双源核对规则时。',
             ),
             'en': (
-                'Metadata-only catalog pages for textbooks and reference sources (grouped into single-course `course_*`, `shared_resources`, and `unassigned_resources`) plus `student_illustrations.md`; binary originals stay once in `_store/blobs/`.',
-                'Populated when sources, verified pages, or illustrations are registered; read when checking course materials, verifying SHA-256 hashes, or copying an `evidence` export command.',
-                'When checking which textbooks belong to a course, confirming local blob existence, or reviewing OCR + whole-page PNG dual-source rules.',
+                'Catalog of your textbooks, reference PDFs, and study illustrations (organized by single course `course_*`, `shared_resources`, or `unassigned_resources`). Large binary files stay in `_store/blobs/` once rather than being copied across folders.',
+                'Updated automatically when textbooks, verified pages, or illustrations are registered; open here to check course books, hashes, or export commands.',
+                'When checking which textbooks belong to a course, verifying a file hash, or exporting a named copy of an original file.',
             ),
         },
         'body': {
@@ -1309,18 +1309,18 @@ _GUIDES = {
                 '```\n\n'
             ),
             'en': (
-                '## How the program works here (Original File, OCR Text & Whole-Page PNG Rules)\n\n'
-                'T2AG forbids lecturing from vague model memory or treating lossy raw text extraction as equivalent to formula/diagram pages:\n'
-                '1. **Single blob, zero guessing**: Large PDFs live once under `_store/blobs/<sha256>`; catalog folders follow explicit course links and never infer ownership from filenames.\n'
-                '2. **OCR text + whole-page PNG verification**: Pages containing formulas, figures, tables, or layout-critical notation default to `layout_critical` and **require a rendered whole-page PNG (`whole_page_image`)** alongside verified text.\n'
-                '3. **Preserved ≠ scanned this session**: Catalog presence proves storage integrity only; every new teaching session still requires a fresh `scan.record` check.\n\n'
+                '## How the program works here (Originals, Verified Text & Page Images)\n\n'
+                'T2AG keeps teaching anchored to your actual books instead of vague memory or broken text extractions:\n'
+                '1. **Stored once, never guessed**: Large PDFs live once under `_store/blobs/<sha256>`. Folders here follow explicit course links and never guess ownership from filenames.\n'
+                '2. **Page images for formulas and diagrams**: Pages with equations, figures, or tables default to `layout_critical` and require viewing a rendered whole-page PNG (`whole_page_image`) alongside verified text.\n'
+                '3. **Stored ≠ read this session**: Having a textbook saved here does not replace inspecting the active pages when you open a fresh conversation (`scan.record`).\n\n'
                 '```text\n'
-                '● Source registered (_store/blobs/<sha256> single immutable copy)\n'
-                '▼ Page prewarm & verification (assets prewarm + page.register)\n'
-                '◇ Formula / figure / layout-sensitive page (layout_critical)?\n'
-                '├─ Yes ──→ mandatory whole-page PNG image + verified text dual check\n'
-                '└─ No  ──→ hash-anchored verified_text allowed after explicit confirmation\n'
-                '◉ Current-session scan.record required before preparing or presenting blocks\n'
+                '● Textbook stored once in _store/blobs/<sha256>\n'
+                '▼ Prepare and verify pages (assets prewarm + page.register)\n'
+                '◇ Does the page contain formulas, figures, or complex layout (layout_critical)?\n'
+                '├─ Yes ──→ require whole-page PNG image + verified text check\n'
+                '└─ No  ──→ hash-anchored verified_text allowed once confirmed\n'
+                '◉ Fresh scan.record required in each new conversation before teaching\n'
                 '```\n\n'
             ),
         },
@@ -1751,7 +1751,7 @@ _FLOW_ATLAS = {
         '```\n\n'
     ),
     'en': (
-        '## Diagram Legend (Inherited from Fable `t2ag_flow.md`)\n\n'
+        '## Diagram Legend\n\n'
         '- `●` Entry point · `▼` Deterministic action · `◇` Gate / branch decision · `├─ / └─` Branch path · `◉` Committed state / exit\n\n'
         '---\n\n'
         '## Diagram 1: First-Run Onboarding & Study Plan Confirmation (`builtin/first-plan`)\n\n'
@@ -1768,7 +1768,7 @@ _FLOW_ATLAS = {
         '## Diagram 2: Cold/Warm Recovery & Dual-Source OCR + Whole-Page PNG Check (`resume-source` + `source-ocr`)\n\n'
         '```text\n'
         '● Enter or resume a target course (views.resume builds compact recovery packet)\n'
-        '▼ Pin non-droppable teaching_floor (taboos · persona · exact stop · delivery mode · retest switch)\n'
+        '▼ Pin non-droppable teaching_floor (boundaries · persona · exact stop · delivery mode · retest switch)\n'
         '◇ Same session with verified current Scope (same_session & scope_is_current)?\n'
         '├─ Yes (warm continuation) ──→ continue directly on the active block\n'
         '└─ No  (cold session start; scans and tickets never carry across sessions)\n'
@@ -1974,7 +1974,7 @@ COPY = {
     '**旧闭合主张待核**：原记录可能仍含未决子项；不等于当前已证实解决，不阻断普通学习。': '**Historical closure claim awaiting review**: unresolved items may remain. Resolution has not been verified, and ordinary learning is not blocked.',
     '完整已保存内容': 'Complete saved content', '当前记忆': 'Current memory', '治理记录目录': 'Governance directory',
     '想法与原话': 'Thoughts and original wording', 'T2AG · 当前记忆': 'T2AG · Current memory',
-    '学习以实际停点、来源和学生选择为依据。课程、阅读、实践、技能与复利各有入口。': 'Learning follows the saved position, sources and student choices. Courses, reading, engagements, skills and methods each have an entry point.',
+    '学习以实际停点、来源和学生选择为依据。课程、阅读、实践、技能与复利各有入口。': 'Pick up from where you actually stopped. Your courses, reading threads, practices, skills, and methods each have their own folder below.',
     '| 课程 | 状态 | 真实停点 | 等待 |': '| Course | Status | Saved position | Waiting for |',
     '迁入停点较长，请打开本课查看完整记录': 'Open this course to read its full imported position',
     '阅读、实践与组合': 'Reading, engagements and groups', '复利与技能': 'Methods and skills',
@@ -2068,28 +2068,28 @@ COPY = {
     '旧版工作记忆全文': 'Complete legacy working memory', '学生': 'Student', '教师': 'Teachers', '学习计划': 'Learning plans',
     '复利': 'Compounding methods', '资料': 'Resources', '旧版迁移档案': 'Legacy migration archive', '活动记录 AR': 'Activity records (AR)',
     '阅读': 'Reading', '持续实践 EG': 'Engagements (EG)', '治理记录': 'Governance records',
-    '档案、偏好、轻量活动记录 AR 与持续实践 EG；阅读是 AR 的一种类型，AR/EG 不拥有课程进度。': 'Profile, preferences, lightweight activity records (AR) and engagements (EG). Reading is an AR type; AR/EG do not own course progress.',
-    '稳定教师模板与个人教学适配分别保存。': 'Stable teacher templates and personal teaching overlays are stored separately.',
-    '参考培养方案、课程组合、时间安排与执行绑定；不接管课程进度。': 'Reference curricula, course groups, schedules and execution bindings; these do not own course progress.',
-    '每课独立保存契约、当前停点、教学正文与学习证据。': 'Each course independently retains its contract, position, teaching bodies and learning evidence.',
-    '元治理、核心、常规分层；来源和生效状态分别标明。': 'Meta, core and ordinary levels; provenance and active status are shown separately.',
-    '想法和证据形成方法，实际使用后继续校准；每个对象一页，按明确课程、阅读或全局范围归属。': 'Thoughts and evidence inform methods, which are calibrated through actual use. Each object has one page under its recorded course, reading or global scope.',
-    '具名教材、资源与学生插图；原件仍在内部存储。': 'Named sources, resources and student illustrations; originals remain in internal storage.',
-    '引用、候选、消费与回执；各系统保有自己的事实和写入权。': 'References, candidates, consumption and receipts; each system retains its facts and write authority.',
-    '迁移原件与旧路径对应；不是日常课堂历史或完整备份。': 'Imported originals and legacy path mappings; this is neither everyday classroom history nor a complete backup.',
-    '低治理、可暂停的活动记录；本版启用阅读子类，其他类型尚未开放。': 'Lightweight, pausable activity records. This version supports the reading subtype; other types are not yet available.',
-    '围绕稳定阅读意图记录，可跨多份材料；不自动升级课程。': 'Records organized around a stable reading intent, potentially spanning several materials; they do not automatically become courses.',
-    '围绕真实实践及其规则、行动、证据和复盘组织；也可以包含阅读行为。': 'Organized around real practice, its rules, actions, evidence and reviews; engagements may include reading.',
-    '实际问题、演进、架构决策与建议；这些记录不是技能正文。': 'Actual issues, evolution, architectural decisions and suggestions; these records are not skill instructions.',
+    '档案、偏好、轻量活动记录 AR 与持续实践 EG；阅读是 AR 的一种类型，AR/EG 不拥有课程进度。': 'Your profile, study preferences, casual reading threads (AR), and ongoing practices (EG).',
+    '稳定教师模板与个人教学适配分别保存。': 'Built-in teacher templates, your personal overlays, and course-to-teacher assignments.',
+    '参考培养方案、课程组合、时间安排与执行绑定；不接管课程进度。': 'Reference curricula, multi-course schedules, and flexible track links (kept separate from course progress).',
+    '每课独立保存契约、当前停点、教学正文与学习证据。': 'Per-course home pages, stopping points, lesson handouts, exercises, and mistake banks.',
+    '元治理、核心、常规分层；来源和生效状态分别标明。': 'All 14 built-in study workflows, custom rules, and the flow atlas.',
+    '想法和证据形成方法，实际使用后继续校准；每个对象一页，按明确课程、阅读或全局范围归属。': 'Saved thoughts, reflections, keystones, and thinking methods calibrated against later practice.',
+    '具名教材、资源与学生插图；原件仍在内部存储。': 'Textbooks, reference materials, and study illustrations (binary files stay in `_store/blobs/`).',
+    '引用、候选、消费与回执；各系统保有自己的事实和写入权。': 'External repository links, reading bridges, and optional cloud exchange notes.',
+    '迁移原件与旧路径对应；不是日常课堂历史或完整备份。': 'Imported legacy files and path maps (separate from everyday classroom history).',
+    '低治理、可暂停的活动记录；本版启用阅读子类，其他类型尚未开放。': 'Lightweight, pausable activity logs (currently reading threads; other subtypes reserved).',
+    '围绕稳定阅读意图记录，可跨多份材料；不自动升级课程。': 'Notes grouped around a reading inquiry across one or more books, without turning into a formal course.',
+    '围绕真实实践及其规则、行动、证据和复盘组织；也可以包含阅读行为。': 'Ongoing real-world practices with standing rules, monthly action logs, and reviews.',
+    '实际问题、演进、架构决策与建议；这些记录不是技能正文。': 'Logged issues, changelog, architecture notes, and improvement ideas.',
     'T2AG · 我的学习空间': 'T2AG · My learning space', '当前记忆与停点': 'Current memory and positions',
-    '课程自己拥有进度；课程组组织容量与时间，AR 保存轻量活动记录（目前启用阅读子类），EG 保存持续现实实践。': 'Each course owns its progress. Course groups organize capacity and time; AR retains lightweight activity records (currently reading), and EG retains sustained real-world practice.',
-    '| 入口 | 里面有什么 |': '| Entry | Contents |',
-    '这些页面是已保存事实的阅读面，直接编辑不会更新学习进度；用 `notebook` 重新生成。': 'These pages display saved facts. Editing them does not update learning progress; use `notebook` to regenerate them. ',
-    '内部存储位于 `_store/`，缓存位于 `derived/`，请求和导出保留原位置。': 'Internal storage is in `_store/`, caches are in `derived/`, and requests and exports retain their locations.',
-    '增长方式：AR/EG 按实体保存，追加记录按自身明确日期分月；复利按对象与已登记范围浏览；': 'Organization: AR/EG are stored by entity, with appended records grouped by their explicit month; methods are browsed by object and recorded scope. ',
-    '技能先按治理与保护级别、再按任务主题；资料按明确课程或共享关系；旧版迁移档案按真实来源域和旧课程分组。': 'Skills are grouped by governance/protection level and task topic; resources by recorded course or shared ownership; legacy archives by actual source domain and legacy course. ',
-    '未知日期或归属保留为未标日期或待明确范围，不用名称、导入时间或文件路径猜当前事实。': 'Unknown dates or ownership remain undated or unresolved. Names, import times and file paths do not establish current facts. ',
-    '跨项目接口提供对象直达锚点，出现实际多对端内容后再按合同归属分组。': 'Cross-project interfaces provide direct object anchors and are grouped by contract ownership when multiple peers actually exist.',
+    '课程自己拥有进度；课程组组织容量与时间，AR 保存轻量活动记录（目前启用阅读子类），EG 保存持续现实实践。': 'Each course tracks its own progress independently; schedules (`30_learning_plans`), reading threads (`AR`), and ongoing practices (`EG`) stay separate.',
+    '| 入口 | 里面有什么 |': '| Folder | What You Will Find There |',
+    '这些页面是已保存事实的阅读面，直接编辑不会更新学习进度；用 `notebook` 重新生成。': 'These pages are generated from your ledger, so editing them directly does not change your saved progress. Run `notebook` whenever you want a full rebuild. ',
+    '内部存储位于 `_store/`，缓存位于 `derived/`，请求和导出保留原位置。': 'Raw ledgers live in `_store/`, caches in `derived/`, and lesson handouts in `exports/`.',
+    '增长方式：AR/EG 按实体保存，追加记录按自身明确日期分月；复利按对象与已登记范围浏览；': 'How folders grow: reading (`AR`) and practice (`EG`) notes group by event month; methods group by course, reading, or global scope. ',
+    '技能先按治理与保护级别、再按任务主题；资料按明确课程或共享关系；旧版迁移档案按真实来源域和旧课程分组。': 'Skills group by protection tier and topic; textbooks group by linked course or shared use. ',
+    '未知日期或归属保留为未标日期或待明确范围，不用名称、导入时间或文件路径猜当前事实。': 'Undated or unassigned items stay labeled honestly instead of being guessed from filenames or import dates. ',
+    '跨项目接口提供对象直达锚点，出现实际多对端内容后再按合同归属分组。': 'External links stay grouped under `80_interfaces/` by contract.',
     '> 派生目录 · 可重新生成。仅核对元数据及文件存在性，未全量校验原件内容。': '> Derived catalog · Regenerable. Only metadata and file existence are checked; original content has not been fully verified.',
     '教材与资源': 'Sources and resources',
     '具名页连接资源身份与保留证据；未复制或执行原件。导出须显式执行 evidence 命令。': 'Named pages connect resource identities with preserved evidence. Originals are neither copied nor executed. Export requires an explicit evidence command.',

@@ -1,6 +1,6 @@
 # Install, Initialize & Upgrade T2AG 0.3.4 / 安装、初始化与升级指南
 
-> 返回总入口 / Overview: [`README.md`](README.md) · 中文导览: [`zh/README.md`](zh/README.md) · English Guide: [`en/README.md`](en/README.md)
+> 返回总入口 / Overview: [`README.md`](README.md) · 中文导览: [`zh/README.md`](zh/README.md) · English Guide: [`en/README.md`](en/README.md) · **English Install Guide**: [`INSTALL.en.md`](INSTALL.en.md)
 
 ---
 
@@ -53,19 +53,19 @@ python -B -m t2ag_next notebook
 python -B -m t2ag_next doctor --full
 ```
 
-### macOS / Linux (Bash / POSIX Shell)
+### macOS / Linux (Bash / Zsh)
 
-Run from the root of this release source repository (replace `en` with `zh` for the Chinese edition):
+在发行源根目录执行（将 `--language zh` 换为 `--language en` 即安装英文版；纯英文安装步骤见 [`INSTALL.en.md`](INSTALL.en.md)）：
 
 ```bash
-# 1. Build and verify the runtime archive from the cleanroom source
+# 1. 从当前发行源构建并校验候选运行包
 python3 -B -m t2ag_next package . ../t2ag-0.3.4.zip
 python3 -B -m t2ag_next package-verify ../t2ag-0.3.4.zip
 
-# 2. Install into a new unused runtime directory (explicitly choosing en or zh)
-python3 -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language en
+# 2. 安装到全新的运行目录（显式选择 zh 或 en）
+python3 -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language zh
 
-# 3. Enter the installed runtime, build readable pages, and run Doctor
+# 3. 进入新运行目录，生成可读笔记本并运行健康自检
 cd ../t2ag-runtime
 python3 -B -m t2ag_next home
 python3 -B -m t2ag_next notebook

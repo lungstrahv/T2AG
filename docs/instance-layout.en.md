@@ -17,13 +17,13 @@ instance/                        Logical instance root (always pass THIS directo
 ├─ README.md                     Entrance to your learning space
 ├─ memory.md                     Current stopping points, active courses, due retests & open items (clean human prose)
 ├─ 10_student/
-│  ├─ profile_and_preferences/   Learner profile, language, personal taboos, and collaboration settings
+│  ├─ profile_and_preferences/   Learner profile, language, communication boundaries, and collaboration settings
 │  ├─ activity_records_AR/
 │  │  └─ reading/<ID_Title>/     Enabled AR reading subtype: README.md, monthly `records/*.md`, and optional legal sidecar `AR-NNNN.annotation.md`
 │  └─ engagements_EG/<ID_Title>/ Sustained real-world practice (including vocabulary) with independent boundaries
 ├─ 20_teachers/
 │  ├─ templates/                 Stable teacher templates (including built-in T001)
-│  └─ overlays/                  Shared 7 non-overridable red-line overlay (same source as resume_floor) & course-teacher-map.md
+│  └─ overlays/                  Shared 7 non-overridable guardrail overlay (same source as resume_floor) & course-teacher-map.md
 ├─ 30_learning_plans/
 │  ├─ curricula/                 Accepted degree/study plans and overarching trajectories
 │  ├─ course_groups/             Group capacity, cadence, calendar windows, and closing evaluation rules
@@ -76,7 +76,7 @@ instance/                        Logical instance root (always pass THIS directo
 ## 2. Three-Question Headers, Four Governance Pillars & Incremental Refresh
 
 ### Multi-Level `README.md` Three-Question Convention (Zero Bare Stubs)
-Every directory `README.md` across the entire instance — root, all nine top-level domains, and all second/third-level subdirectories (`curricula/`, `course_groups/`, `bindings/`, course hubs, resource folders, and governance subfolders) — opens directly below `# <Title>` with the **Three-Question blockquote** (`What lives here / Who writes & reads / When to come here`) and structured summary tables, while moving the machine-derived provenance note to a quiet single-line footer. Together with [Flow Atlas](t2ag-flow.en.md) Diagrams 7 & 8, the four Fable pillars land across the reading tree:
+Every directory `README.md` across the entire instance — root, all nine top-level domains, and all second/third-level subdirectories (`curricula/`, `course_groups/`, `bindings/`, course hubs, resource folders, and governance subfolders) — opens directly below `# <Title>` with the **Three-Question blockquote** (`What lives here / Who writes & reads / When to come here`) and structured summary tables, while moving the machine-derived provenance note to a quiet single-line footer. Together with [Flow Atlas](t2ag-flow.en.md) Diagrams 7 & 8, the four governance and compounding pillars land across the reading tree:
 - **In-Instance Flow Atlas**: `50_skills_and_rules/flow-atlas.md` renders uniform `● ▼ ◇ ├─ └─ ◉` character flows directly inside your reading space.
 - **Process & Four-Line Gate Graph**: Teaching Gates A live in `40_courses/` & `exports/`; Construction & Machine Gates B & C (including `R-GATE`'s Q0 failure-visibility rejection line, `gov.rule.register` negative-test references, and two-strike escalation) live in `90_governance_records/`; Cross-Boundary Gates D (`frozen` pinned SHA-256 vs `copy_on_use` contracts) live in `80_interfaces/`, with cross-cutting **⑥ Evidence Discipline** guarding the `expert learner × thin model data` negative-correlation danger cell.
 - **Three-Tier Skill Protection**: `50_skills_and_rules/{00_meta, 10_core, 20_ordinary}` enforces functional/regeneration protection, `diff-patch` boundary discipline, and the 8-point ordinary creation threshold with 14d/40d cold observation (**never auto-deleting a sole copy**), clearly separating `builtin` skills, `active_rule` custom rules, and `legacy_reference` archives.

@@ -1,6 +1,6 @@
 # T2AG 0.3.4 English Guide
 
-> Back to Overview: [`../README.md`](../README.md) · Install & Upgrade: [`../INSTALL.md`](../INSTALL.md) · 中文导览: [`../zh/README.md`](../zh/README.md)
+> Back to Overview: [`../README.md`](../README.md) · Install & Upgrade: [`../INSTALL.en.md`](../INSTALL.en.md) · 中文导览: [`../zh/README.md`](../zh/README.md)
 > Flow Maps: [`../docs/t2ag-flow.en.md`](../docs/t2ag-flow.en.md) · Complete User Manual: [`../docs/user-guide.en.md`](../docs/user-guide.en.md)
 
 This guide walks through what lives inside a **T2AG 0.3.4** setup once it is installed: where your study files sit, how a typical lesson flows, how your progress is saved in plain text, and the commands used day to day.

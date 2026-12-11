@@ -148,7 +148,7 @@ raw_event = """T2AG_SESSION_CLOSE
 - protocol_version: T2AG-CLOUD-1
 - session_id: CLOUD-DEMO-1
 - closed_at: 2026-10-03T10:15:00-04:00
-- t2ag_version: 0.3.0.dev2
+- t2ag_version: 0.3.4
 - base_state_id: baseline-demo
 - course: DEMO
 - current_activity: lesson
