@@ -88,9 +88,10 @@ instance/                        逻辑实例根（所有 CLI 命令的 --instan
 在 `0.3.3` 生成的全部阅读页中，相对链接直接保留清晰的 UTF-8 中文（或非 ASCII）字符原样显示，方便你在任何编辑器源码模式下直接阅读；同时精确转义四个会打断 Markdown 语法解析的 ASCII 字符——空格转为 `%20`、`%` 转为 `%25`、`(` 转为 `%28`、`)` 转为 `%29`——确保含空格和括号的教师或课程文件名在 GitHub GFM 与主流本地编辑器中 100% 可点击跳转。
 
 ### 停课自动局部刷新 vs 全量 `notebook`
-- **停课按需局部刷新（`refresh_on_session_close`）**：为了兼顾「写盘飞快」与「打开 `.md` 永远看到最新停点」，每次正常提交 `session.close`（停课/结课）后，程序会自动重算并仅更新**根 `README.md`、根 `memory.md`（及记忆导航）与刚停课那门课的 `README.md`**。它会读取既有 `.notebook-manifest.json`，只合并更新这几个目标页的指纹，**绝不会把未参与本次局部刷新的其余数百个受管页面当成过期文件误删**。
+- `session.close` 保存成功后，程序会执行**停课局部刷新（`refresh_on_session_close`）**，更新根 `README.md` 和 `memory.md`。如果关联了课程，还会刷新课程总目录（中文布局为 `40_课程/README.md`）和该课自己的 `README.md`。程序只合并这些页面的指纹，保留其他受管页面。
 - **全量重建（`notebook`）**：当你新建了课程、新增了资料或希望整站刷新全部九大域页面（及 `memory/host-profile.md`）时，运行 `notebook`（仅刷治理页可用 `notebook --governance`）。
-- **人工编辑零覆盖保护（`VIEW_CONFLICT`）**：无论是全量 `notebook` 还是停课局部刷新，写盘前都会将目标页当前磁盘字节与 `.notebook-manifest.json` 登记的上次生成指纹逐一比对。一旦发现你手改过某张目标页（或目标路径上存在未登记的自建文件），程序在第一次写盘前立即返回 `VIEW_CONFLICT` 并保留你的手改现场；若发生在 `session.close` 提交之后，账本中的停课事实已安全落盘绝不回滚，仅在回执 `projection_warning` 中温和提示。
+- 局部刷新和全量重建都会在写入前核对 `.notebook-manifest.json` 管理的目标页。如果刷新会丢掉手改，程序会停下，报告**手改冲突（`VIEW_CONFLICT`）**并列出冲突路径。请先另存批注再处理冲突。停课后遇到冲突时，回执的 `readable_pages` 会给出提示，已保存的停课记录仍然有效。
+- 全量 `notebook` 会覆盖**只读画像摘要** `memory/host-profile.md` 中的手写内容。请把个人笔记另存。
 - **AR 长文本合法 Sidecar（`AR-NNNN.annotation.md`）**：对于需要承载长篇细读笺注的活动记录 `AR`，允许在 `10_学生/活动记录_AR/**`（或英文 `10_student/activity_records_AR/**`）下所属 `AR-NNNN_*` 文件夹内放置严格匹配 `^AR-\d{4}\.annotation\.md$` 的 Markdown sidecar（例如 `10_学生/活动记录_AR/阅读/AR-0101_精读示例/AR-0101.annotation.md`），要求前缀 ID 与所属目录的 `AR-NNNN` 完全一致且 `reading/<AR-NNNN>` 已在账本 `state["objects"]` 登记。受保护写入器（`projections/ar_sidecar.py`）禁止路径穿越与符号链接，已存在时默认拒绝覆盖（`AR_SIDECAR_EXISTS`）；全量 `notebook` 重建通过 `projections/catalog.py` 的 `is_preserved_user_sidecar` 保留合法 sidecar 不误删。任何非法命名残留（如 `AR-0101_ReviewAnnotation.md`）、跨 ID 错放（如在 `AR-0101_*` 下放置 `AR-0102.annotation.md`）或未登记孤儿注解均会被扫描器拦截并报 `AR_SIDECAR_INVALID`。
 
 ---

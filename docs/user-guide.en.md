@@ -50,7 +50,9 @@ English and Chinese run on the exact same codebase and `rules6` ledger format:
 
 Open your study folder's root `README.md` for the big picture, and `memory.md` beside it for your current stopping points, active courses, and open follow-ups. Nine numbered folders organize everything—your profile, teachers, plans, courses, built-in skills, distilled methods, resources, external links, and governance records. Markdown links keep clean UTF-8 names without ugly percent-encoded text. For the full folder map, see the [structure guide](structure.en.md) and [instance layout guide](instance-layout.en.md).
 
-Because these Markdown files are generated from your ledger, editing a page never changes your underlying progress. If you do add personal notes directly inside a generated page, T2AG detects the edit (`VIEW_CONFLICT`) before overwriting anything so your edits stay safe.
+Editing a notebook page leaves your saved progress unchanged. When a refresh would overwrite edits to a page tracked in `.notebook-manifest.json`, T2AG reports `VIEW_CONFLICT` and keeps the edited file. Save your notes separately before resolving the conflict.
+
+**Keep personal notes out of `memory/host-profile.md`.** A full `notebook` refresh replaces this read-only summary, including any text you added. To change a preference, ask the teacher to save it in your profile.
 
 ### Resuming a course in a fresh chat
 
@@ -132,7 +134,7 @@ When the **Exercise Hint Gate** is active:
 For physics and non-lab sciences, routine derivations use quick dimensional, limiting-case, or dual-path checks. For milestone or counterintuitive topics, `lab-export <spec>` builds a self-contained offline dual-pane Fold Atlas HTML lab—only after clearing three checks:
 
 1. Your own written blind prediction is recorded first.
-2. At least one valid branch passes conservation or invariant residual tolerance.
+2. Mark at least one branch as `valid: true`. On **every** such branch, the absolute residual at **each** sample must be within tolerance.
 3. The exported HTML contains zero external URLs and respects existing files on disk.
 
 ### Mistake retests and 4D comprehension maps
@@ -174,7 +176,9 @@ When you are ready to stop—for example, *"Let's end here for today and save th
 1. The teacher runs read-only `close-prepare` (and may run coverage or score checks in parallel when your host supports subagents).
 2. The complete closing review is saved, and chat shows **at most 8 lines** of highlights for your confirmation.
 3. Once you confirm, `session.close` records your real study duration and learner-timezone study day in the ledger.
-4. T2AG automatically runs `refresh_on_session_close`, updating only root `README.md`, `memory.md`, and the active course's `README.md` while updating `.notebook-manifest.json`. Hundreds of unrelated notebook pages stay untouched, and if you hand-edited a target page, T2AG reports `VIEW_CONFLICT` without rolling back your saved close.
+4. T2AG then runs `refresh_on_session_close`. It refreshes the top-level `README.md` and `memory.md`. When the session belongs to a course, it also refreshes the course index (`40_courses/README.md` in an English layout) and that course's own `README.md`. It updates their fingerprints in `.notebook-manifest.json`.
+
+If any of these pages has conflicting edits, `readable_pages` reports `VIEW_CONFLICT`. The refresh stops and your closing record stays saved.
 
 Exploratory questions asked after class closes are recorded as neutral `dialogue` and never alter the closed lesson.
 
@@ -215,6 +219,7 @@ Under `_store/`, T2AG reads ordered `v1–v4` journal histories (keeping older `
 ### Compatibility and safe upgrades
 
 - **`0.3.2`, `0.3.3`, and `0.3.4` are directly compatible**: they share the exact same journal format and `rules6` action set, so upgrading needs zero ledger migration. Release `0.3.4` adds Claude Code support in `host-usage`, the 4-question semantic registry for all 34 `doctor` checks (`doctor --semantics`), offline Fold Atlas labs (`lab-export`), 4D comprehension maps (`comprehension-atlas`), and protected long-form reading sidecars (`ar-annotation` for `AR-NNNN.annotation.md`).
-- **Upgrading from `0.3.1` or `0.3.0`**: close any active class first and make a paired backup of both your runtime and instance folders. Once multi-stream or `rules6` entries are written, older runtimes refuse to open the upgraded instance to protect your records—never downgrade by simply swapping the runtime folder.
+- **By default, your study folder stays in the original runtime** under `instance/`. An upgrade points the new runtime to the same folder. Check `instance_path` in the new `installation.json` and keep the old directory in place while it holds the active instance.
+- **Older single-stream installations** (including `0.3.1` and `0.3.2a1`) need an offline split before new writes. End your session and back up both the runtime and the whole study folder. Follow the single-stream procedure in section 5 of `INSTALL.en.md` in the new release source. Keep the original pair and any later study records. Older runtimes cannot read a split instance.
 - **Anki deck settings preserved**: existing `anki-decks.json` preferences carry over automatically on upgrade (new instances default to `T2AG Inbox` and `T2AG Roots`).
 - **Clean public packages**: public distributions include only the generic runtime, bilingual guides, and protocol chapters—never personal instances, books, or host logs.

@@ -51,9 +51,13 @@ T2AG turns long-term self-study into **small daily steps that leave an honest re
 
 ## 文件怎么放 / How It Is Organized
 
-程序和你的个人学习资料分开放：升级 T2AG 时只替换运行目录，不会动到你的笔记、原书素材和学习历史。整个核心只用 **Python 3.11+ 标准库**，不需要装第三方依赖就能跑起全部日常学习功能（需要 PDF 渲染或 OKF 导出时再按需安装可选扩展）。
+默认安装把个人学习文件夹放在 `t2ag-runtime/instance/`。升级会创建新的运行目录，继续使用原来的学习文件夹。**只要新程序仍在使用旧目录里的数据，就要把旧目录留在原处。** 下图展示的是把学习文件夹单独存放的布局。
 
-Program files stay separate from your personal study folder, so upgrading only replaces the runtime directory while leaving your notes, textbooks, and study history untouched. The entire core runs on the **Python 3.11+ standard library** with zero required third-party packages (optional extras are only needed for PDF rendering or OKF export).
+日常学习只需要 **Python 3.11+ 标准库**。PDF 渲染和 OKF 导出有各自的可选扩展。
+
+By default, your study folder lives in `t2ag-runtime/instance/`. An upgrade creates a new runtime that still uses the same study folder. **Keep the old directory in place while it holds your active instance.** The diagram shows the optional layout with a separate study folder.
+
+Everyday study uses only the **Python 3.11+ standard library**. PDF rendering and OKF export have optional dependencies.
 
 ```text
 你的工作区 / Your Workspace

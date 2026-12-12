@@ -7,9 +7,11 @@ This guide walks through what lives inside a **T2AG 0.3.4** setup once it is ins
 
 ---
 
-## 1. Program Files and Your Study Folder Stay Separate
+## 1. Where your study records live
 
-T2AG keeps the source repository, the installed runtime, and your personal study folder in three separate places. That way, upgrading to a newer release only creates a fresh runtime directory pointing to the same study folder—your handouts, notes, and history stay untouched.
+By default, `install` puts your study folder inside the runtime at `t2ag-runtime/instance/`. An upgrade creates a new runtime and points it to that same folder. Check `instance_path` in the new `installation.json`. **Keep the old runtime in place if your active study folder is inside it.**
+
+You can also [bind a separate study folder](../INSTALL.en.md#bind-instance), as in this example.
 
 ```text
 <your-workspace>/
@@ -26,7 +28,7 @@ T2AG keeps the source repository, the installed runtime, and your personal study
    └─ 10_student .. 90_.../   Nine organized Markdown notebook directories
 ```
 
-- **Together or separate**: Running `install` creates an `instance/` folder inside the new runtime by default, or you can bind a standalone folder anywhere else on your disk.
+- For an existing study folder, check its language and `instance_id` before binding it to a runtime.
 - **Explicit language choice**: Pass `--language en` (or `--language zh`) during `install` or `init` so the folder names and interface match your preference rather than guessing from OS settings.
 
 ---
@@ -47,7 +49,9 @@ Running `notebook` builds a readable Markdown directory tree from your underlyin
 | `80_interfaces/` | Read-only external checks and cross-project exchange notes |
 | `90_governance_records/` | Logged issues (`problemlog`), maintenance records, and `changelog` |
 
-> **A note on editing these pages**: These folders are generated views of your ledger. When you finish a session (`session.close`), T2AG records your stopping point and study time first, then refreshes `README.md`, `memory.md`, and the active course homepage. If you have hand-edited one of those pages, T2AG leaves your edits intact and lets you know there is a conflict—without losing your saved session.
+> **When you finish a session**, T2AG saves your stopping point and study time first. It refreshes `README.md` and `memory.md`, plus the course index and the course homepage when a course is linked. Conflicting edits to these pages stop the refresh and leave your session saved.
+>
+> Keep personal notes in a separate file. Running `notebook` replaces the read-only summary in `memory/host-profile.md`, including any edits you made there.
 
 ---
 

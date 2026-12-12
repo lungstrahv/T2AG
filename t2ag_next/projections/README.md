@@ -66,7 +66,7 @@
 
 > **What lives here**: Every pure, read-only projection that turns committed journal state into **human-readable Markdown notebooks**, **refreshable lesson handouts**, **non-truncatable `resume` teaching floors**, and **role-split token efficiency summaries**.
 > **Who writes & reads**: Reads committed snapshots from `core` and writes manifest-guarded Markdown views or returns structured read views. **Never mutates learning facts.** Read directly by learners in their editor and by agents during `resume`.
-> **When to come here**: Come here to see how the nine instance domains (`10_student`–`90_governance_records`) are rendered, how UTF-8 Markdown links stay clean without `%E6` hex noise, how `refresh_on_session_close` updates just the active course and `memory.md` safely, or how `teaching_log.md` syncs `question.answer` clarifications.
+> **When to come here**: See how T2AG renders the nine notebook folders and keeps UTF-8 links readable. Check how `refresh_on_session_close` updates the home and memory pages, plus the course catalog and course homepage when applicable, or how `teaching_log.md` syncs `question.answer` clarifications.
 
 ### What the Program Does Here
 

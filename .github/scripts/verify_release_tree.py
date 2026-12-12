@@ -13,22 +13,19 @@ from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
 
-REQUIRED_FACADE_FILES = frozenset({
+ENTRY_PAGES = frozenset({"README.md", "INSTALL.md", "INSTALL.en.md", "en/README.md", "zh/README.md"})
+REQUIRED_FACADE_FILES = ENTRY_PAGES | frozenset({
     ".gitattributes",
     ".gitignore",
     ".github/scripts/test_verify_release_tree.py",
     ".github/scripts/verify_release_tree.py",
     ".github/workflows/release-structure.yml",
     "AGENTS.md",
-    "INSTALL.md",
     "LICENSE",
     "LICENSE-DOCS.md",
     "LICENSING.md",
     "NOTICE",
-    "README.md",
-    "en/README.md",
     "pyproject.toml",
-    "zh/README.md",
 })
 
 FORBIDDEN_PREFIXES = (
@@ -152,7 +149,8 @@ def _scan_markdown_links(rel_path: str, text: str, valid_paths: set[str]) -> lis
         if in_fence is not None:
             continue
 
-        stripped = INLINE_CODE.sub("", raw_line)
+        # Mask examples without erasing the label of a link like [`file`](file).
+        stripped = INLINE_CODE.sub("code", raw_line)
         hrefs: list[str] = []
         for m in MD_INLINE_LINK.finditer(stripped):
             hrefs.append(m.group(1) or m.group(2))
@@ -188,6 +186,22 @@ def _scan_markdown_links(rel_path: str, text: str, valid_paths: set[str]) -> lis
                     exists = (root_res in valid_paths) or any(p.startswith(root_res + "/") for p in valid_paths)
             if not exists:
                 findings.append(f"{rel_path}:{line_no}: broken relative link {href} -> {resolved}")
+    return findings
+
+
+def validate_installed_entries(runtime: Path) -> list[str]:
+    paths = {
+        path.relative_to(runtime).as_posix()
+        for path in runtime.rglob("*")
+        if path.is_file() and not path.is_symlink()
+    }
+    findings = []
+    for rel in sorted(ENTRY_PAGES):
+        if rel not in paths:
+            findings.append(f"missing installed entry page: {rel}")
+            continue
+        text = (runtime / rel).read_text(encoding="utf-8-sig")
+        findings.extend(_scan_markdown_links(rel, text, paths))
     return findings
 
 
@@ -320,6 +334,11 @@ def main(argv: list[str] | None = None) -> int:
                 if p.returncode != 0:
                     print(f"FAIL: CI cleanroom smoke failed on {subcmd}:\n{p.stderr or p.stdout}", file=sys.stderr)
                     return 1
+            findings = validate_installed_entries(rt_en)
+            if findings:
+                for finding in findings:
+                    print(f"FAIL: {finding}", file=sys.stderr)
+                return 1
         print(f"PASS: CI cleanroom package + install + init + doctor smoke succeeded for {__version__}")
     if args.worktree:
         print("NOTE: worktree preview does not prove committed or GitHub contents")

@@ -76,50 +76,145 @@ python3 -B -m t2ag_next doctor --full
 
 ---
 
-## 4. 独立实例初始化（程序与数据分置）/ Standalone Instance Initialization
+## 4. 独立实例初始化与绑定 / Standalone Instance
 
-如果你希望将个人实例存放在独立磁盘或同步文件夹外侧的专有位置（例如 `<path-to-instance>`），可直接通过 `--instance` 初始化：
+在 **0.3.4 发行源根目录**执行第 3 节的打包和验包两条命令，已有该验包结果可复用。以下示例适用于 PowerShell 和 Bash/Zsh，在 macOS/Linux 上将 `python` 换为 `python3`。按实际位置替换路径，含空格的路径加引号。每条命令成功后再继续。
 
-If you prefer keeping your personal instance at an independent path `<path-to-instance>` separate from the runtime folder:
+**仅创建全新实例**时，在尚不存在的独立路径执行一次。已有数据或第 5 节的迁移副本跳过此步，切勿再次初始化。
 
 ```console
-python -B -m t2ag_next --instance <path-to-instance> init --language zh
-python -B -m t2ag_next --instance <path-to-instance> home --language zh
-python -B -m t2ag_next --instance <path-to-instance> notebook --language zh
-python -B -m t2ag_next --instance <path-to-instance> doctor --full
+python -B -m t2ag_next --instance ../t2ag-study init --language zh
 ```
 
-随后可将 `<path-to-runtime>/installation.json` 中的 `"instance_path"` 指向该 `<path-to-instance>`，或在每次调用 CLI 时显式传入 `--instance <path-to-instance>`（注意：始终传入实例逻辑根目录，**切勿传入内部 `_store` 子目录**）。
+从实例逻辑根目录读取 `instance_id` 和 `data.language`，与预期学生及原安装记录核对。始终传根目录，切勿传 `_store/`。
+
+```console
+python -B -m t2ag_next --instance ../t2ag-study identity
+python -B -m t2ag_next --instance ../t2ag-study inspect student current
+```
+
+临时使用时，每次显式传 `--instance ../t2ag-study` 即可。要设为默认实例，请先停写并备份已有数据，再用下方命令创建**全新运行目录**。单改旧 `installation.json` 的 `instance_path` 会留下旧 ID，升级时可能报 `INSTANCE_IDENTITY`。绑定空实例不会迁移已有进度。
+
+<a id="bind-instance"></a>
+
+### 将已核验的三链实例绑定到新安装
+
+将末尾的 `VERIFIED_ID` 替换为上面核验过的 ID，`zh` 换成已明确选择且与记录相符的 `zh` 或 `en`。旧资料缺语言字段时核对原安装语言。确认实例根下 `anki-decks.json` 的 Inbox、Roots 牌组正确。配置缺失时先从可信备份恢复或核实原牌组后配置，切勿直接套用新实例默认值。
+
+```console
+python -B -c "
+import sys
+from t2ag_next.core.anki_config import read_deck_config
+from t2ag_next.core.instance_layout import registered_stream_paths
+from t2ag_next.distribution import install
+package, study, target, language, expected = sys.argv[1:]
+if set(registered_stream_paths(study)) != {'transactions', 'governance', 'telemetry'}:
+    raise SystemExit('Check stream layout before binding')
+decks = read_deck_config(study)
+receipt = install(package, target, language, reuse_instance=study,
+                  expected_instance_id=expected, anki_decks=decks)
+print(receipt)
+" ../t2ag-0.3.4.zip ../t2ag-study ../t2ag-runtime-034 zh VERIFIED_ID
+```
+
+核对回执后执行[切换前核验](#verify-upgrade)。保留原安装和原实例。
 
 ---
 
 ## 5. 安全升级与成对备份指南 / Safe Upgrade & Paired Backup
 
-T2AG 的 `upgrade` 采用**并存式无损切换**：新运行目录指向既有实例，不改写历史学习事务，也不删除旧运行目录。
-
 ### 升级前四步准备 / Pre-Upgrade Checklist
-1. **停课归档 / Close active classroom session**：确认当前无未决课堂写入，若存在活动会话先正常执行 `session.close` 保存停点。
-2. **成对冷备份 / Paired backup**：将**旧 `runtime` 目录**与**完整 `instance` 目录**成对复制到独立的备份归档目录（如 `<path-to-backup>/2026xxxx-before-034/`），核实 `installation.json` 与 `anki-decks.json`。
-3. **构建并验包 / Build & verify candidate**：从 0.3.4 发行源构建 `t2ag-0.3.4.zip` 并跑通 `package-verify`。
-4. **演练副本（推荐）/ Rehearse on a copy**：重大跨版本切换前，先在实例副本上跑通 `doctor --full` 与 `resume <course>`。
 
-### 执行升级命令 / Upgrade Command
+1. 正常执行 `session.close` 保存活动课堂停点，停止所有写入和同步，直至切换完成。
+2. 从 **0.3.4 发行源根目录**执行下方检查。将 `../t2ag-runtime` 换成旧运行目录。按 JSON 解析其 `installation.json`，绝对 `instance_path` 直接使用，相对路径以旧运行目录为基准。核对实际路径、安装与账本的 ID 和语言，并确认 `active_sessions` 为空。若旧安装没有 ID，按可信原记录核对账本 ID。信息冲突或布局异常时停止。
+3. 把旧运行目录和上一步定位的**完整实例根目录**成对冷备到独立位置，核实账本、附件和牌组配置。备份里的绝对路径仍指向原件，演练时显式指定副本，勿直接运行备份中的默认命令。
+4. 按第 3 节从新版源码打包并验包。根据流清单选择下方一条路线。三链先在另一份完整副本上演练，用新版源码执行 `python -B -m t2ag_next --instance ../study-copy doctor --full`，有课程时再用同一路径执行 `resume COURSE_ID` 核对停点。单链按下方脚本在副本上演练。全程保留原件和冷备。
 
 ```console
-python -B -m t2ag_next upgrade <path-to-0.3.4.zip> <path-to-old-runtime> <path-to-new-unused-runtime>
+python -B -c "
+import json, sys
+from pathlib import Path
+from t2ag_next.core.instance_layout import registered_stream_paths
+from t2ag_next.core.journal import Journal
+old = Path(sys.argv[1]).resolve()
+cfg = json.loads((old / 'installation.json').read_text(encoding='utf-8'))
+root = (old / cfg['instance_path']).resolve(strict=True)
+print(root, cfg.get('instance_id'), cfg['language'], list(registered_stream_paths(root)))
+with Journal(root).inspect_for_install() as snap:
+    print(snap)
+" ../t2ag-runtime
 ```
 
-### 升级后核验与版本兼容性说明 / Post-Upgrade Verification & Compatibility
+<a id="upgrade-current"></a>
+
+### 三链实例就地保留数据 / Upgrade Command
+
+`0.3.2`、`0.3.3` 的三链实例（`transactions`、`governance`、`telemetry`）可直接升级到 `0.3.4`（Journal v4、checker 2、rules6）。在**新版发行源根目录**运行以下命令。它会复用已登记的实例，必要时补存经核验的牌组配置，不拆链、不搬数据，也不自动切换使用入口。
 
 ```console
-cd <path-to-new-unused-runtime>
+python -B -m t2ag_next upgrade ../t2ag-0.3.4.zip ../t2ag-runtime ../t2ag-runtime-034
+```
+
+**默认安装的数据仍在旧目录的 `instance/` 下。只要新安装仍指向这里，就不能移动、改名或删除旧目录。** 如需解除依赖，停写后将完整实例复制到独立的新位置（如 `../t2ag-study`），保留原件，改走[第 4 节绑定](#bind-instance)，另选未使用的运行目录。
+
+<a id="split-legacy"></a>
+
+### 旧单链离线拆分 / Legacy Split
+
+`0.3.1` 或 `0.3.2a1` 的 rules5 单链只有 `transactions`。普通 `upgrade` 不转换格式。完成冷备后，在**新版发行源根目录**执行下方命令，按上方检查结果替换末尾语言和 `VERIFIED_ID`。目标 `../t2ag-study` 必须是独立、尚不存在的普通目录路径。使用本地无链接的完整数据。脚本只在新副本上预演、拆链和复核，并保留原牌组配置。
+
+```console
+python -B -c "
+import json, shutil, sys
+from pathlib import Path
+from t2ag_next.core.anki_config import legacy_deck_config, write_deck_config_if_absent
+from t2ag_next.core.dualchain_migration import split_instance, verify_split
+from t2ag_next.core.journal import Journal
+old, study = (Path(p).resolve() for p in sys.argv[1:3])
+language, expected = sys.argv[3:]
+cfg = json.loads((old / 'installation.json').read_text(encoding='utf-8'))
+source = (old / cfg['instance_path']).resolve(strict=True)
+if study.exists() or study.is_relative_to(source) or study.is_relative_to(old):
+    raise SystemExit('Choose a fresh, separate study folder')
+if cfg['language'] != language or language not in ('zh', 'en') or cfg.get('instance_id', expected) != expected:
+    raise SystemExit('Check the old installation')
+decks = legacy_deck_config(old, source)
+shutil.copytree(source, study)
+with Journal(study).inspect_for_install() as snap:
+    if snap['active_sessions'] or snap['instance_id'] != expected or snap['language'] not in (None, language):
+        raise SystemExit('Check sessions, ID and language')
+plan = split_instance(study, apply=False)
+if not plan.get('dry_run') or not plan['ok'] or plan['differences'] != 0:
+    raise SystemExit('Stop before split')
+result = split_instance(study, apply=True)
+proof = verify_split(study)
+if (not result['changed'] or not proof['ok'] or proof['differences'] != 0
+        or proof['legacy_sha256'] != snap['log_sha256']
+        or proof['split_manifest_sha256'] != plan['split_manifest_sha256']):
+    raise SystemExit('Stop before binding')
+write_deck_config_if_absent(study, decks)
+print(proof)
+" ../t2ag-runtime ../t2ag-study zh VERIFIED_ID
+```
+
+仅当回执 `ok=True`、`differences=0`，原链哈希和预演清单均匹配，才按第 4 节核对副本并[绑定新安装](#bind-instance)，跳过 `init`。保存回执和存储区内的 `legacy-transactions.jsonl`、`split-manifest.json`。如遇错误，保留现场，排查后用新路径从未变动的原件重新复制。
+
+<a id="verify-upgrade"></a>
+
+### 切换前核验与回退 / Post-Upgrade Verification
+
+确认新 `installation.json` 的 `instance_path`、`instance_id`、`language` 与预期一致，再进入新运行目录，不带 `--instance` 验证默认绑定。
+
+```console
+cd ../t2ag-runtime-034
+python -B -m t2ag_next identity
 python -B -m t2ag_next home
 python -B -m t2ag_next doctor --full
 ```
 
-- **账本兼容性 / Ledger compatibility**：`0.3.4` 保持 `Journal v4 / checker 2 / CURRENT = 6 (rules6)`，与 `0.3.2` / `0.3.3` 三链多流账本完全零迁移兼容，可直接无损切换。
-- **从更早单链版本升级 / Upgrading from 0.3.1 or 0.3.2a1**：若原实例仍为旧单链 `rules5`，请参照 [中文使用指南](docs/user-guide.zh.md) / [English User Guide](docs/user-guide.en.md) 与 [`entry-external.md`](docs/entry-external.md) 在停课备份后执行保全型三链拆分（原单链封存保留，切勿用旧单链备份覆盖后续新学习增量）。
-- **保留历史安装 / Retain prior installations**：确认新运行目录正常上课前，保留 `<path-to-old-runtime>` 与成对备份；安装或语言选择绝不构成删除旧目录或删除发行源的授权。
+核对 ID、牌组和学习记录。有课程时再用 `python -B -m t2ag_next resume COURSE_ID` 对照原停点。全部通过且原实例在演练期间没有新增写入，才将宿主指向新运行目录，另开干净对话，只从一处写入。
+
+**只有双方均无新增进度时，才可在核验失败后直接回到原运行目录与原实例。** 任一侧已有新增记录时立即停写，保全两边增量并核对合并后再切换。绝不用旧单链程序读写拆分后的实例，也不要用旧备份覆盖新进度。安装或语言选择不授权删除任何原件。
 
 ---
 

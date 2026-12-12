@@ -435,7 +435,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  └─ Milestones & counterintuitive science ─→ lab-export <spec> enforces three hard gates:
 │     ◇ Gate 1 · Bound to an attributed learner blind prediction (attempt/block/response record)?
 │     │  └─ No ─→ reject (PREDICTION_REQUIRED); never show simulation before learner commits a prediction
-│     ◇ Gate 2 · At least one valid solid branch within conservation/invariant residual tolerance?
+│     ◇ Gate 2 · At least one valid branch, with every sample on every valid branch within residual tolerance?
 │     │  └─ No ─→ reject (INVARIANT_CHECK_FAILED)
 │     ◇ Gate 3 · Zero external URLs, full HTML escaping, and no hand-edit conflict?
 │        └─ No ─→ reject (EXTERNAL_ASSET_FORBIDDEN / LAB_EXPORT_CONFLICT)

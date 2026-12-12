@@ -39,7 +39,7 @@
 
 [回路 6 · 结课与局部刷新 save-close]
 ● close-prepare 单快照对账 ─► 保存完整复盘 + 聊天展示至多 8 行要点 ─► 学生确认结课结论
-  ─► session.close 记真实时长与学习日 ─► 自动局部刷新 memory.md 与当前课程 README.md ◉
+  ─► session.close 记真实时长与学习日 ─► 刷新根 README.md、memory.md（有关联课程时还刷新课程总目录与该课主页） ◉
 
 [回路 7 · 阅读、实践与多复利校准 reading-practice + methods]
 ● AR 低治理跨书阅读 / EG 持续实践各自留痕；区分纠错衰减链（债清退出+复发再入）与积累增强链（永不退出）：

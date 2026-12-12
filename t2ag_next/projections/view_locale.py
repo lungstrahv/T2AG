@@ -250,12 +250,12 @@ _GUIDES = {
     'root': {
         'intro': {
             'zh': (
-                '整个学习实例的人类可读总入口，串联当前记忆（`memory.md`）、全景流程图谱与 `10_学生`～`90_治理记录` 九大编号知识域。',
+                '学习空间首页，汇集当前记忆（`memory.md`）、全景流程图谱和九个学习与治理目录的链接。',
                 '所有学习与治理事实仅追加写入 `_store/` 三链账本（`transactions` / `governance` / `telemetry`），再派生生成本目录树；学生与教师直接打开阅读。',
                 '第一次打开学习空间、跨课程查看全局停点、查阅系统运转全景图，或确认某类对象归属哪个目录时。',
             ),
             'en': (
-                'The home page of your study folder, linking `memory.md`, the flow atlas, and nine organized notebook folders (`10_student` through `90_governance_records`).',
+                'Start here for links to `memory.md`, the flow atlas, and the nine notebook sections below.',
                 'Generated from your append-only logs under `_store/`; open and read directly in any Markdown editor.',
                 'When opening your study space, checking where each course stopped, or finding where a note belongs.',
             ),
@@ -263,7 +263,7 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 程序在这里怎么工作\n\n'
-                'T2AG 采用**账本唯一权威 + 白盒派生视图 + 四线过程门控 + 多复利回路**架构：课堂、治理与遥测事实各归其链追加写入 `_store/`，绝不把 Markdown 阅读页当可变数据库。停课（`session.close`）时先把停点与时长稳妥写进账本，随后局部刷新首页、`memory.md`（若关联具体课程，一并刷新课程目录与该课主页），刷新状态记入回执 `readable_pages`；遇到人工手改则报 `VIEW_CONFLICT` 停手护稿，绝不静默覆盖，也不会回滚已保存的停课记录。\n\n'
+                'T2AG 把学习、治理和用量记录分别追加到 `_store/` 下的三份账本，再从账本生成阅读页。下表列出各类记录的入口。\n\n'
                 '```text\n'
                 '● 课堂 / 阅读 / 治理动作\n'
                 '▼ 追加写入 _store/ 三链账本（权威事实层）\n'
@@ -271,16 +271,16 @@ _GUIDES = {
                 '├─ governance.jsonl    → 问题台账、变更史、自定义现役规则\n'
                 '└─ telemetry.jsonl     → 三宿主会话被动 Token 与缓存指标（Codex / Antigravity / Claude Code）\n'
                 '▼ 派生投影与多复利沉淀（阅读面层）\n'
-                '├─ 停课局部刷新 ──→ 先落账本，再刷 README.md + memory.md（及所属课程目录与主页，见 readable_pages）\n'
+                '├─ 停课局部刷新 ──→ 先保存停点，再刷新首页、memory.md（关联课程时加上课程总目录和当前课程主页）\n'
                 '├─ 纠错衰减回路 ──→ 课程错题库（3 次独立做对转维护）& 事前纪律存证\n'
-                '├─ 积累增强回路 ──→ 60_复利 思维方法（四态接替 + method_use 校准）& 生词积累\n'
+                '├─ 积累增强回路 ──→ 思维方法（四态接替 + method_use 校准）& 生词积累\n'
                 '└─ 流量台账部件 ──→ 课堂疑问（结算入理解/方法）& 问题单（同根因复发满两次由 doctor 催办机器防线）\n'
                 '◉ 人类在编辑器或 GitHub 中零乱码直读全部 Markdown\n'
                 '```\n\n'
             ),
             'en': (
                 '## How the program works here\n\n'
-                'Your study history is stored in append-only plain-text logs under `_store/`, and these folders are a readable notebook generated from them. When you close a session (`session.close`), T2AG saves your stopping point first and refreshes `README.md` and `memory.md` in place (plus the active course page when known). If you hand-edited a target page, T2AG leaves your notes untouched and flags `VIEW_CONFLICT` in `readable_pages` without losing your saved close. Deeper gate and governance details live in `50_skills_and_rules/` and `90_governance_records/`.\n\n'
+                'T2AG builds these pages from append-only logs in `_store/`. Use the links in the table below to browse your records.\n\n'
                 '```text\n'
                 '● Daily study, reading, or maintenance actions\n'
                 '▼ Saved to plain-text ledgers under _store/\n'
@@ -288,9 +288,9 @@ _GUIDES = {
                 '├─ governance.jsonl    → logged issues, changelog & custom study rules\n'
                 '└─ telemetry.jsonl     → optional passive tri-host token metrics (Codex / Antigravity / Claude Code)\n'
                 '▼ Readable notebook pages updated from saved facts\n'
-                '├─ On session close ──→ save stop first, then refresh README.md, memory.md & active course\n'
+                '├─ Session close    ──→ save the stop, then refresh README.md and memory.md (plus the course index and current course home page for a course session)\n'
                 '├─ Mistakes         ──→ resurface for variant retests until cleared independently\n'
-                '├─ Methods          ──→ saved in 60_methods and calibrated against later practice\n'
+                '├─ Methods          ──→ refine your methods by testing them in later practice\n'
                 '└─ Questions & bugs ──→ tracked openly until answered or fixed\n'
                 '◉ Open and read directly in any Markdown editor or on GitHub\n'
                 '```\n\n'
@@ -300,12 +300,12 @@ _GUIDES = {
     '10_学生': {
         'intro': {
             'zh': (
-                '你的个人档案与学习偏好（`档案与偏好/`）、低治理日常活动记录 `AR`（`活动记录_AR/`）与持续现实实践 `EG`（`持续实践_EG/`）。',
+                '你的个人档案与学习偏好、日常活动记录（AR）和持续实践（EG）。',
                 '学生表达偏好、登记阅读笔记或实践行动后由程序写入；每次课程恢复（`resume`）时教师必读你的偏好与表达禁忌。',
                 '核对老师是否准确记住了你的学习习惯与禁忌，或翻看跨书阅读笔记与长期实践（如生词、投资或项目纪律）的月度记录时。',
             ),
             'en': (
-                'Your learner profile and preferences (`profile_and_preferences/`), casual reading threads (`activity_records_AR/`), and ongoing real-world practices (`engagements_EG/`).',
+                'Your learner profile and preferences, reading threads (AR), and ongoing practices (EG).',
                 'Updated when you record preferences, reading notes, or practice entries; loaded at the top of every `resume` so the teacher remembers your habits.',
                 'When checking your study preferences and styles to avoid, or browsing monthly reading and practice notes.',
             ),
@@ -313,7 +313,7 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 程序在这里怎么工作\n\n'
-                '本域管理**跨课属于你个人的长期信息与非课程活动**，与 `40_课程` 的正式课程进度严格解耦：\n'
+                '本域管理**跨课属于你个人的长期信息与非课程活动**，与正式课程进度严格解耦：\n'
                 '- **偏好置顶保真**：个人偏好、表达禁忌与开课抽查开关在每次新会话恢复时直接进入不可裁切的 `teaching_floor`，未经你明确改口不会被单次课堂情绪覆盖。\n'
                 '- **AR 与 EG 不抢课程进度**：`AR` 承接不占课时的阅读与观察，`EG` 承接带行动规则与复盘的现实实践；追加条目一律按事件自身明确日期分月归档，绝不用导入时间猜测发生月份。\n\n'
                 '```text\n'
@@ -326,7 +326,7 @@ _GUIDES = {
             ),
             'en': (
                 '## How the program works here\n\n'
-                'This folder holds your **personal context and non-course activities**, kept separate from formal courses in `40_courses`:\n'
+                'This folder holds your **personal context and non-course activities**, kept separate from formal course progress:\n'
                 '- **Preferences travel with you**: Your study habits, styles to avoid (`personal_taboos`), and class-start retest settings load automatically on every `resume`.\n'
                 '- **Lightweight reading (`AR`) & practices (`EG`)**: Track books, essays, vocabulary, or ongoing projects by explicit event month without adding formal course workload.\n\n'
                 '```text\n'
@@ -356,12 +356,12 @@ _GUIDES = {
             'zh': (
                 '## 对象边界与认知校准纪律\n\n'
                 '- **缺项留空不脑补**：学生未提供的背景条件保持留空，绝不凭单次闲聊推测画像。\n'
-                '- **四维认知镜校准**：围绕「先给全景还是先看细节、直觉先行还是形式化先行、卡壳时偏好哪级提示、易在哪类隐含假设滑倒」持续校准，但单课临时微调归 `20_教师/个性化/`，课程停点归 `40_课程/`。\n\n'
+                '- **四维认知镜校准**：围绕「先给全景还是先看细节、直觉先行还是形式化先行、卡壳时偏好哪级提示、易在哪类隐含假设滑倒」持续校准，但单课临时微调归入教师的个性化教学设置，课程停点保存在各课主页。\n\n'
             ),
             'en': (
                 '## Profile Boundaries\n\n'
                 '- **No guessing**: Anything you have not stated stays blank instead of being inferred from casual chat.\n'
-                '- **Clear scope**: Global habits live here (overview vs. detail, intuition vs. formalism, hint style); course-specific tweaks go in `20_teachers/overlays/`, and course progress stays in `40_courses/`.\n\n'
+                '- **Scope**: Your study habits apply across courses. Adjustments for a single course belong in its teaching overlay. Check the course home page for progress.\n\n'
             ),
         },
     },
@@ -382,26 +382,26 @@ _GUIDES = {
             'zh': (
                 '## 对象职责与升级边界（对齐 `ActivityRecord` 规范）\n\n'
                 '- **低治理、不占正式课时**：低治理、可暂停的活动记录；本版启用阅读子类，其他类型尚未开放。状态在 `recording`（记录中）、`paused`（已暂停）、`closed`（已关闭）间显式流转。\n'
-                '- **升级不抹除历史**：若某项 `AR` 后续升级为 `40_课程` 下的正式课程，原 `AR` 完整保留历史原文与升级指针（`upgraded_to_course`），绝不伪造删除或篡改早期笔记。\n\n'
+                '- **升级不抹除历史**：若某项 `AR` 后续升级为正式课程，原 `AR` 完整保留历史原文与升级指针（`upgraded_to_course`），绝不伪造删除或篡改早期笔记。\n\n'
                 '```text\n'
                 '● 登记 AR 活动（recording）\n'
                 '▼ 追加带日期阅读笔记 ──→ 按事件自身 YYYY-MM 分月归档（无日期归入「未标日期」）\n'
                 '◇ 后续是否转为正式课程？\n'
                 '├─ 否 ──→ 随时 paused / 恢复 recording / 读完 closed\n'
-                '└─ 是 ──→ 在 40_课程 新建独立课程，原 AR 保留全文与升级指向指针\n'
+                '└─ 是 ──→ 新建独立课程，原 AR 保留全文与升级指向指针\n'
                 '◉ 轻量留痕，零课时负担\n'
                 '```\n\n'
             ),
             'en': (
                 '## How Reading Threads Work\n\n'
                 '- **Lightweight and pausable**: Reading threads (`recording`, `paused`, `closed`) stay outside formal course schedules; other `AR` subtypes are reserved for future releases.\n'
-                '- **Safe promotion to a course**: If a reading thread later grows into a full course under `40_courses`, your original notes stay intact here with a pointer (`upgraded_to_course`) to the new course.\n\n'
+                '- **Safe promotion to a course**: If a reading thread later grows into a full course, your original notes stay intact here with a pointer (`upgraded_to_course`) to the new course.\n\n'
                 '```text\n'
                 '● Start an AR reading thread (recording)\n'
                 '▼ Add dated reading notes ──→ filed into YYYY-MM pages by event date\n'
                 '◇ Promote to a formal course later?\n'
                 '├─ No  ──→ pause, resume, or close freely\n'
-                '└─ Yes ──→ open a course in 40_courses while keeping all notes here\n'
+                '└─ Yes ──→ open a course while keeping all notes here\n'
                 '◉ Simple reading history with zero course overhead\n'
                 '```\n\n'
             ),
@@ -410,12 +410,12 @@ _GUIDES = {
     '10_学生/活动记录_AR/阅读': {
         'intro': {
             'zh': (
-                '按稳定阅读意图组织的全部 `AR` 阅读活动子目录（每项阅读活动独立一夹，内含主页与 `记录/` 月度归档）。',
+                '按稳定阅读意图组织的全部 `AR` 阅读活动子目录（每项阅读活动独立一夹，内含主页与 月度记录）。',
                 '通过阅读登记与读书笔记动作写入；在阅读讨论或跨书复利提炼时读取。',
                 '翻阅某本课外书或专题细读的阅读脉络、查看它与哪门课关联、或按月份回看摘录与批注时。',
             ),
             'en': (
-                'All `AR` reading threads organized by stable reading intent (each reading thread has its own folder with `README.md` and monthly `records/` pages).',
+                'All `AR` reading threads organized by stable reading intent (each reading thread has its own folder with `README.md` and monthly records).',
                 'Populated via reading registration and reading-note actions; read during reading discussions or cross-book reflection distillation.',
                 'When revisiting a book or essay thread, checking its linked courses, or browsing monthly reading notes.',
             ),
@@ -423,11 +423,11 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 阅读活动组织规则\n\n'
-                '围绕稳定阅读意图记录，可跨多份材料；不自动升级课程。每条阅读笔记按其明确发生日期写入 `记录/<YYYY-MM>.md`，触发的方法与反思同步沉淀至 `60_复利/阅读_*/`。\n\n'
+                '围绕稳定阅读意图记录，可跨多份材料，不自动升级课程。阅读笔记按明确的发生月份归档，提炼的方法与反思可在复利目录中按阅读活动查看。\n\n'
             ),
             'en': (
                 '## Reading Thread Organization\n\n'
-                'Records are organized around a stable reading intent, potentially spanning several materials, and never automatically become courses. Dated notes land in `records/<YYYY-MM>.md`, while distilled reflections settle under `60_methods/reading_*/`.\n\n'
+                'A reading thread can span several sources without becoming a course. Dated notes are grouped by month. Open Compounding methods to find reflections and methods for a thread.\n\n'
             ),
         },
     },
@@ -462,7 +462,7 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 持续实践职责与双复利承载（对齐 `FieldPractice / Engagement` 规范）\n\n'
-                '- **真实行动闭环**：围绕真实实践及其规则、行动、证据和复盘组织；也可以包含阅读行为，但核心锚点是现实世界中的持续行动与反馈，绝不代管 `40_课程` 进度。\n'
+                '- **真实行动闭环**：围绕真实实践及其规则、行动、证据和复盘组织；也可以包含阅读行为，但核心锚点是现实世界中的持续行动与反馈，绝不代管 正式课程进度。\n'
                 '- **双子型复利载体**：`EG` 既可承载**事前存证型纠错衰减回路**（行动前锁规则，违规归因于自身动作而非外部环境），也可承载**长期积累增强回路**（如生词与词根家族持续沉淀）；若关联外部治理系统，外部系统保有其自身纪律权威。\n\n'
                 '```text\n'
                 '● 持续实践 EG（active / paused / archived）\n'
@@ -473,7 +473,7 @@ _GUIDES = {
             ),
             'en': (
                 '## How Ongoing Practices Work\n\n'
-                '- **Centered on real-world action**: Track standing rules, real actions, evidence, and reviews (reading can be part of a practice, while formal course progress stays in `40_courses`).\n'
+                '- **Centered on real-world action**: Track standing rules, real actions, evidence, and reviews (reading can be part of a practice, while formal course progress stays with each course).\n'
                 '- **Two common uses**: Works well for **habit and discipline logs** (writing your rule before acting and reviewing slips honestly) or **long-term collections** (such as vocabulary and word-root families). External systems keep their own authority.\n\n'
                 '```text\n'
                 '● Ongoing practice EG (active / paused / archived)\n'
@@ -502,12 +502,12 @@ _GUIDES = {
     '20_教师': {
         'intro': {
             'zh': (
-                '稳定的教师人格与教学法模板（`模板/`）、共享与单课教学个性化覆盖层（`个性化/`）以及课程—教师映射表。',
+                '稳定的教师人格与教学法模板、共享与单课教学个性化设置，以及课程—教师映射表。',
                 '实例初始化时植入中英双语默认教师模板，调整教学风格时经教师与覆盖层动作登记；开课与恢复上下文时合并读取。',
                 '挑选适合某门课的教师风格、核对当前课程绑定了哪位老师，或检查单课讲解微调与不可覆盖底线时。',
             ),
             'en': (
-                'Stable teacher persona templates (`templates/`), shared and per-course teaching overlays (`overlays/`), and the derived course-to-teacher mapping table.',
+                'Teacher templates, shared and per-course teaching overlays, and the course-to-teacher mapping table.',
                 'Seeded with bilingual teacher templates at initialization and updated via teacher/overlay actions; merged by the runtime whenever a class starts or resumes.',
                 'When comparing teacher personas, checking which teacher is mapped to each course, or auditing non-overridable teaching guardrails.',
             ),
@@ -519,9 +519,9 @@ _GUIDES = {
                 '- **三层合成公式**：`生效教师表现 = 教师模板（Template） + 全局共享覆盖层（Shared Overlay） + 单课覆盖层（Course Overlay）`。\n'
                 '- **7 条不可覆盖教学底线**：无论单课覆盖层如何微调语气，以下红线永久强制生效——①先当次读源再讲授；②单步切块不过载；③独立作答前严禁剧透答案或暗塞提示；④必须依据冻结判据评价学生原话；⑤理解与感受双确认后才推进；⑥严守学生个人表达禁忌；⑦禁止敷衍跳过未闭合疑问。\n\n'
                 '```text\n'
-                '● 20_教师 三层配置\n'
-                '├─ 模板/（T001～T004 等稳定教学人格）\n'
-                '├─ 个性化/（全局共享覆盖 + 单课呈现微调 + 课程—教师映射表）\n'
+                '● 教师的三层配置\n'
+                '├─ 模板（T001～T004 等稳定教学人格）\n'
+                '├─ 个性化（全局共享覆盖 + 单课呈现微调 + 课程—教师映射表）\n'
                 '└─ 7 条不可覆盖红线（防剧透 · 必读源 · 冻判据 · 护禁忌）\n'
                 '▼ resume_floor 同源提取精简底线 + read presentation 按需展开全文\n'
                 '◉ 人设鲜活稳定，教学法纪律零退让\n'
@@ -533,9 +533,9 @@ _GUIDES = {
                 '- **Three layers**: `Effective Teacher = Base Template + Shared Overlay + Course Overlay`.\n'
                 '- **Seven non-overridable guardrails**: Overlays tune tone and pacing, but never bypass core standards—(1) read the current source before teaching, (2) move one block at a time, (3) no spoilers before your own attempt, (4) grade against frozen criteria, (5) confirm understanding and questions before moving on, (6) honor your communication boundaries, and (7) track open questions explicitly.\n\n'
                 '```text\n'
-                '● 20_teachers three-layer stack\n'
-                '├─ templates/ (built-in T001 & custom teacher personas)\n'
-                '├─ overlays/  (shared preferences + per-course tweaks + course-teacher-map.md)\n'
+                '● Three layers of teacher settings\n'
+                '├─ Templates (built-in T001 & custom teacher personas)\n'
+                '├─ Overlays  (shared preferences + per-course tweaks + course-to-teacher map)\n'
                 '└─ 7 non-overridable guardrails (no spoilers · read sources first · frozen rubric)\n'
                 '▼ Core rules load on resume; full text stays available via read presentation\n'
                 '◉ Consistent teaching voice with reliable classroom guardrails\n'
@@ -559,23 +559,23 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 模板职责边界\n\n'
-                '教师模板只定义**稳定的讲授人格、解释切入点与互动温度**，不持有任何单门课的进度或临时约定；同一模板可同时担任多门课的主讲教师，单课差异请放在隔壁 `个性化/` 目录。\n\n'
+                '教师模板只定义**稳定的讲授人格、解释切入点与互动温度**，不持有任何单门课的进度或临时约定；同一模板可同时担任多门课的主讲教师，单课差异请放在个性化教学目录。\n\n'
             ),
             'en': (
                 '## Template Ownership Boundary\n\n'
-                'A teacher template defines **reusable persona tone, explanation framing, and interaction warmth** without holding course-specific state. One template can serve multiple courses simultaneously; per-course adjustments belong in `overlays/`.\n\n'
+                'A teacher template defines **reusable persona tone, explanation framing, and interaction warmth** without holding course-specific state. One template can serve multiple courses simultaneously; per-course adjustments belong in teaching overlays.\n\n'
             ),
         },
     },
     '20_教师/个性化': {
         'intro': {
             'zh': (
-                '全局共享教学覆盖层、针对单门课程的呈现微调（`teacher_overlay`），以及自动派生的 `课程—教师映射.md` 总表。',
+                '全局共享教学覆盖层、针对单门课程的呈现微调（`teacher_overlay`），以及自动派生的 课程—教师映射表。',
                 '由 `teacher.overlay.revise` 与 `course.teacher` 动作维护；开课恢复与按需读取 `presentation` 时由运行时合成。',
                 '想一眼核对每门课当前配了哪位老师、加了什么专属讲法约定（如「多画几何直觉图」「推导不省中间步」），或检查不可覆盖底线时。',
             ),
             'en': (
-                'Shared teaching overlays, course-specific delivery adjustments (`teacher_overlay`), and the derived `course-teacher-map.md` table.',
+                'Shared teaching overlays, course-specific delivery adjustments (`teacher_overlay`), and the derived course-to-teacher map.',
                 'Updated through `teacher.overlay.revise` and `course.teacher`; merged automatically during `resume` and `read presentation`.',
                 'When checking which teacher and custom delivery rules apply to each course, or inspecting non-overridable classroom guardrails.',
             ),
@@ -596,12 +596,12 @@ _GUIDES = {
     '30_学习计划': {
         'intro': {
             'zh': (
-                '宏观学习规划的三类解耦对象：参考培养方案（`培养方案/`）、多课并行容量组合（`课程组/`）与周期执行绑定（`执行绑定/`）。',
+                '宏观学习规划包括参考培养方案、安排多门课并行节奏的课程组和周期执行绑定。',
                 '在制定首次方案、调整学期/月度多课配额或挂载弹性支线时经规划动作写入；排课与节奏复盘时读取。',
                 '统筹每周学习总时长、决定本阶段主攻哪几门课、查阅学科先修拓扑，或把阅读支线柔性挂入周期日历时。',
             ),
             'en': (
-                'Your long-term plans, kept separate from course progress: reference curricula (`curricula/`), multi-course schedules (`course_groups/`), and flexible track links (`bindings/`).',
+                'Reference curricula, multi-course schedules, and flexible track links for your long-term plans.',
                 'Updated after you confirm a plan or adjust your schedule; read when balancing weekly workload across courses.',
                 'When reviewing your overall roadmap, adjusting how many courses run together, or linking a side track to a schedule.',
             ),
@@ -612,28 +612,28 @@ _GUIDES = {
                 'T2AG 严格拆解「学科参考地图」「时间容量容器」与「真实学习进度」，防止计划变动把真实学过的进度搞丢：\n'
                 '1. **`培养方案`（参考拓扑）**：只提供课程先修关系与学分结构参考，**绝不自动建课或强推必学清单**。\n'
                 '2. **`课程组`（容量与节奏分配）**：只管理并行门数上限、周工时配比与 `plan / calendar / review` 节奏窗口，**绝不拥有单门课进度**。\n'
-                '3. **`执行绑定`（`R` 弹性挂载）**：把课程或自选阅读/通识支线柔性绑定到某个课程组窗口，随时解绑或调权，不影响 `40_课程` 内部停点。\n\n'
+                '3. **`执行绑定`（`R` 弹性挂载）**：把课程或自选阅读/通识支线柔性绑定到某个课程组窗口，随时解绑或调权，不影响 各课停点。\n\n'
                 '```text\n'
                 '● 个人可用时间与目标盘点（未知条件留空不猜）\n'
-                '├─ 培养方案/ ──→ 提供先修拓扑参考（不自动建课）\n'
-                '├─ 课程组/   ──→ 分配每周容量、配额与复盘节拍（不持有进度）\n'
-                '└─ 执行绑定/ ──→ 柔性挂载主修课与 R 弹性支线\n'
-                '▼ 真实学到哪一页哪一题 ──→ 100% 独立保存在 40_课程/<各课>/\n'
+                '├─ 培养方案 ──→ 提供先修拓扑参考（不自动建课）\n'
+                '├─ 课程组   ──→ 分配每周容量、配额与复盘节拍（不持有进度）\n'
+                '└─ 执行绑定 ──→ 柔性挂载主修课与 R 弹性支线\n'
+                '▼ 真实学到哪一页哪一题 ──→ 各门课程独立保存进度\n'
                 '◉ 换计划不丢进度，暂停课程组不毁学习记录\n'
                 '```\n\n'
             ),
             'en': (
                 '## How the program works here\n\n'
                 'T2AG keeps **reference maps**, **weekly schedules**, and **actual course progress** separate, so changing your plan never touches what you have already studied:\n'
-                '1. **`curricula/` (Reference maps)**: Subject prerequisites and course maps—stored for reference, never auto-creating courses.\n'
-                '2. **`course_groups/` (Schedules & capacity)**: Balance weekly study time and review dates across active courses without owning their progress.\n'
-                '3. **`bindings/` (Flexible links)**: Attach courses or optional `R` side tracks to a schedule window; unbinding leaves your course files in `40_courses/` untouched.\n\n'
+                '1. **Reference curricula** show prerequisites and course maps without creating courses.\n'
+                '2. **Course groups** balance weekly study time and review dates across active courses.\n'
+                '3. **Bindings** link courses or optional `R` tracks to a schedule. Removing a link leaves your course history intact.\n\n'
                 '```text\n'
                 '● Your goals & weekly availability (unknowns stay blank)\n'
-                '├─ curricula/     ──→ prerequisite reference maps (no auto-enrollment)\n'
-                '├─ course_groups/ ──→ weekly time budget & review rhythm (owns no progress)\n'
-                '└─ bindings/      ──→ flexible links for core courses & optional R tracks\n'
-                '▼ Actual lesson & exercise progress ──→ lives solely inside 40_courses/\n'
+                '├─ Curricula     ──→ prerequisite reference maps (no auto-enrollment)\n'
+                '├─ Course groups ──→ weekly time budget & review rhythm (owns no progress)\n'
+                '└─ Bindings      ──→ flexible links for core courses & optional R tracks\n'
+                '▼ Each course keeps its own lesson and exercise progress\n'
                 '◉ Plans can change freely without losing saved learning history\n'
                 '```\n\n'
             ),
@@ -659,7 +659,7 @@ _GUIDES = {
             ),
             'en': (
                 '## Reference Curriculum Boundary\n\n'
-                'A curriculum map is a reference library, not an obligation queue: files here never auto-create courses or form a parent-child progress chain over `40_courses`.\n\n'
+                'Use a curriculum map to check prerequisites. It does not create courses or determine your progress in them.\n\n'
             ),
         },
     },
@@ -705,23 +705,23 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 弹性执行绑定边界（对齐 `general_learning`）\n\n'
-                '执行绑定只描述「本阶段在哪个组窗口下安排这门课的执行节拍」，不拥有课程正文、教材或停点；即使解除绑定，原课程在 `40_课程/` 中的一切学习证据分毫无损。\n\n'
+                '执行绑定只描述「本阶段在哪个组窗口下安排这门课的执行节拍」，不拥有课程正文、教材或停点；即使解除绑定，原课程的学习证据分毫无损。\n\n'
             ),
             'en': (
                 '## Flexible Binding Boundary\n\n'
-                'Bindings describe execution scheduling relationships without owning course bodies, textbooks, or mastery state; unbinding leaves all course evidence in `40_courses/` untouched.\n\n'
+                'Bindings link courses to schedules. Removing a binding preserves all course content, sources and progress.\n\n'
             ),
         },
     },
     '40_课程': {
         'intro': {
             'zh': (
-                '每门正式课程的独立学习空间（每课一夹：含课程主页 `README.md`、实时 `课堂记录/`、保留的 `教学正文/` 与迁入的 `历史课堂/`）。',
+                '每门正式课程都有独立的主页（`README.md`），可从这里查阅课堂记录、教学正文和迁入的历史课堂。',
                 '读源备课、单块讲授、理解判评、习题批改、错题登记与停课收尾时写入账本并派生更新；每次上课与课后复习时师生必读。',
                 '进入某门课继续上课、一眼核对各门课停在哪一页哪一题、查看待复测错题数，或翻阅往期完整课堂问答与批改记录时。',
             ),
             'en': (
-                'Independent workspaces for every formal course (one folder per course containing `README.md`, live `classroom_records/`, saved `teaching_bodies/`, and imported `classroom_history/`).',
+                'Each course has a home page (`README.md`) with links to classroom records, saved teaching materials, and any imported classroom history.',
                 'Updated through source scanning, block teaching, comprehension grading, exercise reviews, mistake logging, and session closing; read before, during, and after class.',
                 'When resuming a course, comparing exact positions and open mistakes across courses, or reading classroom transcripts.',
             ),
@@ -740,7 +740,7 @@ _GUIDES = {
                 '├─ 门 ① 理解确认（comprehension.assess，对照冻结判据实判原答）\n'
                 '├─ 门 ② 感受与疑问（feeling.record，有疑问开 question 台账直至闭环）\n'
                 '└─ 门 ③ 下一块授权（学生明确点头后才签发下一张 ticket，严禁连讲走飞）\n'
-                '◉ 停点稳妥落入账本后，局部刷新首页、memory.md 与本课主页（若遇手改则在 readable_pages 提示 VIEW_CONFLICT 保护原稿）\n'
+                '◉ 停课先保存停点，再刷新首页、memory.md、课程总目录和当前课程主页。若目标页有手改，整批跳过并在 readable_pages 报 VIEW_CONFLICT。\n'
                 '```\n\n'
             ),
             'en': (
@@ -756,7 +756,7 @@ _GUIDES = {
                 '├─ Check ① Understanding (feedback against the frozen rubric)\n'
                 '├─ Check ② Feelings & doubts (open questions tracked until answered)\n'
                 '└─ Check ③ Next block (moves on only when you explicitly confirm)\n'
-                '◉ Save your stopping point first, then refresh key pages (protecting hand edits via VIEW_CONFLICT)\n'
+                '◉ Save the stop, then refresh README.md, memory.md, the course index and the current course home page. An edit to any target skips the whole refresh (VIEW_CONFLICT in readable_pages).\n'
                 '```\n\n'
             ),
         },
@@ -765,12 +765,12 @@ _GUIDES = {
         'intro': {
             'zh': (
                 '本门课程的总控主页：汇集当前真实停点、全部 `lesson / exercise` 活动进度总表、待复测错题衰减库、待答疑问台账、开课契约与知识网络入口。',
-                '每次备课、讲授、判答、批改习题或停课收尾时自动更新账本并在停课时按需刷新本页；师生课前接续与课后复盘直接阅读。',
+                '备课、讲授、判答、批改和停课时更新账本。本课停课后，程序会尝试刷新本页供师生接续与复盘。',
                 '准备开始今天这节课、确认上次停在哪一讲哪一题、核对本课还有几道错题待抽查，或从总表直达某次课堂与习题详情页时。',
             ),
             'en': (
                 'The landing hub for this course: bringing together the live stopping position, the full `lesson / exercise` activity table, the mistake decay bank, open questions, the course contract, and compounding links.',
-                'Updated by classroom, exercise, mistake, and session-close actions (refreshed automatically on session close); read by learner and teacher before and after every session.',
+                'Classroom and exercise actions update the ledger. T2AG attempts to refresh this page when you close a session for this course.',
                 'When resuming this course, checking your exact block or problem stop, reviewing open mistakes/questions, or jumping into a classroom record.',
             ),
         },
@@ -850,12 +850,12 @@ _GUIDES = {
     '50_技能与规则': {
         'intro': {
             'zh': (
-                '系统的**程序性记忆（「怎么做」的方法与门控）**：包含 14 项内建流程技能、经治理准入的自定义现役规则、全景流程图谱（`全景流程图谱.md`）及只读旧版参考。',
+                '系统的**程序性记忆（「怎么做」的方法与门控）**：包含 14 项内建流程技能、经治理准入的自定义现役规则、全景流程图谱及只读旧版参考。',
                 '内建技能随运行时只读分发，自定义现役规则必须带负例证据通过 `R-GATE` 准入登记；AI 代理按任务通道加载执行，人类随时白盒审阅。',
                 '想看清 AI 老师在建课、读源、讲授、出题、复测、收尾、排障时遵守哪套流程门控，或审计当前有哪些自定义规则在生效时。',
             ),
             'en': (
-                'The system\'s **procedural memory ("how to act")**: housing all 14 built-in workflow skills, governance-admitted active custom rules, the panoramic flow atlas (`flow-atlas.md`), and inert legacy references.',
+                'The system\'s **procedural memory ("how to act")**: housing all 14 built-in workflow skills, governance-admitted active custom rules, the panoramic flow atlas, and inert legacy references.',
                 'Built-in skills ship read-only with the runtime, and active custom rules require negative-evidence admission through `R-GATE`; agents execute them by lane while humans inspect them openly.',
                 'When inspecting the exact workflow gates behind planning, source reading, teaching, practice, retests, closing, or repair, or auditing active custom rules.',
             ),
@@ -863,14 +863,14 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 程序在这里怎么工作（三级保护与过程治理架构）\n\n'
-                'T2AG 严格区分**程序性记忆（`50_技能与规则`，定义怎么做事）**与**事实日志（`40_课程` / `90_治理记录`，记录发生了什么）**，并用**三类过程对象（门 · 流程 · 有向图，只放指针不复制多份正文防漂移）**与**三级保护制度**治理全部技能：\n\n'
+                'T2AG 严格区分**程序性记忆（技能与规则，定义怎么做事）**与**事实日志（课程与治理记录，记录发生了什么）**，并用**三类过程对象（门 · 流程 · 有向图，只放指针不复制多份正文防漂移）**与**三级保护制度**治理全部技能：\n\n'
                 '| 保护级别 | 准入判据 | 修改与折旧纪律 | 典型承载内容 |\n'
                 '|---|---|---|---|\n'
-                '| **`00_元治理` (`meta`)** | **功能判据 + 再生推论**：管「规则、门控与记忆本身的生命周期」；若其余流程全失，凭元治理可重建秩序 | 改动须过 `R-GATE` **Q0 失败可见性拒收线**（「假保障比无保障更毒」）并留治理审计链 | 规则准入门、两振出局、生命周期与迁移边界 |\n'
-                '| **`10_核心流程` (`core`)** | 用户明确要求长期保留，或经 ≥3 次重大迭代且含 ≥12 个关键步骤，或 13 天内触发 >5 次 | **默认 `diff-patch` 增量修补**，禁止无迁移验证整篇重写；替换或归档须有迁移与回归测试保护 | 首次方案、当次读源、单块判评、习题提示、收尾、错题复测 |\n'
-                '| **`20_常规流程` (`ordinary`)** | 满足 **8 项创建门槛**（可跨单次事件泛化、触发清晰、步骤可执行、完成可观测、单点拥有者、明确消费方、不与核心重造轮子、过 Q0 线） | 按现役常规自定义规则最近一次有明确日期的使用记录观察：**满 14 天标冷门观察（`cold_watch`），满 40 天列归档候选（`archive_candidate`）**；只做提醒、退役由人拍板，**永不自动删除唯一副本** | 阅读与实践协同、专项项目验证、特定场景辅助流程 |\n'
+                '| **元治理 (`meta`)** | **功能判据 + 再生推论**：管「规则、门控与记忆本身的生命周期」；若其余流程全失，凭元治理可重建秩序 | 改动须过 `R-GATE` **Q0 失败可见性拒收线**（「假保障比无保障更毒」）并留治理审计链 | 规则准入门、两振出局、生命周期与迁移边界 |\n'
+                '| **核心流程 (`core`)** | 用户明确要求长期保留，或经 ≥3 次重大迭代且含 ≥12 个关键步骤，或 13 天内触发 >5 次 | **默认 `diff-patch` 增量修补**，禁止无迁移验证整篇重写；替换或归档须有迁移与回归测试保护 | 首次方案、当次读源、单块判评、习题提示、收尾、错题复测 |\n'
+                '| **常规流程 (`ordinary`)** | 满足 **8 项创建门槛**（可跨单次事件泛化、触发清晰、步骤可执行、完成可观测、单点拥有者、明确消费方、不与核心重造轮子、过 Q0 线） | 按现役常规自定义规则最近一次有明确日期的使用记录观察：**满 14 天标冷门观察（`cold_watch`），满 40 天列归档候选（`archive_candidate`）**；只做提醒、退役由人拍板，**永不自动删除唯一副本** | 阅读与实践协同、专项项目验证、特定场景辅助流程 |\n'
                 '| **`未分级`（非第四级）** | 旧版迁入时未声明保护级别的目录或历史文本 | **不是第四个保护级别**；仅作 `reference_only` 历史溯源，阅读绝不激活为现役规则 | 旧版导航说明与待归类历史参考 |\n\n'
-                '### 四线门控有向图速览（详见 `全景流程图谱.md`）\n\n'
+                '### 四线门控有向图速览（详见 全景流程图谱）\n\n'
                 '- **A 线 · 教学门**：①理解确认管教学质量 · ②感受/疑问管未尽之言 · ③下一块一次性授权管控制权防走飞 · ④习题提示闸门归学生开关 + ⑤门留痕。\n'
                 '- **B 线 · 施工与维护门**：契约先行冻结、写面物理隔离、非作者独立复审。\n'
                 '- **C 线 · 机器门**：`doctor` 确定性硬检查、`R-GATE` **Q0 失败可见性拒收线**（拒收看不出失败差异的品性口号）、**两振出局**（问题登记后同一根因又连续复发满两次，`doctor` 即报出待落实机器防线，须补齐真实检查/工具、失败信号与负例测试才能结案）。\n'
@@ -887,14 +887,14 @@ _GUIDES = {
             ),
             'en': (
                 '## How the program works here (Three-Tier Protection & Process Governance)\n\n'
-                'T2AG separates **procedural memory (`50_skills_and_rules`, defining how to act)** from **factual ledgers (`40_courses` / `90_governance_records`, recording what happened)**, organizing process control through **three object classes (Gates · Flows · Directed Graph, linked by pointers without duplicating canonical text)** and **three protection tiers**:\n\n'
+                'T2AG separates **procedural memory (skills and rules, defining how to act)** from **factual ledgers (course and governance records, recording what happened)**, organizing process control through **three object classes (Gates · Flows · Directed Graph, linked by pointers without duplicating canonical text)** and **three protection tiers**:\n\n'
                 '| Protection Tier | Admission Criterion | Revision & Archival Discipline | Typical Scope |\n'
                 '|---|---|---|---|\n'
-                '| **`00_meta` (`meta`)** | **Functional + Regeneration criterion**: governs the lifecycle of rules, gates, and memory itself so order can be rebuilt from first principles | Updates must clear `R-GATE` **Q0 failure-visibility rejection** ("false assurance is more toxic than no assurance") with full audit trail | Rule admission gate, two-strikes-out escalation, lifecycle governance |\n'
-                '| **`10_core` (`core`)** | Explicitly long-term, or ≥3 major iterations & ≥12 key steps, or >5 triggers within 13 days | **Default `diff-patch` incremental updates** rather than wholesale rewrites; archival or replacement requires migration & negative-test coverage | First plan, current-session source scan, block grading, hints, closing, retests |\n'
-                '| **`20_ordinary` (`ordinary`)** | Clears the **8-item creation threshold** (generalizable, clear trigger, executable steps, observable done state, single owner, declared consumer, non-duplicative, Q0-compliant) | Read-only tracking from the latest dated use of active ordinary custom rules: **14d cold watch / 40d archive candidate** (or `unknown` if undated); retirement stays a human decision, and **never auto-delete the sole copy** | Reading/engagement workflows, project verification, specialized routines |\n'
+                '| **Meta governance (`meta`)** | **Functional + Regeneration criterion**: governs the lifecycle of rules, gates, and memory itself so order can be rebuilt from first principles | Updates must clear `R-GATE` **Q0 failure-visibility rejection** ("false assurance is more toxic than no assurance") with full audit trail | Rule admission gate, two-strikes-out escalation, lifecycle governance |\n'
+                '| **Core workflows (`core`)** | Explicitly long-term, or ≥3 major iterations & ≥12 key steps, or >5 triggers within 13 days | **Default `diff-patch` incremental updates** rather than wholesale rewrites; archival or replacement requires migration & negative-test coverage | First plan, current-session source scan, block grading, hints, closing, retests |\n'
+                '| **Ordinary workflows (`ordinary`)** | Clears the **8-item creation threshold** (generalizable, clear trigger, executable steps, observable done state, single owner, declared consumer, non-duplicative, Q0-compliant) | Read-only tracking from the latest dated use of active ordinary custom rules: **14d cold watch / 40d archive candidate** (or `unknown` if undated); retirement stays a human decision, and **never auto-delete the sole copy** | Reading/engagement workflows, project verification, specialized routines |\n'
                 '| **`unclassified` (not a 4th tier)** | Imported legacy texts lacking an explicit tier header | **Not a fourth protection level**; retained strictly as inert `reference_only` provenance | Legacy index notes & historical references |\n\n'
-                '### Four-Line Gate Graph Overview (see `flow-atlas.md` for full diagrams)\n\n'
+                '### Four-Line Gate Graph Overview (see the flow atlas for full diagrams)\n\n'
                 '- **Line A · Teaching Gates**: ① Comprehension gate (quality), ② Feeling/question gate (unsaid doubts), ③ One-shot next-block authorization (learner pacing control against runaway lecturing), ④ Student-toggleable exercise hint gate + ⑤ Gate trace.\n'
                 '- **Line B · Construction & Maintenance Gates**: Frozen contracts, exclusive write surfaces, independent non-author review.\n'
                 '- **Line C · Machine Gates**: Deterministic `doctor` checks, `R-GATE` **Q0 failure-visibility rejection line** (no unobservable virtue slogans), and **two-strikes-out** (once an issue records two recurrences of the same root cause, `doctor` flags an overdue check or tool, requiring an implemented check/tool, failure signal, and negative test to close).\n'
@@ -914,12 +914,12 @@ _GUIDES = {
     '50_技能与规则/00_元治理': {
         'intro': {
             'zh': (
-                '`00_元治理 (meta)` 级别的程序性记忆：管理规则准入、门控架构、折旧归档与系统自身演化纪律的最高保护层。',
+                '元治理（`meta`） 级别的程序性记忆：管理规则准入、门控架构、折旧归档与系统自身演化纪律的最高保护层。',
                 '内建元治理流程随产品发布，自定义元规则须经严格治理审查登记；维护代理与人类治理者在增删改规则时必读。',
                 '准备登记一条新规则、复盘为什么某条口号式规则被 `R-GATE` 拒收，或核查故障复发如何升级为机器检查时。',
             ),
             'en': (
-                '`00_Meta governance (meta)` procedural memory: the highest protection tier governing rule admission, gate architecture, lifecycle archival, and system self-governance.',
+                'Meta governance (`meta`) procedural memory: the highest protection tier governing rule admission, gate architecture, lifecycle archival, and system self-governance.',
                 'Shipped via built-in meta workflows or registered under strict governance audit; read whenever proposing, amending, or retiring rules.',
                 'When admitting a new custom rule, checking `R-GATE` Q0 failure-visibility requirements, or escalating a recurring issue into a machine gate.',
             ),
@@ -927,7 +927,7 @@ _GUIDES = {
         'body': {
             'zh': (
                 '## 元治理判定与准入铁律（`playbook_management` + `R-GATE`）\n\n'
-                '- **功能判据 + 再生推论**：只有直接管辖「规则、门控、记忆生命周期」的流程才入 `00_元治理`；若业务层常规技能丢失，依靠元治理准则即可重新审定并长出干净的技能树。\n'
+                '- **功能判据 + 再生推论**：只有直接管辖「规则、门控、记忆生命周期」的流程才入 元治理层；若业务层常规技能丢失，依靠元治理准则即可重新审定并长出干净的技能树。\n'
                 '- **`R-GATE` Q0 失败可见性拒收线**：任何候选规则若答不出「违反它时会产生什么可观测的失败信号与负例测试（`negative_test_ref`）」，立即在 Q0 线拒收——**假保障比无保障更毒**。\n'
                 '- **两振出局（Two-Strikes-Out）**：问题首次登记后，若同一根因又连续复发满两次，`doctor` 会直接报出待落实机器防线（`issue.machine_landing_due`），此后不能再用口头叮嘱软结案，必须补齐确定性检查或工具、可观测失败信号与负例测试引用。\n\n'
             ),
@@ -942,12 +942,12 @@ _GUIDES = {
     '50_技能与规则/10_核心流程': {
         'intro': {
             'zh': (
-                '`10_核心流程 (core)` 级别的关键教学与闭环技能：涵盖首次学习方案、当次读源、单块判评、习题提示、考试、错题复测与停课收尾。',
+                '核心流程（`core`） 级别的关键教学与闭环技能：涵盖首次学习方案、当次读源、单块判评、习题提示、考试、错题复测与停课收尾。',
                 '由产品核心目录与带负例测试的现役核心规则组成；每次规划、备课、上课判答与课末收尾时高频调用。',
                 '查阅日常课堂主干闭环的每一步输入输出、完成判据与失败回退位置（`on_failure`）时。',
             ),
             'en': (
-                '`10_Core workflows (core)` essential skills and active rules covering first plans, source scanning, block grading, practice hints, exams, mistake retests, and session closing.',
+                'Core workflows (`core`) essential skills and active rules covering first plans, source scanning, block grading, practice hints, exams, mistake retests, and session closing.',
                 'Maintained through product core skill definitions and negative-tested custom core rules; loaded across everyday planning and classroom turns.',
                 'When checking the exact step-by-step gates, completion criteria, and `on_failure` rewind targets of core classroom loops.',
             ),
@@ -968,12 +968,12 @@ _GUIDES = {
     '50_技能与规则/20_常规流程': {
         'intro': {
             'zh': (
-                '`20_常规流程 (ordinary)` 级别的可复用专项技能与旧版常规手册参考：面向特定场景按需挂载，不阻塞核心主干。',
+                '常规流程（`ordinary`） 级别的可复用专项技能与旧版常规手册参考：面向特定场景按需挂载，不阻塞核心主干。',
                 '按真实场景需求创建并通过实际消费反馈维护；仅在命中对应专项任务（如课外阅读/实践协同、项目验证等）时按需加载。',
                 '查阅非日常主干但可复用的专项工作流，或审视哪些常规流程正处于活跃使用、哪些仅作历史参考时。',
             ),
             'en': (
-                '`20_Ordinary workflows (ordinary)` reusable task skills and retained ordinary playbook references, loaded on demand for specialized scenarios.',
+                'Ordinary workflows (`ordinary`) reusable task skills and retained ordinary playbook references, loaded on demand for specialized scenarios.',
                 'Created under explicit generalization thresholds and maintained through real usage feedback; loaded only when matching a specific task topic.',
                 'When consulting specialized workflows such as reading/engagement coordination or project verification.',
             ),
@@ -1153,12 +1153,12 @@ _GUIDES = {
     '60_复利': {
         'intro': {
             'zh': (
-                '跨课与单课沉淀的**认知复利存量库**：包含想法（`想法.md`）、反思、可复用思维方法（`方法.md`）、经你确认的关键推理（`关键推理.md`）、实战调用与校准记录，以及各课 `知识网络.md`。',
+                '跨课与单课积累的想法、反思、可复用思维方法、经你确认的关键推理、实战调用与校准记录，以及各课的知识网络。',
                 '从真实作答、卡壳对比与课后复盘中提炼写入，按明确课程、阅读或全局范围分夹保存；后续同类任务恢复时按需唤醒（独立测验与考试期间自动遮蔽正文防剧透）。',
                 '想回顾自己总结出的看家思维方法、查看某门课概念之间的知识网络连边，或检验某条方法在后来实战中到底管不管用时。',
             ),
             'en': (
-                'Your **cognitive compounding stock** across courses and reading: housing saved thoughts (`thoughts.md`), reflections, reusable methods (`methods.md`), confirmed keystones (`keystones.md`), actual-use calibration logs, and per-course `knowledge_network.md` pages.',
+                'Saved thoughts, reflections, reusable methods, confirmed keystones, practice feedback, and knowledge networks for individual courses.',
                 'Distilled from real problem-solving episodes under explicit course, reading, or global scope; surfaced during recovery while automatically withholding hints during independent work or exams.',
                 'When reviewing distilled thinking tactics, exploring a course\'s concept network, or checking whether a method held up in subsequent practice.',
             ),
@@ -1171,7 +1171,7 @@ _GUIDES = {
                 '|---|---|---|---|'
                 '\n| **核心目标** | 让同类错误与违纪发生率随复测趋近于零（**债清退出**） | 让认知画像、思维方法与词汇品味越积越准（**永不退出，持续校准**） | 承接未决疑问与故障流量，防止遗忘丢失 |\n'
                 '| **结构要素** | ①治理对象 · ②事前/事后时机 · ③归因层（**禁推外因**） · ④唯一消费方 · ⑤退出条件 · ⑥再入条件 | ①每轮流量 · ②唯一存量 · ③人机分工 · ④有界压缩 · ⑤可观察校准信号 | 登记入口 · 状态流转 · 结算去向（恢复力在外部回路手里） |\n'
-                '| **实例代表** | `40_课程` 错题库（3 次独立做对转 `maintenance`，6 轮未过标 `aged`，再错重入）；事前存证型 `EG` 纪律链 | **`60_复利` 思维方法与认知画像**；`10_学生/持续实践_EG` 生词与词根库 | 课堂 `question` 疑问单（结算入理解/方法）；`90_治理记录/problemlog`（结算入规则/机器门） |\n'
+                '| **实例代表** | 课程错题库（3 次独立做对转 `maintenance`，6 轮未过标 `aged`，再错重入）；事前存证型 `EG` 纪律链 | **思维方法与认知画像**；持续实践（EG） 生词与词根库 | 课堂 `question` 疑问单（结算入理解/方法）；问题日志（结算入规则/机器门） |\n'
                 '| **防失真护栏** | 提示下做对不算独立清债；维护抽查失手立即重回活跃池 | 列出或读过绝不算掌握；必须经 `method_use` + `method_feedback` 正反实战信号校准，**防止存量「自信地错下去」** | 关闭条目等于完成下游结算，而非假装问题自动消失 |\n\n'
                 '### 思维方法九步提炼与四态接替闭环（`method_distillation`）\n\n'
                 '- **经典范式示例**：「**快速压缩，但延迟承诺**」（面对复杂条件先快速压缩结构释放工作记忆，但在核清边界反例前延迟锁定唯一解法承诺）。\n'
@@ -1192,7 +1192,7 @@ _GUIDES = {
                 '|---|---|---|---|\n'
                 '| **Goal** | Drive recurring errors toward zero (**retires once debt clears**) | Grow cognitive profile, methods & vocabulary (**never exits; continuously calibrated**) | Hold open doubts and issues until settled downstream |\n'
                 '| **Elements** | (1) Target object · (2) Pre/post timing · (3) Attribution layer (**no external blame**) · (4) Sole consumer · (5) Exit · (6) Re-entry | (1) Per-round flow · (2) Sole stock · (3) Human-AI split · (4) Bounded compression · (5) Observable calibration signal | Open entry · status tracking · downstream settlement target |\n'
-                '| **Examples** | Course `mistake` bank (3 independent passes → `maintenance`, 6 unpassed → `aged`, miss → re-entry); pre-committed `EG` discipline | **`60_methods` tactics & cognitive profile**; `EG` vocabulary & root families | Classroom `question` ledger (settles into understanding/methods); `problemlog` (settles into rules/checks) |\n'
+                '| **Examples** | Course `mistake` bank (3 independent passes → `maintenance`, 6 unpassed → `aged`, miss → re-entry); pre-committed `EG` discipline | **Reusable tactics & cognitive profile**; `EG` vocabulary & root families | Classroom `question` ledger (settles into understanding/methods); `problemlog` (settles into rules/checks) |\n'
                 '| **Anti-drift guard** | Assisted answers never clear mistake debt; maintenance slips re-activate | Reading or listing a tactic never counts as use; `method_use` + `method_feedback` keep stock from **"going on being confidently wrong"** | Closing means verified downstream settlement, never silent expiry |\n\n'
                 '### Nine-Step Method Distillation & Four-State Takeover (`method_distillation`)\n\n'
                 '- **Canonical worked paradigm**: **"Compress fast, commit late"** (compress problem structure early to free working memory, while deferring commitment to a single solution path until boundary counterexamples are checked).\n'
@@ -1226,14 +1226,14 @@ _GUIDES = {
     '60_复利/课程_*': {
         'intro': {
             'zh': (
-                '专属本门课程的想法、课后反思、学科解题方法、关键推理、实战调用校准记录，以及自动派生的课程 `知识网络.md`。',
+                '专属本门课程的想法、课后反思、学科解题方法、关键推理、实战调用校准记录，以及自动派生的课程知识网络。',
                 '在本课课堂问答、习题复盘、方法调用（`method_use`）与知识注记（`knowledge.tag / link`）时写入；本课恢复上下文时精准召回。',
-                '考前或课前集中温习本课沉淀的专属解题套路、追踪某条方法的实战命中率，或打开 `知识网络.md` 查看概念与错题连边时。',
+                '考前或课前集中温习本课沉淀的专属解题套路、追踪某条方法的实战命中率，或打开 知识网络 查看概念与错题连边时。',
             ),
             'en': (
-                'Course-scoped thoughts, reflections, subject-specific methods, keystones, `method_use` calibration records, and the derived `knowledge_network.md` graph.',
+                'Course-scoped thoughts, reflections, subject-specific methods, keystones, `method_use` calibration records, and the derived knowledge network.',
                 'Populated from classroom episodes, exercise reviews, method applications, and knowledge notes in this course; recalled selectively on course resume.',
-                'When reviewing tactics distilled in this course, checking post-use calibration outcomes, or exploring concept links in `knowledge_network.md`.',
+                'When reviewing tactics distilled in this course, checking post-use calibration outcomes, or exploring concept links in the knowledge network.',
             ),
         },
         'body': {
@@ -1282,12 +1282,12 @@ _GUIDES = {
     '70_资料': {
         'intro': {
             'zh': (
-                '教材、讲义 PDF 与参考资料的具名元数据目录（按单课专属 `课程_*`、多课 `共享资料`、`未归属资料` 分栏）及 `学生插图.md` 索引；二进制原件单份保存在 `_store/blobs/`。',
+                '教材、讲义 PDF、参考资料与学生插图索引。资料按单课专属、多课共享和未归属分组，二进制原件单份保存在 `_store/blobs/`。',
                 '登记教材（`source.register`）、注册校验页面（`page.register`）或保存教学插图时自动收录；备课核对书目、检查原件哈希与复制 `evidence` 导出命令时查阅。',
                 '想确认某门课挂了哪几本教材、核对本地 `_store/blobs/` 原件是否存在，或查看原文 + OCR + 整页 PNG 双源核对规则时。',
             ),
             'en': (
-                'Catalog of your textbooks, reference PDFs, and study illustrations (organized by single course `course_*`, `shared_resources`, or `unassigned_resources`). Large binary files stay in `_store/blobs/` once rather than being copied across folders.',
+                'Textbooks, reference PDFs, and student illustrations grouped by course, shared across courses, or unassigned. T2AG keeps a single copy of each file in `_store/blobs/`.',
                 'Updated automatically when textbooks, verified pages, or illustrations are registered; open here to check course books, hashes, or export commands.',
                 'When checking which textbooks belong to a course, verifying a file hash, or exporting a named copy of an original file.',
             ),
@@ -1598,12 +1598,12 @@ _GUIDES = {
             'zh': (
                 '从旧版 T2AG 迁入的全部原件登记、旧路径与现行对象来源对应表（含机器可读 `legacy-map.json` 与旧版工作记忆全文）。',
                 '仅在迁移导入与补存历史快照时派生生成，底层原件锁存在 `_store/blobs/`；追溯旧仓文件去向时按需查阅。',
-                '只有当你想核查旧仓某个文件迁到了新版哪张阅读页、或查阅旧版人工工作集全文时才来这里；日常上课请直接进 `40_课程`。',
+                '在这里核查旧仓文件迁到了哪张阅读页，或查阅旧版人工工作集全文。日常上课请直接进入课程目录。',
             ),
             'en': (
                 'Provenance mapping tables connecting imported legacy files and snapshots to current objects, including `legacy-map.json` and preserved legacy working memory.',
                 'Derived from immutable migration records without touching current progress; consulted on demand when auditing historical file provenance.',
-                'Only when tracing where a pre-migration file went or reading preserved legacy working memory; everyday study lives under `40_courses`.',
+                'Only when tracing where a pre-migration file went or reading preserved legacy working memory; use Courses for everyday study.',
             ),
         },
         'body': {
@@ -1663,7 +1663,7 @@ _FLOW_ATLAS = {
         '├─ 提出修改意见 ──→ 更新方案并重新展示当前版（planning.revise → 回到审阅门，严禁套用旧同意）\n'
         '├─ 明确否决本案 ──→ 记录否决留痕（planning.reject）并停在规划态重新探讨\n'
         '└─ 明确确认采用 ──→ 锁定方案哈希（planning.confirm）→ 若含 Mastery 课询问开课错题抽查偏好（retest.policy.set）\n'
-        '◉ 方案正式生效，各课程在 40_课程/ 独立建档待启动\n'
+        '◉ 方案正式生效，各课程独立建档待启动\n'
         '```\n\n'
         '## 图 2：冷热恢复与教材原文 + 整页 PNG 双源核对（`resume-source` + `source-ocr`）\n\n'
         '```text\n'
@@ -1730,12 +1730,12 @@ _FLOW_ATLAS = {
         '├─ 纠错衰减型（平衡回路 · 六要素：对象/时机/禁外因归因/唯一消费方/退出/再入）\n'
         '│   └─ 课程错题库 & 事前纪律 EG ──→ 复测清债后退出活跃池，维护期复发再入\n'
         '├─ 积累增强型（校准回路 · 五要素：流量/唯一存量/人机分工/有界压缩/校准信号）\n'
-        '│   └─ 60_复利 思维方法九步提炼（范式：「快速压缩，但延迟承诺」）\n'
+        '│   └─ 思维方法九步提炼（范式：「快速压缩，但延迟承诺」）\n'
         '│      candidate（初提）→ reinforced（变式 method_use 命中）→ automatic（间隔无提示内化）→ superseded（新法接替）\n'
         '│      * 永不退出，靠 method_feedback 正反信号持续校准，防止存量「自信地错下去」\n'
         '└─ 回路部件：流量台账（恢复力在外部回路）\n'
-        '    ├─ 课堂 question 疑问单 ──→ 答疑消除阻塞并结算进理解确认或 60_复利\n'
-        '    └─ 90_治理记录 problemlog ─→ 根因修复并结算进代码/Doctor/现役规则\n'
+        '    ├─ 课堂 question 疑问单 ──→ 答疑消除阻塞并结算进理解确认或思维方法\n'
+        '    └─ 治理问题日志 ─→ 根因修复并结算进代码/Doctor/现役规则\n'
         '◉ 错题越学越少，方法越炼越精\n'
         '```\n\n'
         '## 图 7：停课按需局部刷新、三链分储与三宿主被动 Token 采集（`save-close`）\n\n'
@@ -1746,8 +1746,8 @@ _FLOW_ATLAS = {
         '▼ 随后触发 refresh_on_session_close 局部刷新（先比对 .notebook-manifest.json 指纹防覆盖手改）：\n'
         '├─ 刷新 README.md（学习空间首页）\n'
         '├─ 刷新 memory.md（全局当前记忆与停点表）\n'
-        '└─ 若关联具体课程，一并刷新 40_课程/README.md 与 40_课程/<当前课>/README.md\n'
-        '◉ 停点已稳妥落盘；局部阅读页同步刷新（若遇手改则在 readable_pages 提示 VIEW_CONFLICT 保护原稿）\n'
+        '└─ 若关联具体课程，一并刷新课程总目录和当前课程主页\n'
+        '◉ 若任一目标页有手改，整批跳过，readable_pages 报 VIEW_CONFLICT。已保存的停点不受影响。\n'
         '```\n\n'
     ),
     'en': (
@@ -1763,7 +1763,7 @@ _FLOW_ATLAS = {
         '├─ Requests edits ──→ update & re-present current plan (planning.revise → re-enter gate; old consent never carries over)\n'
         '├─ Rejects plan   ──→ log rejection (planning.reject) and remain in planning mode\n'
         '└─ Confirms plan  ──→ lock proposal hash (planning.confirm) → ask Mastery retest policy (retest.policy.set)\n'
-        '◉ Plan committed; courses stand ready under 40_courses/\n'
+        '◉ Plan confirmed. Each course has its own home page.\n'
         '```\n\n'
         '## Diagram 2: Cold/Warm Recovery & Dual-Source OCR + Whole-Page PNG Check (`resume-source` + `source-ocr`)\n\n'
         '```text\n'
@@ -1830,12 +1830,12 @@ _FLOW_ATLAS = {
         '├─ Error-Correcting Decay (Balancing Loop · 6 elements: target / timing / no-external-blame attribution / sole consumer / exit / re-entry)\n'
         '│   └─ Course mistake bank & pre-committed EG discipline ──→ exits active pool once debt clears; re-enters on relapse\n'
         '├─ Accumulating Reinforcement (Calibrating Loop · 5 elements: flow / sole stock / human-AI split / bounded compression / calibration signal)\n'
-        '│   └─ 60_methods 9-step distillation (paradigm: "Compress fast, commit late")\n'
+        '│   └─ 9-step method distillation (paradigm: "Compress fast, commit late")\n'
         '│      candidate → reinforced (variant method_use hit) → automatic (spaced unprompted use) → superseded (replaced by sharper method)\n'
         '│      * Never exits; calibrated via method_feedback so stock never "goes on being confidently wrong"\n'
         '└─ Loop Component: Flow Ledger (restoring force lives in downstream loop)\n'
-        '    ├─ Classroom question bank ──→ settles into comprehension clarity or 60_methods\n'
-        '    └─ 90_governance problemlog ─→ settles into verified fixes, Doctor checks, or active rules\n'
+        '    ├─ Classroom question bank ──→ settles into comprehension clarity or reusable methods\n'
+        '    └─ Governance problem log ─→ settles into verified fixes, Doctor checks, or active rules\n'
         '◉ Mistakes decay toward zero while methods compound in precision\n'
         '```\n\n'
         '## Diagram 7: Session-Close Partial Refresh, Three-Stream Ledger & Passive Tri-Host Telemetry (`save-close`)\n\n'
@@ -1846,8 +1846,8 @@ _FLOW_ATLAS = {
         '▼ Run refresh_on_session_close partial refresh (checking .notebook-manifest.json hashes to protect hand edits):\n'
         '├─ Refresh README.md (instance home)\n'
         '├─ Refresh memory.md (global current memory & stop table)\n'
-        '└─ When the course is known, also refresh 40_courses/README.md and 40_courses/<active>/README.md\n'
-        '◉ Session stop safely committed; key pages refreshed in place (or preserved with VIEW_CONFLICT in readable_pages if hand-edited)\n'
+        '└─ When the course is known, also refresh the course index and the current course home page\n'
+        '◉ A hand edit to any target skips the whole refresh (VIEW_CONFLICT in readable_pages). The saved stop is safe.\n'
         '```\n\n'
     ),
 }
@@ -2082,14 +2082,14 @@ COPY = {
     '围绕真实实践及其规则、行动、证据和复盘组织；也可以包含阅读行为。': 'Ongoing real-world practices with standing rules, monthly action logs, and reviews.',
     '实际问题、演进、架构决策与建议；这些记录不是技能正文。': 'Logged issues, changelog, architecture notes, and improvement ideas.',
     'T2AG · 我的学习空间': 'T2AG · My learning space', '当前记忆与停点': 'Current memory and positions',
-    '课程自己拥有进度；课程组组织容量与时间，AR 保存轻量活动记录（目前启用阅读子类），EG 保存持续现实实践。': 'Each course tracks its own progress independently; schedules (`30_learning_plans`), reading threads (`AR`), and ongoing practices (`EG`) stay separate.',
+    '课程自己拥有进度；课程组组织容量与时间，AR 保存轻量活动记录（目前启用阅读子类），EG 保存持续现实实践。': 'Each course tracks its own progress independently. Schedules, reading threads (`AR`), and ongoing practices (`EG`) stay separate.',
     '| 入口 | 里面有什么 |': '| Folder | What You Will Find There |',
     '这些页面是已保存事实的阅读面，直接编辑不会更新学习进度；用 `notebook` 重新生成。': 'These pages are generated from your ledger, so editing them directly does not change your saved progress. Run `notebook` whenever you want a full rebuild. ',
     '内部存储位于 `_store/`，缓存位于 `derived/`，请求和导出保留原位置。': 'Raw ledgers live in `_store/`, caches in `derived/`, and lesson handouts in `exports/`.',
     '增长方式：AR/EG 按实体保存，追加记录按自身明确日期分月；复利按对象与已登记范围浏览；': 'How folders grow: reading (`AR`) and practice (`EG`) notes group by event month; methods group by course, reading, or global scope. ',
     '技能先按治理与保护级别、再按任务主题；资料按明确课程或共享关系；旧版迁移档案按真实来源域和旧课程分组。': 'Skills group by protection tier and topic; textbooks group by linked course or shared use. ',
     '未知日期或归属保留为未标日期或待明确范围，不用名称、导入时间或文件路径猜当前事实。': 'Undated or unassigned items stay labeled honestly instead of being guessed from filenames or import dates. ',
-    '跨项目接口提供对象直达锚点，出现实际多对端内容后再按合同归属分组。': 'External links stay grouped under `80_interfaces/` by contract.',
+    '跨项目接口提供对象直达锚点，出现实际多对端内容后再按合同归属分组。': 'External links stay grouped by contract in the interfaces section.',
     '> 派生目录 · 可重新生成。仅核对元数据及文件存在性，未全量校验原件内容。': '> Derived catalog · Regenerable. Only metadata and file existence are checked; original content has not been fully verified.',
     '教材与资源': 'Sources and resources',
     '具名页连接资源身份与保留证据；未复制或执行原件。导出须显式执行 evidence 命令。': 'Named pages connect resource identities with preserved evidence. Originals are neither copied nor executed. Export requires an explicit evidence command.',

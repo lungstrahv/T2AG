@@ -1457,7 +1457,7 @@ def render(store, state, section='memory', identity=None, *, view_paths=None, la
         work = working_set(state, limit=None)
         text += _t('\n## 当前维护事项\n\n未完成事项由已有对象派生；列出不构成执行或发布授权。\n\n')
         # Counts and links only: each item is listed in the problem log and governance records,
-        # which governance refreshes keep current; this page is rebuilt only by a full notebook.
+        # which governance refreshes keep current. Session close also rebuilds this page.
         counts = [f'{label} · {n}' for label, n in (
             (_t('问题'), sum(row['kind'] == 'issue' for row in work['items'])),
             (_t('建议'), sum(row['kind'] == 'suggestion' for row in work['items']))) if n]
@@ -1477,7 +1477,8 @@ def render(store, state, section='memory', identity=None, *, view_paths=None, la
                  + _link(_t('课程目录'), _p('40_课程/README.md'), page) + ' · '
                  + _link(_t('档案与偏好'), _p('10_学生/README.md'), page) + ' · '
                  + _link(_t('学习计划目录'), _p('30_学习计划/README.md'), page) + ' · '
-                 + _link(_t('资源目录'), _p('70_资料/README.md'), page) + '\n')
+                 + _link(_t('资源目录'), _p('70_资料/README.md'), page) + '\n\n')
+        text += _refresh_note()
         return text + _footer()
     if section == 'skills':
         from t2ag_next.guides.skills import list_skills, get_skill
@@ -2616,6 +2617,19 @@ def _render_directory_readme(store, state, paths, files, directories, index, dir
     return body + _footer()
 
 
+def _refresh_note():
+    return _gov_label(
+        '停课（`session.close`）先保存停点，再刷新首页（`README.md`）和 `memory.md`。若关联课程，还会刷新课程总目录和当前课程主页。'
+        '任何一张目标页有手改，程序都会跳过本批刷新，并在回执 `readable_pages` 中报告 `VIEW_CONFLICT`。已保存的停点不受影响。\n\n'
+        '全量运行 `notebook` 会覆盖 `memory/host-profile.md` 中的手改。请把个人笔记另存到其他文件。\n\n',
+        'When you close a session (`session.close`), T2AG saves your stopping point, then refreshes `README.md` and `memory.md`. '
+        'For a course session, it also refreshes the course index and the current course home page. '
+        'If you edited any of these target pages, T2AG skips the entire refresh and reports `VIEW_CONFLICT` in `readable_pages`. '
+        'Your stopping point stays saved.\n\n'
+        'A full `notebook` refresh overwrites edits to `memory/host-profile.md`. Keep personal notes in a separate file.\n\n',
+    )
+
+
 def _root_readme(state, domains, *, incomplete=None):
     body = (
         _header(_t('T2AG · 我的学习空间'), state)
@@ -2629,6 +2643,7 @@ def _root_readme(state, domains, *, incomplete=None):
                   for directory, (title, description) in domains.items())
         + _t('\n这些页面是已保存事实的阅读面，直接编辑不会更新学习进度；用 `notebook` 重新生成。')
         + _t('内部存储位于 `_store/`，缓存位于 `derived/`，请求和导出保留原位置。\n\n')
+        + _refresh_note()
         + _t('增长方式：AR/EG 按实体保存，追加记录按自身明确日期分月；复利按对象与已登记范围浏览；')
         + _t('技能先按治理与保护级别、再按任务主题；资料按明确课程或共享关系；旧版迁移档案按真实来源域和旧课程分组。')
         + _t('未知日期或归属保留为未标日期或待明确范围，不用名称、导入时间或文件路径猜当前事实。')
@@ -3060,7 +3075,7 @@ def _write_notebook_locked(store, state, *, language=None, governance_only=False
 
 
 def refresh_on_session_close(root: Path, course_id: str | None = None, *, language: str | None = None) -> dict:
-    """Incrementally refresh root/memory and the active course README without deleting other managed views."""
+    """Refresh home and memory, plus the course index and course home for a known course."""
     store = Journal(Path(root))
     with store._lock():
         main_state = store._read_locked()[0]

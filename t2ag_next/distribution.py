@@ -64,6 +64,9 @@ WHITEBOX_DOCS = (
     "t2ag_next/guides/README.md",
 )
 PUBLIC_DOCS += ("docs/gates-and-flows.md", *SKILL_DOCS, *WHITEBOX_DOCS)
+# Public checkouts link these four guides from README. Development sources
+# and older installations omit the entire group.
+PUBLIC_ENTRY_DOCS = ("INSTALL.md", "INSTALL.en.md", "zh/README.md", "en/README.md")
 REQUIRED_RUNTIME = {"t2ag_next/" + name + ".py" for name in ("__init__", "__main__", "cli", "model", "journal", "support", "learning", "service", "exchange", "reading_bridge", "distribution", "migration", "assets", "groups", "reconciliation", "planning", "cloud")}
 REQUIRED_RUNTIME.add("t2ag_next/migration_recovery.py")
 REQUIRED_RUNTIME.add("t2ag_next/issue_recovery.py")
@@ -297,7 +300,8 @@ def source_files(root, *, installed=False):
         if installed and not (root / name).exists():
             continue
         files[name] = _plain_source(root / name, root).read_bytes()
-    for name in ("pyproject.toml", *PUBLIC_DOCS):
+    entry_docs = PUBLIC_ENTRY_DOCS if any((root / name).exists() for name in PUBLIC_ENTRY_DOCS) else ()
+    for name in ("pyproject.toml", *PUBLIC_DOCS, *entry_docs):
         path = root / name
         if installed and not path.exists():
             continue
@@ -358,11 +362,13 @@ def verify_distribution(package):
         require(layout in (None, "recursive-v1"), "PACKAGE_PROFILE", "Unknown runtime package layout.")
         required = REQUIRED_RUNTIME if layout == "recursive-v1" else LEGACY_RUNTIME
         required_docs = PUBLIC_DOCS if layout == "recursive-v1" else LEGACY_PUBLIC_DOCS
+        if layout == "recursive-v1" and set(PUBLIC_ENTRY_DOCS).intersection(manifest["files"]):
+            required_docs += PUBLIC_ENTRY_DOCS
         required_resources = set(RUNTIME_RESOURCES) if layout == "recursive-v1" else set()
         require(required | required_resources | {"AGENTS.md", "pyproject.toml", *required_docs} <= set(manifest["files"]), "INCOMPLETE_RUNTIME", "The package cannot run without its declared modules and operating documents.")
         require(manifest.get("schema") == "t2ag.distribution.v1" and manifest.get("content_sha256") == digest(manifest.get("files")), "PACKAGE_MANIFEST", "Invalid distribution manifest.")
         require(set(names) == set(manifest["files"]) | {"manifest.json"}, "PACKAGE_INVENTORY", "Unmanifested or missing runtime entries.")
-        allowed_docs = {"AGENTS.md", "pyproject.toml", *PUBLIC_DOCS}
+        allowed_docs = {"AGENTS.md", "pyproject.toml", *PUBLIC_DOCS, *required_docs}
         for name, expected in manifest["files"].items():
             parts = PurePosixPath(name).parts
             require(name in allowed_docs or name in RUNTIME_RESOURCES or _python_runtime_path(name), "PACKAGE_SCOPE", "Manifest includes a file outside the public runtime contract.")

@@ -125,7 +125,7 @@ T2AG 是个人可审计学习与治理系统。外部工程工单与跨项目治
 无需重建整套阅读页，任何时候都可以用只读命令直接从当前快照查询：
 - `resume <course>`：一次取回精确停点、不可裁减 `teaching_floor`、`current_criterion`、跨会话续讲定位与教材计划；
 - `read memory` / `read course <id>` / `read classroom <activity>` / `read progress <id>` / `read comprehension-depth <id>` / `read doctor-semantics` / `read token-efficiency`：直接读取对应领域快照；
-- `session.close` 提交停课时自动调用 `refresh_on_session_close` 刷新根导航、`memory.md` 与当前课程 `README.md`；需要整站刷新九大域时运行 `notebook`。
+- `session.close` 保存停点后，`refresh_on_session_close` 刷新根导航和 `memory.md`。有关联课程时还会刷新课程总目录和该课主页。运行 `notebook` 可刷新全部九个目录。
 
 ---
 

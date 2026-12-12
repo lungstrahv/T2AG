@@ -77,47 +77,143 @@ After installation, `<path-to-runtime>/installation.json` stores your chosen lan
 
 ## 4. Standalone Instance (Separate Program and Study Folder)
 
-If you want your personal study folder at an independent path `<path-to-instance>` (for example on a separate drive or outside a sync folder), initialize it directly with `--instance`:
+Run the build and verification commands in section 3 from the **0.3.4 release source root** or reuse that verified archive. The examples below work in PowerShell and Bash/Zsh. Use `python3` on macOS/Linux, substitute your paths and quote paths containing spaces. Stop on any error.
+
+**Only for a new instance**, run this once at an unused path. Skip it for existing records and for the migration copy in section 5.
 
 ```console
-python -B -m t2ag_next --instance <path-to-instance> init --language en
-python -B -m t2ag_next --instance <path-to-instance> home --language en
-python -B -m t2ag_next --instance <path-to-instance> notebook --language en
-python -B -m t2ag_next --instance <path-to-instance> doctor --full
+python -B -m t2ag_next --instance ../t2ag-study init --language en
 ```
 
-Then point `"instance_path"` in `<path-to-runtime>/installation.json` to `<path-to-instance>`, or pass `--instance <path-to-instance>` explicitly on each command. Always pass the logical instance root—**never pass the internal `_store/` subdirectory**.
+Check `instance_id` and `data.language` against the intended learner and any prior installation. Always pass the logical instance root, never its internal `_store/` directory.
+
+```console
+python -B -m t2ag_next --instance ../t2ag-study identity
+python -B -m t2ag_next --instance ../t2ag-study inspect student current
+```
+
+For temporary access, pass `--instance ../t2ag-study` on every command. To make it the default, pause writes, back up existing records and create a **fresh runtime** below. Editing only `instance_path` in an old `installation.json` leaves the previous ID behind and can trigger `INSTANCE_IDENTITY` during upgrade. Binding an empty instance does not transfer progress.
+
+<a id="bind-instance"></a>
+
+### Bind a verified three-stream instance to a new runtime
+
+Replace `VERIFIED_ID` with the checked ID and use the explicitly chosen matching language (`en` or `zh`). If the old student record lacks a language, check the old installation language. Verify the Inbox and Roots names in `anki-decks.json` at the instance root. If missing, restore the file from a trusted backup or configure the verified original names before continuing. Do not assume new-instance defaults.
+
+```console
+python -B -c "
+import sys
+from t2ag_next.core.anki_config import read_deck_config
+from t2ag_next.core.instance_layout import registered_stream_paths
+from t2ag_next.distribution import install
+package, study, target, language, expected = sys.argv[1:]
+if set(registered_stream_paths(study)) != {'transactions', 'governance', 'telemetry'}:
+    raise SystemExit('Check stream layout before binding')
+decks = read_deck_config(study)
+receipt = install(package, target, language, reuse_instance=study,
+                  expected_instance_id=expected, anki_decks=decks)
+print(receipt)
+" ../t2ag-0.3.4.zip ../t2ag-study ../t2ag-runtime-034 en VERIFIED_ID
+```
+
+Review the receipt and [verify the new binding](#verify-upgrade). Keep the original runtime and instance.
 
 ---
 
 ## 5. Safe Upgrade & Paired Backup
 
-`upgrade` switches side by side without modifying your past study history or deleting the previous runtime directory.
-
 ### Pre-Upgrade Checklist
 
-1. **Close any active class**: Confirm no classroom write is pending; if a lesson session is open, run `session.close` first so your stopping point is saved.
-2. **Make a paired cold backup**: Copy both your **old `runtime/` folder** and your **complete `instance/` folder** together into a separate backup archive (such as `<path-to-backup>/2026xxxx-before-034/`), checking `installation.json` and `anki-decks.json`.
-3. **Build and verify the candidate archive**: Package `t2ag-0.3.4.zip` from the 0.3.4 source and run `package-verify`.
-4. **Rehearse on a copy (recommended)**: Before a major version jump, test `doctor --full` and `resume <course>` on a copy of your instance first.
-
-### Upgrade Command
+1. Close any active class with `session.close` to save the stopping point. Pause all writes and synchronization through cutover.
+2. Run the check below from the **0.3.4 release source root**. Replace `../t2ag-runtime` with the old runtime. Read its `installation.json` as JSON. An absolute `instance_path` stands as given. Resolve a relative path against the old runtime. Check the actual path, installation and journal IDs and languages, and confirm that `active_sessions` is empty. If the old installation lacks an ID, verify the journal ID against a trusted prior record. Stop on any mismatch or ambiguous layout.
+3. Make a paired cold backup of the old runtime and the **entire instance root** located above in a separate location. Verify the logs, assets and deck settings. Absolute paths in a backup still refer to the original data. Explicitly name the copy during rehearsal.
+4. Build and verify the archive from the new source as in section 3. Select one route below by the actual stream inventory. For three streams, rehearse on a separate full copy with `python -B -m t2ag_next --instance ../study-copy doctor --full` from the new source. For existing courses, use the same copy with `resume COURSE_ID` to check the stopping point. The single-stream script below rehearses on its own copy. Keep the originals and the cold backup.
 
 ```console
-python -B -m t2ag_next upgrade <path-to-0.3.4.zip> <path-to-old-runtime> <path-to-new-unused-runtime>
+python -B -c "
+import json, sys
+from pathlib import Path
+from t2ag_next.core.instance_layout import registered_stream_paths
+from t2ag_next.core.journal import Journal
+old = Path(sys.argv[1]).resolve()
+cfg = json.loads((old / 'installation.json').read_text(encoding='utf-8'))
+root = (old / cfg['instance_path']).resolve(strict=True)
+print(root, cfg.get('instance_id'), cfg['language'], list(registered_stream_paths(root)))
+with Journal(root).inspect_for_install() as snap:
+    print(snap)
+" ../t2ag-runtime
 ```
 
-### Post-Upgrade Checks & Compatibility
+<a id="upgrade-current"></a>
+
+### Upgrade Command for Three Streams
+
+The `0.3.2` and `0.3.3` three-stream layout (`transactions`, `governance`, `telemetry`) works directly with `0.3.4` (Journal v4, checker 2, rules6). Run this from the **new release source root**. It reuses the registered instance and can save verified deck settings if absent. It does not split the ledger, move data or switch the active runtime.
 
 ```console
-cd <path-to-new-unused-runtime>
+python -B -m t2ag_next upgrade ../t2ag-0.3.4.zip ../t2ag-runtime ../t2ag-runtime-034
+```
+
+**A default installation still stores live data in the old runtime's `instance/` folder. Never move, rename or delete that runtime while the new installation points there.** To remove this dependency, pause writes and copy the entire instance to a fresh external location such as `../t2ag-study`. Keep the original and [bind the copy in section 4](#bind-instance) using an unused runtime path.
+
+<a id="split-legacy"></a>
+
+### Offline Split for Legacy Single-Stream Instances
+
+A `0.3.1` or `0.3.2a1` rules5 single-stream instance has only `transactions`. Ordinary `upgrade` does not convert it. After the cold backup, run the following from the **new release source root**. Substitute the verified language and `VERIFIED_ID` at the end. Use complete local data without links and a separate, unused destination `../t2ag-study`. The command rehearses, applies and verifies the split only on the new copy and preserves deck preferences.
+
+```console
+python -B -c "
+import json, shutil, sys
+from pathlib import Path
+from t2ag_next.core.anki_config import legacy_deck_config, write_deck_config_if_absent
+from t2ag_next.core.dualchain_migration import split_instance, verify_split
+from t2ag_next.core.journal import Journal
+old, study = (Path(p).resolve() for p in sys.argv[1:3])
+language, expected = sys.argv[3:]
+cfg = json.loads((old / 'installation.json').read_text(encoding='utf-8'))
+source = (old / cfg['instance_path']).resolve(strict=True)
+if study.exists() or study.is_relative_to(source) or study.is_relative_to(old):
+    raise SystemExit('Choose a fresh, separate study folder')
+if cfg['language'] != language or language not in ('zh', 'en') or cfg.get('instance_id', expected) != expected:
+    raise SystemExit('Check the old installation')
+decks = legacy_deck_config(old, source)
+shutil.copytree(source, study)
+with Journal(study).inspect_for_install() as snap:
+    if snap['active_sessions'] or snap['instance_id'] != expected or snap['language'] not in (None, language):
+        raise SystemExit('Check sessions, ID and language')
+plan = split_instance(study, apply=False)
+if not plan.get('dry_run') or not plan['ok'] or plan['differences'] != 0:
+    raise SystemExit('Stop before split')
+result = split_instance(study, apply=True)
+proof = verify_split(study)
+if (not result['changed'] or not proof['ok'] or proof['differences'] != 0
+        or proof['legacy_sha256'] != snap['log_sha256']
+        or proof['split_manifest_sha256'] != plan['split_manifest_sha256']):
+    raise SystemExit('Stop before binding')
+write_deck_config_if_absent(study, decks)
+print(proof)
+" ../t2ag-runtime ../t2ag-study en VERIFIED_ID
+```
+
+Proceed only if the receipt shows `ok=True`, `differences=0` and the original log hash and rehearsal manifest match. Check the copy in section 4 and [bind it to a new runtime](#bind-instance), skipping `init`. Keep the receipt, `legacy-transactions.jsonl` and `split-manifest.json` in storage. On error, preserve the failed copy for inspection. Resolve the cause before retrying from the unchanged original into a fresh path.
+
+<a id="verify-upgrade"></a>
+
+### Post-Upgrade Verification and Rollback
+
+Check the new `installation.json` for the expected `instance_path`, `instance_id` and `language`. Enter the new runtime and omit `--instance` to test its default binding.
+
+```console
+cd ../t2ag-runtime-034
+python -B -m t2ag_next identity
 python -B -m t2ag_next home
 python -B -m t2ag_next doctor --full
 ```
 
-- **Ledger compatibility**: `0.3.4` keeps `Journal v4 / checker 2 / CURRENT = 6 (rules6)`, so upgrading from `0.3.2` or `0.3.3` requires zero ledger migration.
-- **Upgrading from `0.3.1` or `0.3.2a1`**: If your instance still uses an older single-stream `rules5` ledger, follow the [English User Guide](docs/user-guide.en.md) and [`docs/entry-external.md`](docs/entry-external.md) after closing class and backing up to perform the lossless three-stream split. Keep the archived single-stream log intact and never restore an older backup over newer study records.
-- **Keep previous installs until verified**: Retain `<path-to-old-runtime>` and your paired backup until the new runtime is running smoothly. Choosing a language or running `install` never authorizes deleting an older runtime or the release source directory.
+Check the ID, decks and learning records. For existing courses, compare `python -B -m t2ag_next resume COURSE_ID` with the original stopping point. Only after all checks pass and the original has remained idle, point your host at the new runtime, start a clean conversation and keep a single writer.
+
+**If checks fail, return directly to the original runtime and original instance only if neither side has advanced.** If either side has progressed, pause writes, preserve both sets of changes and reconcile them before switching. Never use an old single-stream runtime on a split instance or restore an old backup over later progress. Neither installation nor language choice authorizes deleting any originals.
 
 ---
 

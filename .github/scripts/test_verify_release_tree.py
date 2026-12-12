@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -24,10 +25,28 @@ class ReleaseTreeTests(unittest.TestCase):
         self.assertEqual(verifier.validate_payload(minimal_valid_payload()), [])
 
     def test_missing_facade_file_fails(self) -> None:
-        payload = minimal_valid_payload()
-        payload.pop("INSTALL.md")
-        findings = verifier.validate_payload(payload)
-        self.assertTrue(any("missing required facade/CI files" in row for row in findings))
+        for name in ("INSTALL.md", "INSTALL.en.md"):
+            with self.subTest(name=name):
+                payload = minimal_valid_payload()
+                payload.pop(name)
+                findings = verifier.validate_payload(payload)
+                self.assertTrue(any("missing required facade/CI files" in row and name in row for row in findings))
+
+    def test_installed_entries_follow_code_labels_but_ignore_examples(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            runtime = Path(tmp)
+            for rel in verifier.ENTRY_PAGES:
+                page = runtime / rel
+                page.parent.mkdir(exist_ok=True)
+                page.write_text("# Entry\n", encoding="utf-8")
+            (runtime / "en/README.md").write_text(
+                "[`Install`](../INSTALL.en.md) `[Example](fake.md)`\n"
+                "````md\n```\n[Example](fake.md)\n````\n", encoding="utf-8")
+            self.assertEqual(verifier.validate_installed_entries(runtime), [])
+            (runtime / "INSTALL.en.md").unlink()
+            findings = verifier.validate_installed_entries(runtime)
+            self.assertIn("missing installed entry page: INSTALL.en.md", findings)
+            self.assertTrue(any("en/README.md:1: broken relative link ../INSTALL.en.md" in row for row in findings))
 
     def test_forbidden_directory_fails(self) -> None:
         payload = minimal_valid_payload()

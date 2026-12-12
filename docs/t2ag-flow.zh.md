@@ -413,7 +413,7 @@
 │  └─ 里程碑 / 反直觉科学探究 ─→ 运行 lab-export <spec> 依次通过三道硬门：
 │     ◇ 门 1 · 是否绑定可归因学生盲猜原文（attempt/block/response 真实记录）？
 │     │  └─ 否 ─→ 拒绝导出（PREDICTION_REQUIRED），严禁先给仿真动画再问猜想
-│     ◇ 门 2 · 是否至少存在一条实线成立分支且守恒/不变量残差在容差内？
+│     ◇ 门 2 · 是否至少有一条有效分支，且每条有效分支的每个采样点都满足守恒或不变量残差的容差要求？
 │     │  └─ 否 ─→ 拒绝导出（INVARIANT_CHECK_FAILED）
 │     ◇ 门 3 · HTML/SVG 是否零外链、全量转义且无手改冲突？
 │        └─ 否 ─→ 拒绝导出（EXTERNAL_ASSET_FORBIDDEN / LAB_EXPORT_CONFLICT）
