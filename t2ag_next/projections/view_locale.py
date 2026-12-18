@@ -517,7 +517,7 @@ _GUIDES = {
                 '## 程序在这里怎么工作\n\n'
                 '生效教学契约由三层叠加合成，并通过 `resume_floor` 按需精简提取核心语气，既防冷启动丢人设、又防长模板挤爆上下文：\n'
                 '- **三层合成公式**：`生效教师表现 = 教师模板（Template） + 全局共享覆盖层（Shared Overlay） + 单课覆盖层（Course Overlay）`。\n'
-                '- **7 条不可覆盖教学底线**：无论单课覆盖层如何微调语气，以下红线永久强制生效——①先当次读源再讲授；②单步切块不过载；③独立作答前严禁剧透答案或暗塞提示；④必须依据冻结判据评价学生原话；⑤理解与感受双确认后才推进；⑥严守学生个人表达禁忌；⑦禁止敷衍跳过未闭合疑问。\n\n'
+                '- **7 条不可覆盖教学底线**：无论单课覆盖层如何微调语气，以下红线永久强制生效——①先当次读源再讲授；②单步切块不过载；③独立作答前严禁剧透答案或暗塞提示；④必须依据冻结判据评价学生原话；⑤最新作答判对后必问感受与疑问，进入下一块另须学生授权；⑥严守学生个人表达禁忌；⑦如实登记疑问并跟进未解项。\n\n'
                 '```text\n'
                 '● 教师的三层配置\n'
                 '├─ 模板（T001～T004 等稳定教学人格）\n'
@@ -531,7 +531,7 @@ _GUIDES = {
                 '## How the program works here\n\n'
                 'Your active teacher combines three layers: a reusable template, your shared overlay, and any course-specific overlay. On `resume`, T2AG loads the core rules up front so each new chat stays consistent without crowding the conversation:\n'
                 '- **Three layers**: `Effective Teacher = Base Template + Shared Overlay + Course Overlay`.\n'
-                '- **Seven non-overridable guardrails**: Overlays tune tone and pacing, but never bypass core standards—(1) read the current source before teaching, (2) move one block at a time, (3) no spoilers before your own attempt, (4) grade against frozen criteria, (5) confirm understanding and questions before moving on, (6) honor your communication boundaries, and (7) track open questions explicitly.\n\n'
+                '- **Seven non-overridable guardrails**: Overlays tune tone and pacing, but never bypass core standards—(1) read the current source before teaching, (2) move one block at a time, (3) no spoilers before your own attempt, (4) grade against frozen criteria, (5) ask about feelings and questions after a correct judgment and obtain separate permission for the next block, (6) honor your communication boundaries, and (7) track open questions explicitly.\n\n'
                 '```text\n'
                 '● Three layers of teacher settings\n'
                 '├─ Templates (built-in T001 & custom teacher personas)\n'
@@ -728,8 +728,8 @@ _GUIDES = {
         },
         'body': {
             'zh': (
-                '## 程序在这里怎么工作（双课堂模式与单步三门闭环）\n\n'
-                '每门课独立拥有自己的契约、真实停点与证据链，支持 **`handout_guided`（长讲义精读 + 聊天窗三行短卡导读）** 与 **`stepwise_qa`（苏格拉底微步问答）** 两种课堂模式，并强制执行单步三门（理解确认 · 感受/疑问确认 · 下一块一次性授权）：\n\n'
+                '## 程序在这里怎么工作（双课堂模式与块间过渡三步）\n\n'
+                '每门课独立拥有自己的契约、真实停点与证据链，支持 **`handout_guided`（长讲义精读 + 聊天窗三行短卡导读）** 与 **`stepwise_qa`（苏格拉底微步问答）** 两种课堂模式。每块只有一个确认门，进入下一块另需一次性授权。\n\n'
                 '```text\n'
                 '● 开课 / 续课恢复（resume + 当次读源核对原文与整页 PNG）\n'
                 '▼ 备块并冻结本块判据（criterion.create）+ 签发一次性呈现票（ticket.issue）\n'
@@ -737,15 +737,15 @@ _GUIDES = {
                 '├─ handout_guided ──→ 写入完整讲义文件 + 聊天窗只发「三行指路短卡」（可点击行号链接 / 一句路标 / 末尾单句确认短问）\n'
                 '└─ stepwise_qa    ──→ 聊天窗直接呈现单步精炼讲解块与探测问题\n'
                 '▼ 学生真实回应（说「我思考一下」则静默等待，严禁催促或偷塞提示）\n'
-                '├─ 门 ① 理解确认（comprehension.assess，对照冻结判据实判原答）\n'
-                '├─ 门 ② 感受与疑问（feeling.record，有疑问开 question 台账直至闭环）\n'
-                '└─ 门 ③ 下一块授权（学生明确点头后才签发下一张 ticket，严禁连讲走飞）\n'
+                '├─ ① 对照冻结判据评价最新作答（comprehension.assess），说明判断依据\n'
+                '├─ ② 判对后必问感受与疑问。实际疑问先记 question.open，老师可说明理由用 block.confirm 的 proceed 处理未表达项或携带未解疑问\n'
+                '└─ ③ 本块确认门闭合后，点名下一块并取得学生的一次性授权，再签发 ticket\n'
                 '◉ 停课先保存停点，再刷新首页、memory.md、课程总目录和当前课程主页。若目标页有手改，整批跳过并在 readable_pages 报 VIEW_CONFLICT。\n'
                 '```\n\n'
             ),
             'en': (
                 '## How the program works here (Two Study Modes & Step-by-Step Pacing)\n\n'
-                'Each course owns its own plan, stopping point, and study history. Lessons run in either **`handout_guided` (full handout file + 3-line pointer card in chat)** or **`stepwise_qa` (short interactive Q&A turns)**, advancing one block at a time:\n\n'
+                'Each course owns its own plan, stopping point, and study history. Lessons run in either **`handout_guided` (full handout file + 3-line pointer card in chat)** or **`stepwise_qa` (short interactive Q&A turns)**, with one confirmation gate per block.\n\n'
                 '```text\n'
                 '● Start or resume class (load saved stop + inspect current textbook pages)\n'
                 '▼ Prepare one block, freeze its rubric & issue a one-shot permission ticket\n'
@@ -753,9 +753,10 @@ _GUIDES = {
                 '├─ handout_guided ──→ write full handout + send 3-line pointer card (line link / one-line signpost / single check question)\n'
                 '└─ stepwise_qa    ──→ work through one concise block and check question in chat\n'
                 '▼ Your response ("Let me think" pauses immediately—no hints, no rushing)\n'
-                '├─ Check ① Understanding (feedback against the frozen rubric)\n'
-                '├─ Check ② Feelings & doubts (open questions tracked until answered)\n'
-                '└─ Check ③ Next block (moves on only when you explicitly confirm)\n'
+                '├─ ① Assess the latest answer against the frozen rubric and explain the judgment\n'
+                '├─ ② After a correct judgment, ask about feelings and questions. Record questions with question.open first.\n'
+                '│     The teacher may give a reason and use block.confirm (proceed) for unstated feedback or to carry open questions\n'
+                '└─ ③ Once this gate closes, name the next block and obtain your one-time permission before issuing its ticket\n'
                 '◉ Save the stop, then refresh README.md, memory.md, the course index and the current course home page. An edit to any target skips the whole refresh (VIEW_CONFLICT in readable_pages).\n'
                 '```\n\n'
             ),
@@ -871,7 +872,7 @@ _GUIDES = {
                 '| **常规流程 (`ordinary`)** | 满足 **8 项创建门槛**（可跨单次事件泛化、触发清晰、步骤可执行、完成可观测、单点拥有者、明确消费方、不与核心重造轮子、过 Q0 线） | 按现役常规自定义规则最近一次有明确日期的使用记录观察：**满 14 天标冷门观察（`cold_watch`），满 40 天列归档候选（`archive_candidate`）**；只做提醒、退役由人拍板，**永不自动删除唯一副本** | 阅读与实践协同、专项项目验证、特定场景辅助流程 |\n'
                 '| **`未分级`（非第四级）** | 旧版迁入时未声明保护级别的目录或历史文本 | **不是第四个保护级别**；仅作 `reference_only` 历史溯源，阅读绝不激活为现役规则 | 旧版导航说明与待归类历史参考 |\n\n'
                 '### 四线门控有向图速览（详见 全景流程图谱）\n\n'
-                '- **A 线 · 教学门**：①理解确认管教学质量 · ②感受/疑问管未尽之言 · ③下一块一次性授权管控制权防走飞 · ④习题提示闸门归学生开关 + ⑤门留痕。\n'
+                '- **A 线 · 教学门**：①本块确认理解 · ②同一门内必问感受与疑问 · ③下一块另需一次性授权 · ④习题提示闸门归学生开关 + ⑤门留痕。\n'
                 '- **B 线 · 施工与维护门**：契约先行冻结、写面物理隔离、非作者独立复审。\n'
                 '- **C 线 · 机器门**：`doctor` 确定性硬检查、`R-GATE` **Q0 失败可见性拒收线**（拒收看不出失败差异的品性口号）、**两振出局**（问题登记后同一根因又连续复发满两次，`doctor` 即报出待落实机器防线，须补齐真实检查/工具、失败信号与负例测试才能结案）。\n'
                 '- **D 线 · 跨边界门**：公开发行四道零隐私门、云端课堂 `CH` 状态不变量、跨项目 `T1` 引用合同门。\n'
@@ -879,7 +880,7 @@ _GUIDES = {
                 '```text\n'
                 '● 进入任务入口（entry.teach / entry.plan / entry.audit）\n'
                 '▼ 按通道加载内建流程技能 + 匹配声明了该 consumer 的现役自定义规则（旧版参考保持静默）\n'
-                '◇ 过四线门控检查（A 教学三门 / B 施工门 / C Doctor & Q0 / D 跨边界门）？\n'
+                '◇ 过四线门控检查（A 教学门 / B 施工门 / C Doctor & Q0 / D 跨边界门）？\n'
                 '├─ 通过 ──→ 提交原子事务落盘\n'
                 '└─ 失败 ──→ 按技能声明的 on_failure 精确回退到指定返工步骤（严禁硬闯或假装完成）\n'
                 '◉ 流程白盒可查，规则有据可验\n'
@@ -895,7 +896,7 @@ _GUIDES = {
                 '| **Ordinary workflows (`ordinary`)** | Clears the **8-item creation threshold** (generalizable, clear trigger, executable steps, observable done state, single owner, declared consumer, non-duplicative, Q0-compliant) | Read-only tracking from the latest dated use of active ordinary custom rules: **14d cold watch / 40d archive candidate** (or `unknown` if undated); retirement stays a human decision, and **never auto-delete the sole copy** | Reading/engagement workflows, project verification, specialized routines |\n'
                 '| **`unclassified` (not a 4th tier)** | Imported legacy texts lacking an explicit tier header | **Not a fourth protection level**; retained strictly as inert `reference_only` provenance | Legacy index notes & historical references |\n\n'
                 '### Four-Line Gate Graph Overview (see the flow atlas for full diagrams)\n\n'
-                '- **Line A · Teaching Gates**: ① Comprehension gate (quality), ② Feeling/question gate (unsaid doubts), ③ One-shot next-block authorization (learner pacing control against runaway lecturing), ④ Student-toggleable exercise hint gate + ⑤ Gate trace.\n'
+                '- **Line A · Teaching Gates**: ① Check understanding, ② Ask about feelings and questions within the same gate, ③ Obtain one-time permission for the next block, ④ Student-toggleable exercise hint gate + ⑤ Gate trace.\n'
                 '- **Line B · Construction & Maintenance Gates**: Frozen contracts, exclusive write surfaces, independent non-author review.\n'
                 '- **Line C · Machine Gates**: Deterministic `doctor` checks, `R-GATE` **Q0 failure-visibility rejection line** (no unobservable virtue slogans), and **two-strikes-out** (once an issue records two recurrences of the same root cause, `doctor` flags an overdue check or tool, requiring an implemented check/tool, failure signal, and negative test to close).\n'
                 '- **Line D · Cross-Boundary Gates**: Four-gate zero-PII release check, cloud `CH` state invariants, cross-repo `T1` reference contracts.\n'
@@ -1035,7 +1036,7 @@ _GUIDES = {
             'zh': (
                 '本保护级别下归属「课堂与读源」主题的流程技能、现役规则与旧版参考（覆盖冷热恢复、当次读源、OCR 与整页 PNG 核对、单块呈现与理解感受判评）。',
                 '由 `resume-source`、`source-ocr`、`feedback-save`、`anchor-contract` 等课堂主入口消费；每节正课高频执行。',
-                '核查 AI 老师开课前如何重扫原书页与整页图、如何签发单步呈现票，以及如何基于学生原话过理解与感受双门时。',
+                '核查 AI 老师开课前如何重扫原书页与整页图、如何签发单步呈现票，以及如何依据学生原话判断理解并询问感受与疑问时。',
             ),
             'en': (
                 'Workflows, active rules, and legacy references under this tier for **Classroom and source reading** (session recovery, current-session scans, OCR/PNG verification, block delivery, and comprehension gates).',
@@ -1140,7 +1141,7 @@ _GUIDES = {
             'zh': (
                 '本学习实例内置的全景字符流程图谱（继承并升级自 Fable `t2ag_flow.md` + `gate_index.md` + `pattern_retire_loop.md`），一页看清 T2AG 从首次建档到多复利闭环的 7 张核心运转图。',
                 '由投影层随 `notebook` 自动派生（零个人隐私硬编码，中英双语对等）；供学生、教师与维护代理随时白盒对照。',
-                '想直观理解双课堂三门怎么过、四线门控怎么拦错、两条复利回路怎么分工、或停课局部刷新与 Token 采集怎么配合时。',
+                '想直观理解两种课堂模式下如何从一块过渡到下一块、四线门控怎么拦错、两条复利回路怎么分工、或停课局部刷新与 Token 采集怎么配合时。',
             ),
             'en': (
                 'The instance\'s built-in panoramic character flow atlas, presenting all 7 core runtime flows in one place.',
@@ -1679,7 +1680,7 @@ _FLOW_ATLAS = {
         '   ▼ 写入本会话读源回执（scan.record）\n'
         '◉ 读源门放行，进入备块或到期错题抽查\n'
         '```\n\n'
-        '## 图 3：双课堂模式、单步三门与「我思考一下」静默分支（`feedback-save`）\n\n'
+        '## 图 3：双课堂模式、块间过渡三步与「我思考一下」静默分支（`feedback-save`）\n\n'
         '```text\n'
         '● 备妥当前小节（block.create + criterion.create 冻结判据）并签发单步票（ticket.issue）\n'
         '◇ 课程讲授模式？\n'
@@ -1689,10 +1690,11 @@ _FLOW_ATLAS = {
         '◇ 学生说「我思考一下 / 等我想想」？\n'
         '├─ 是（静默思考分支） ──→ 立即简短应答并彻底静默等待；严禁追问催促、严禁偷塞提示、严禁推进状态\n'
         '└─ 否（给出实质原答）\n'
-        '   ▼ 【门 ① 理解确认】对照冻结判据实判学生原话（comprehension.assess，严禁事后改判据凑对）\n'
-        '   ▼ 【门 ② 感受与疑问】询问直觉感受与未尽疑问（feeling.record）\n'
-        '   ├─ 仍有疑问 ──→ 开启 question 流量台账逐条答疑，直至学生确认消除阻塞\n'
-        '   └─ 已清楚   ──→ 【门 ③ 下一块一次性授权】经学生点头后才为下一块签发新 ticket\n'
+        '   ▼ ① 按冻结判据评价最新作答（comprehension.assess），说明判断依据\n'
+        '   ▼ ② 判对后必问感受与疑问。三项都满足时本块确认门自动闭合\n'
+        '   ├─ 实际疑问先记 question.open，解答后经学生确认已解决才记 question.close\n'
+        '   ├─ 未表达项或未解疑问 ──→ 老师可写明理由用 block.confirm outcome="proceed" 闭合本块，未解疑问随块携带并保持开放\n'
+        '   └─ ③ 本块闭合后，点名下一块，取得学生一次性授权后才签发新 ticket\n'
         '◉ 单步扎实过门，彻底杜绝 AI 连讲几千字走飞\n'
         '```\n\n'
         '## 图 4：开课错题抽查与独立习题分级提示闸门（`retest` + `practice-hint`）\n\n'
@@ -1712,7 +1714,7 @@ _FLOW_ATLAS = {
         '> **三类过程对象**：**门（Gate，卡住不可跳过的检查点）** · **流程（Flow，带返工回路的步骤链）** · **有向图（Graph，门与流程的全局拓扑）**——索引只存指针，正文单点维护防漂移。\n\n'
         '```text\n'
         '● 全局过程治理有向图\n'
-        '├─ 【A 线 · 教学门】 ①理解门（管质量）→ ②感受疑问门（管未尽之言）→ ③一次性推进授权门（管节奏控制权）\n'
+        '├─ 【A 线 · 教学门】 ①确认理解 → ②同一门内必问感受与疑问 → ③下一块另需一次性授权\n'
         '│                    + ④习题提示闸门（学生开关）+ ⑤门留痕（GT- 账本可查）\n'
         '├─ 【B 线 · 施工门】 冻结契约 → 独占写面隔离 → 非作者独立复审（G2）\n'
         '├─ 【C 线 · 机器门】 Doctor 确定性硬检查 + R-GATE 规则准入门：\n'
@@ -1779,7 +1781,7 @@ _FLOW_ATLAS = {
         '   ▼ Commit current-session scan receipt (scan.record)\n'
         '◉ Source gate cleared; proceed to due mistake spot-check or block preparation\n'
         '```\n\n'
-        '## Diagram 3: Dual Classroom Modes, Three Gates & "Let Me Think" Silent Branch (`feedback-save`)\n\n'
+        '## Diagram 3: Dual Classroom Modes, Three Transition Steps & "Let Me Think" Silent Branch (`feedback-save`)\n\n'
         '```text\n'
         '● Prepare block (block.create + frozen criterion.create) & issue one-shot ticket (ticket.issue)\n'
         '◇ Classroom delivery mode?\n'
@@ -1789,10 +1791,12 @@ _FLOW_ATLAS = {
         '◇ Learner says "Let me think / hold on"?\n'
         '├─ Yes (silent thinking branch) ──→ acknowledge briefly and wait in silence; zero hints, zero rushing, zero state mutation\n'
         '└─ No  (substantive learner answer)\n'
-        '   ▼ [Gate ① Comprehension] Grade original wording against frozen rubric (comprehension.assess)\n'
-        '   ▼ [Gate ② Feeling & Doubts] Record intuitive feeling and lingering doubts (feeling.record)\n'
-        '   ├─ Still has questions ──→ open question flow ledger and resolve before advancing\n'
-        '   └─ Clear               ──→ [Gate ③ Next-Block Authorization] issue next ticket only after learner nod\n'
+        '   ▼ ① Assess the latest answer against the frozen rubric (comprehension.assess) and explain the judgment\n'
+        '   ▼ ② After a correct judgment, always ask about feelings and questions. The gate closes automatically when all three requests are met\n'
+        '   ├─ Record questions with question.open. After answering, use question.close only when the learner confirms resolution\n'
+        '   ├─ For unstated feedback or unresolved questions, the teacher may give a reason and use block.confirm outcome="proceed"\n'
+        '   │  to close the current gate. Carried questions stay open\n'
+        '   └─ ③ Once the gate closes, name the next block and get one-time learner permission before issuing its ticket\n'
         '◉ Single-block progression with zero runaway lecturing\n'
         '```\n\n'
         '## Diagram 4: Mistake Spot-Checks & Tiered Exercise Hint Gate (`retest` + `practice-hint`)\n\n'
@@ -1812,7 +1816,7 @@ _FLOW_ATLAS = {
         '> **Three Process Object Classes**: **Gates** (non-skippable checkpoints) · **Flows** (step chains with `on_failure` rewinds) · **Directed Graph** (global topology)—linked by pointers without duplicating canonical prose.\n\n'
         '```text\n'
         '● Global Process Governance Graph\n'
-        '├─ [Line A · Teaching Gates] ① Comprehension (quality) → ② Feeling/question (unsaid doubts) → ③ One-shot next-block ticket (pacing control)\n'
+        '├─ [Line A · Teaching Gates] ① Check understanding → ② Ask about feelings and questions within the same gate → ③ Get one-time permission for the next block\n'
         '│                            + ④ Student-toggleable hint gate + ⑤ Gate ledger trace\n'
         '├─ [Line B · Maintenance Gates] Frozen contract → exclusive write surface → independent non-author review\n'
         '├─ [Line C · Machine Gates] Deterministic Doctor checks + R-GATE rule admission:\n'

@@ -106,7 +106,8 @@ Each textbook lesson keeps one stable handout at `exports/<course>/<lesson>/teac
   ```text
   Your answer + frozen rubric   → concrete feedback (asking for steps if only a bare answer was given)
   Answer + judgment + stop      → saved via act / act --batch ("saved" is announced only after receipt)
-  Understanding confirmed       → [1] Closure note → [2] Feeling & doubt check → [3] Explicit consent for one next block
+  Latest answer judged correct  → [1] Explain what you got right → [2] Ask how it felt and whether questions remain
+                                → [3] Once this gate closes, name the next block and get your one-time consent for it
   ```
 - **Syncing useful Q&A into your handout**: When a classroom question answered via `question.answer` is worth keeping, setting `sync_to_handout=true` adds it into the managed Q&A section of `teaching_log.md` and returns its exact line link.
 - **Quick note vs. new block**: Short clarifications stay attached to the current block via `block.supplement.record`. If an explanation grows into a full multi-step proof or a missing textbook example, the teacher splits it cleanly into a new block with `lesson.prepare_next` inside the same session.
@@ -171,11 +172,11 @@ Explicit cloud exchange is only for an isolated remote chat that cannot reach yo
 
 Saving mid-lesson (with `act` or an atomic same-stream `act --batch`) never pauses or closes your class.
 
-When you are ready to stop—for example, *"Let's end here for today and save the rest for next time"*—closing follows a quiet, predictable sequence:
+Ending only this session preserves your activity and stopping point. To close the activity, the teacher follows these steps.
 
 1. The teacher runs read-only `close-prepare` (and may run coverage or score checks in parallel when your host supports subagents).
-2. The complete closing review is saved, and chat shows **at most 8 lines** of highlights for your confirmation.
-3. Once you confirm, `session.close` records your real study duration and learner-timezone study day in the ledger.
+2. The teacher saves the full review and shows **at most 8 lines** of highlights, remaining work and the proposed outcome. The proposal stays pending until you decide. Closing the activity requires your explicit agreement to that version and outcome.
+3. When you end the session, `session.close` separately records your real study duration and learner-timezone study day in the ledger.
 4. T2AG then runs `refresh_on_session_close`. It refreshes the top-level `README.md` and `memory.md`. When the session belongs to a course, it also refreshes the course index (`40_courses/README.md` in an English layout) and that course's own `README.md`. It updates their fingerprints in `.notebook-manifest.json`.
 
 If any of these pages has conflicting edits, `readable_pages` reports `VIEW_CONFLICT`. The refresh stops and your closing record stays saved.

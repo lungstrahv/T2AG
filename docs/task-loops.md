@@ -27,7 +27,7 @@
 [回路 3 · 课堂单步与保存 feedback-save]
 ● 冻结判据 + ticket.issue ─► handout_guided（log_first 用 classroom-reply 暂存并输出三行指路短卡；其余讲义模式用 lesson-stage）或 stepwise_qa（微步对话）
   ─► 若学生说「我思考一下」则零提示静默等待 ─► 原答判据反馈 + act/--batch 落盘（可选 sync_to_handout）
-  ─► 闭合声明 → 感受/疑问门 → 下一块唯一名称授权 ◉
+  ─► 最新作答判对后说明依据 → 必问感受与疑问 → 本块确认门闭合后，点名下一块并取得学生一次性授权 ◉
 
 [回路 4 · 习题、分级提示与科学验证 practice-hint]
 ● 仅展示当前题面保护独立尝试（多小问支持 criterion.subparts 拆步评分） ─► 概念提问不桥接原题 / 方向·资料·全解按题逐级授权
@@ -38,8 +38,9 @@
   ─► 分离抽查执行与正式周期计次（独立答对进周期 / 受助答对不冒充独立 / 剧透记污染） ─► 可随时以 comprehension-atlas 检视四维理解细度 ◉
 
 [回路 6 · 结课与局部刷新 save-close]
-● close-prepare 单快照对账 ─► 保存完整复盘 + 聊天展示至多 8 行要点 ─► 学生确认结课结论
-  ─► session.close 记真实时长与学习日 ─► 刷新根 README.md、memory.md（有关联课程时还刷新课程总目录与该课主页） ◉
+● 正式结课时用 close-prepare 对账 ─► 保存完整复盘 + 聊天展示至多 8 行要点 ─► activity.close.propose 存待确认提议
+  ─► 学生明确同意该版和结论后用 activity.close.confirm 结课 ◉
+● 结束会话另用 session.close 记真实时长与学习日 ─► 刷新根 README.md、memory.md（有关联课程时还刷新课程总目录与该课主页） ◉
 
 [回路 7 · 阅读、实践与多复利校准 reading-practice + methods]
 ● AR 低治理跨书阅读 / EG 持续实践各自留痕；区分纠错衰减链（债清退出+复发再入）与积累增强链（永不退出）：
@@ -76,7 +77,7 @@
 | `10_core` | [first-plan.md](skills/core/first-plan.md) | `builtin/first-plan` | `first-plan` | 首次认识学习者、方案确认与建课建组 / Onboarding & editable first plan |
 | `10_core` | [resume-source.md](skills/core/resume-source.md) | `builtin/resume-source` | `resume-source` | 恢复停点、当轮教材 Scope 实读与备课 / Exact recovery & session Scope reading |
 | `10_core` | [source-ocr.md](skills/core/source-ocr.md) | `builtin/source-ocr` | — | 原件导入、PNG 版式判定与防漏题核对 / Source assets, layout flags & PNG check |
-| `10_core` | [feedback-save.md](skills/core/feedback-save.md) | `builtin/feedback-save` | `feedback-save` | 单步呈现、三行短卡、判答保存与块间三门 / Block delivery, grading, save & 3 gates |
+| `10_core` | [feedback-save.md](skills/core/feedback-save.md) | `builtin/feedback-save` | `feedback-save` | 单步呈现、三行短卡、判答保存与块间过渡三步 / Block delivery, grading, save & three transition steps |
 | `10_core` | [practice-hint.md](skills/core/practice-hint.md) | `builtin/practice-hint` | `practice-hint` | 习题独立尝试保护、分级提示门与批改 / Exercise hint gate & per-problem review |
 | `10_core` | [save-close.md](skills/core/save-close.md) | `builtin/save-close` | `save-close` | 日常保存、8 行结课复盘与停课局部刷新 / Routine save, 8-line close & local refresh |
 | `10_core` | [retest.md](skills/core/retest.md) | `builtin/retest` | `retest` | 课首错题抽查、变式复测与独立计次 / Class-start checks & mistake-cycle credit |

@@ -497,6 +497,8 @@ def _resume_block(state, cursor, waiting_for, *, independent):
             answer = responses[-1]
             summary['response'] = {k: answer[k] for k in ('response_id', 'answer', 'criterion_id',
                                      'criterion_frozen_before_answer') if k in answer}
+            if (answer.get('recovery') or {}).get('frozen_before_response') is False:
+                summary['response']['criterion_frozen_before_answer'] = False
             judgments = block.get('judgments', [])[gate.get('judgments_from', 0):]
             judgment = next((j for j in reversed(judgments) if j.get('response_id') == answer.get('response_id')), None)
             if judgment and not independent:
@@ -1681,8 +1683,9 @@ def render(store, state, section='memory', identity=None, *, view_paths=None, la
         from t2ag_next.projections.progress import course_progress, progress_markdown
         text += progress_markdown(course_progress(state, identity), _language())
         aid = data.get('current_activity_id')
-        cursor = (get(state, 'cursor', aid, False) or {}) if aid else {}
         if aid:
+            from t2ag_next.service.state_queries import _effective_cursor
+            cursor = _effective_cursor(state, get(state, 'cursor', aid, False) or {})
             stop_view = {
                 'position': cursor.get('position'),
                 'waiting_for': human_waiting(cursor.get('waiting_for')) if cursor.get('waiting_for') else None,

@@ -10,11 +10,16 @@ _ACTION_CLAUSES = {
     'criterion.create': ('CL-BLOCK-04', 'Freeze the criterion and obtain actual permission before the answer.'),
     'ticket.issue': ('CL-DELIVERY-01', 'Choose handout delivery or work through the core in dialogue.'),
     'block.present': ('CL-BLOCK-03', 'Assess the actual answer with its frozen criterion and credit the help given.'),
-    'comprehension.assess': ('CL-BLOCK-03', 'Ask for feeling and questions before offering a new block.'),
     'block.supplement.record': ('CL-DELIVERY-02', 'Refresh the handout to include the extension.'),
     'activity.save': ('CL-SAVE-02', 'Resume at the saved stop with the current gate intact.'),
     'activity.close.propose': ('CL-CLOSE-01', 'Save the full review and ask for the actual closing decision.'),
 }
+_ASSESSMENT_HINTS = {
+    'ask_feeling': 'Ask for feeling and questions before offering a new block.',
+    'resolve_question': 'Address the open question before asking for a feeling again.',
+    'address_response': 'Stay on this block. Discuss the latest response and invite another answer.',
+}
+_PERMISSION_STOPS = {'authorization', 'ready', 'start'}
 
 
 def compact_teaching_rules(state, course):
@@ -33,20 +38,50 @@ def _nav(gate, skill, clause, step=None, constraints=()):
     return result
 
 
-def for_teaching(state, activity_id, session_id, waiting_for):
+def _issued_ticket(row):
+    return (row['kind'] == 'ticket' and row['data'].get('purpose') == 'next_block'
+            and row['data'].get('status') == 'issued')
+
+
+def _ticket_constraints():
+    return [{'code': 'issued_next_block_ticket', 'blocks': ['lesson.prepare_next']}]
+
+
+def _presentation_navigation():
+    return _nav('G.presentation', 'resume-source', 'CL-GUIDE-07',
+                constraints=_ticket_constraints())
+
+
+def _current_delivery(state, activity_id, ticket):
+    """Point to the presentation checks, without granting permission or planning a write."""
+    from t2ag_next.domains.course.shared import _unclosed_questions, digest
+
+    if ticket.get('activity_id') != activity_id or not ticket.get('block_id'):
+        return False
+    block = get(state, 'block', ticket['block_id'], False) or {}
+    return (block.get('activity_id') == activity_id and block.get('status') == 'planned'
+            and bool(block.get('body')) and ticket.get('body_sha256') == block.get('body_sha256')
+            and digest(block['body']) == ticket.get('body_sha256')
+            and not _unclosed_questions(state, activity_id, gate=True))
+
+
+def for_teaching(state, activity_id, session_id, waiting_for, *, learning_ready=False):
     constraints = []
     session = get(state, 'session', session_id, False) if session_id else None
     if session and session.get('status') == 'active' and session.get('activity_id') == activity_id:
-        if any(row['kind'] == 'ticket' and row['data'].get('session_id') == session_id
-               and row['data'].get('purpose') == 'next_block' and row['data'].get('status') == 'issued'
-               for row in state['objects'].values()):
-            constraints.append({'code': 'issued_next_block_ticket', 'blocks': ['lesson.prepare_next']})
-    if constraints or waiting_for == 'authorization':
-        return _nav('G.block_permission', 'resume-source', 'CL-GUIDE-06', constraints=constraints)
+        tickets = [row['data'] for row in state['objects'].values()
+                   if _issued_ticket(row) and row['data'].get('session_id') == session_id]
+        if tickets:
+            constraints = _ticket_constraints()
+        if (learning_ready and session.get('readiness') == 'ready' and len(tickets) == 1
+                and waiting_for in _PERMISSION_STOPS and _current_delivery(state, activity_id, tickets[0])):
+            return _presentation_navigation()
     if waiting_for in {'confirmation', 'comprehension', 'feeling', 'questions'}:
         return _nav('G.block_confirmation', 'feedback-save', 'CL-BLOCK-03', constraints=constraints)
     if waiting_for in {'confirm_close', 'recover_missing_close_body'}:
         return _nav('G.close', 'save-close', 'CL-SAVE-02', constraints=constraints)
+    if waiting_for == 'authorization' and not constraints:
+        return _nav('G.block_permission', 'resume-source', 'CL-GUIDE-06')
     return _nav('G.resume', 'resume-source', 'CL-ENTRY-03', constraints=constraints)
 
 
@@ -74,29 +109,40 @@ def after_commit(request, result):
             if w not in existing:
                 existing.append(w)
     if request.get('action') == '__journal_batch__':
-        cursor = next((row['data'] for row in reversed(result.get('effects', [])) if row['kind'] == 'cursor'), None)
-        if cursor:
+        steps = request.get('payload', {}).get('steps', [])
+        last = steps[-1] if steps else {}
+        effects = result.get('effects', [])
+        cursor = next((row['data'] for row in reversed(effects) if row['kind'] == 'cursor'), None)
+        nav = _batch_ticket_navigation(steps, result)
+        if nav is None and cursor:
             waiting = cursor.get('waiting_for')
             if waiting in {'confirmation', 'comprehension', 'feeling', 'questions'}:
                 nav = _nav('G.block_confirmation', 'feedback-save', 'CL-BLOCK-03')
+                if last.get('action') == 'comprehension.assess':
+                    _assessment_hint(nav, last, cursor)
             elif waiting in {'confirm_close', 'recover_missing_close_body'}:
                 nav = _nav('G.close', 'save-close', 'CL-CLOSE-01')
             else:
                 nav = _nav('G.block_permission' if waiting == 'authorization' else 'G.resume',
                            'resume-source', 'CL-BATCH-01')
-            if warnings:
-                nav['warnings'] = list(warnings)
-            return nav
-        for step in reversed(request.get('payload', {}).get('steps', [])):
-            navigation = after_commit(step, result)
-            if navigation is not None:
-                if warnings and 'warnings' not in navigation:
-                    navigation['warnings'] = list(warnings)
-                return navigation
-        return None
+        elif nav is None:
+            for step in reversed(steps):
+                if step.get('action') == 'ticket.issue':
+                    continue  # Only a matching final ticket effect can guide delivery.
+                nav = after_commit(step, result)
+                if nav is not None:
+                    break
+        if warnings and nav is not None:
+            nav['warnings'] = list(warnings)
+        return nav
     navigation = _after_commit(request, result)
     action = request.get('action')
+    if action == 'ticket.issue' and not navigation:
+        return None
     clause = _ACTION_CLAUSES.get(action)
+    if action == 'comprehension.assess':
+        cursor = next((row['data'] for row in result.get('effects', []) if row['kind'] == 'cursor'), {})
+        _assessment_hint(navigation, request, cursor)
     if action == 'criterion.create' and request.get('payload', {}).get('target_kind') != 'block':
         clause = None
     if clause:
@@ -107,15 +153,54 @@ def after_commit(request, result):
     return navigation
 
 
+def _ticket_matches(payload, row):
+    ticket = row['data']
+    return (ticket.get('activity_id') and row.get('id') and row['id'] == payload.get('ticket_id')
+            and all(ticket.get(k) and ticket[k] == payload.get(k)
+                    for k in ('session_id', 'block_id', 'body_sha256')))
+
+
+def _batch_ticket_navigation(steps, result):
+    """Only a same-activity note is known to leave the issued stop unchanged."""
+    effects = result.get('effects', [])
+    issued = {row['id']: row for row in effects if _issued_ticket(row) and row.get('id')}
+    if not issued:
+        return None
+    for index, step in enumerate(steps):
+        if step.get('action') != 'ticket.issue':
+            continue
+        payload = step.get('payload') or {}
+        row = issued.get(payload.get('ticket_id'))
+        if not row or not _ticket_matches(payload, row):
+            continue
+        aid = row['data']['activity_id']
+        if all(s['action'] == 'activity.save' and s['payload'].get('id') == aid for s in steps[index + 1:]):
+            delivery = after_commit(step, result)
+            if delivery:
+                return delivery
+        return _nav('G.resume', 'resume-source', 'CL-ENTRY-03', constraints=_ticket_constraints())
+    return None
+
+
+def _assessment_hint(nav, request, cursor):
+    summary = _ASSESSMENT_HINTS.get(cursor.get('next_action'))
+    if summary and cursor.get('block_id') and cursor['block_id'] == request.get('payload', {}).get('block_id'):
+        nav['next_clause'] = {'id': 'CL-BLOCK-03', 'summary': summary}
+
+
 def _after_commit(request, result):
     """Use only confirmed effects; never reread a later snapshot as this receipt."""
     action = request.get('action', '')
     effects = result.get('effects', [])
     if action == 'ticket.issue':
-        issued = any(row['kind'] == 'ticket' and row['data'].get('purpose') == 'next_block'
-                     and row['data'].get('status') == 'issued' for row in effects)
-        constraints = [{'code': 'issued_next_block_ticket', 'blocks': ['lesson.prepare_next']}] if issued else []
-        return _nav('G.presentation', 'resume-source', 'CL-GUIDE-07', constraints=constraints)
+        issued = [row for row in effects if _issued_ticket(row)]
+        payload = request.get('payload')
+        if len(issued) == 1 and (payload is None or _ticket_matches(payload, issued[0])):
+            aid = issued[0]['data'].get('activity_id')
+            if all(e.get('id') == aid and e['data'].get('waiting_for') in _PERMISSION_STOPS
+                   for e in effects if e['kind'] == 'cursor'):
+                return _presentation_navigation()
+        return None
     if action in {'block.present', 'comprehension.submit', 'comprehension.record', 'comprehension.correct',
                   'comprehension.assess', 'comprehension.attribute_retrospective'}:
         return _nav('G.block_confirmation', 'feedback-save', 'CL-BLOCK-03')

@@ -252,5 +252,10 @@ def teaching_context(state, result, student, scope, session_id, level):
             result[name] = [{k: v for k, v in row.items() if k in {"id", "kind", "status", "scope", "course_id", "reading_id", "title", "testable_prediction", "claim", "owner", "confirmation_status", "method_scope", "inspect", "discovery_is_not_consumption", "available_for_use", "unavailable_reason", "truncated_fields"}}
                             for row in result[name]]
     from .navigation import for_teaching
-    result['gate_navigation'] = for_teaching(state, activity_id, session_id, result['waiting_for'])
+    result['gate_navigation'] = for_teaching(state, activity_id, session_id, result['waiting_for'],
+                                             learning_ready=result['learning_ready'])
+    if result['gate_navigation']['gate'] == 'G.presentation':
+        # Issuing a ticket preserves the saved stop. Only this session can act on it.
+        result['waiting_for'] = 'ready'
+        cursor.update(waiting_for='ready', next_action='deliver_authorized_block')
     return _size(result, state)

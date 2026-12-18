@@ -94,7 +94,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 
 ---
 
-## Diagram 3 · Dual Classroom Single-Step Loop, Three Gates & Quiet-Thinking Branch
+## Diagram 3 · Dual Classroom Single-Step Loop, Three Transition Steps & Quiet-Thinking Branch
 
 <!-- FLOW:classroom_dual_loop -->
 ```text
@@ -151,10 +151,14 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
    │
    ◇ Is comprehension confirmed (the sole hard requirement for proceeding)?
    ├─ No  ─→ guide on the specific gap or advance the hint ladder; stay on the current block
-   └─ Yes ─→ pass through all THREE block-transition gates in order (never jump straight to the next block):
-            ├─ Gate 1 · Closure statement: explicitly announce the confirmation gate is closed and state the basis
-            ├─ Gate 2 · Feeling / question gate: ask how the step felt and whether any doubts remain (carried open doubts stay visible)
-            └─ Gate 3 · Next-block authorization gate: name the single next block title and await explicit one-shot consent
+   └─ Yes ─→ One confirmation gate for this block, three steps in the transition
+            ├─ ① State what the learner got right in the latest answer
+            ├─ ② Always ask how the step felt and whether questions remain. The gate closes when all three requests are met
+            │     ├─ Record questions with question.open. After answering, use question.close only when the learner confirms resolution
+            │     └─ For unstated feedback or questions to carry forward, the teacher may give a reason and close this gate
+            │        with block.confirm outcome="proceed". Carried questions stay open for review at activity close
+            └─ ③ Once this gate closes, name the next block and obtain one-shot learner consent for it.
+                  Use clear permission already given for that block this turn without asking again
 │
 ◉ Loop to the next block while blocks remain; when all blocks close and the learner agrees, enter Diagram 5
 ```
@@ -206,16 +210,24 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  (Note: ordinary mid-lesson saves never pause or close an activity; after gov.maintenance.complete, start a fresh
 │   conversation before resuming class so maintenance context never crowds classroom attention)
 │
-▼ Run read-only close-prepare <activity>
+◇ Ending only this session? Yes ─→ go straight to session.close below, preserving the activity and stopping point
+▼ To close the activity, run read-only close-prepare <activity>
 │  └─ Gather covered blocks, remaining items, assessment summary, carried open questions, and deferred blocks from one
 │     snapshot (read-only subagents may verify coverage and draft the review in parallel when supported by the host)
 │
 ▼ Save the complete closing review and show **at most 8 lines** of key points in chat (with a pointer to the full text)
 │
-◇ Does the learner confirm closure (completed / incomplete), revise the review, or keep studying?
-├─ Keep studying ─→ leave the session open and stay at the exact stop
-├─ Revise review ─→ update the review and re-confirm against the revised text
-└─ Confirm close ─→ main agent commits session.close serially (recording start time, duration, and learner-timezone day)
+▼ Show the proposed outcome (completed / closed_incomplete) and remaining work
+│  └─ Resolve open questions before marking completed, or close incomplete and retain them
+▼ activity.close.propose saves the review and outcome shown as a pending proposal (pending_close)
+◇ What does the learner decide about this version?
+├─ Keep studying ─→ use the learner's explicit decision to withdraw this version with activity.close.withdraw and resume
+├─ Revise review ─→ reconcile the evidence, show the new version, submit it again and await the learner's decision
+├─ No clear consent ─→ keep the proposal pending and stop here
+└─ Explicit consent to this version and outcome ─→ confirm the activity close with activity.close.confirm
+│
+◇ End this session too? No ─→ keep the session open and stop here
+▼ To end the session, use session.close separately (recording start time, duration, and learner-timezone day)
 │
 ▼ Once the stop and study time are safely committed, projections/views.refresh_on_session_close refreshes key pages in place:
 │  ├─ 1. Load existing .notebook-manifest.json and target ONLY the minimal subset:
@@ -361,8 +373,9 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ├─ [Four-Line Gate Directed Graph: authority & verification across classroom, files, code, and boundaries]
 │  │
 │  ├─ Line A · Teaching Gates (how one classroom turn advances · owned by runtime-entry.md / entry-teaching.md)
-│  │  ├─ ① Comprehension gate ─────── governs QUALITY: learner must satisfy the frozen rubric (delete ① -> wrong answers pass)
-│  │  ├─ ② Feeling / question gate ── governs UNSAID DOUBTS: wait for learner reply; carried open questions stay visible at close
+│  │  ├─ ① Block confirmation gate ── comprehension requires a correct judgment of the latest answer under the frozen rubric
+│  │  ├─ ② Always ask about feelings and questions within that gate. Record actual questions first.
+│  │  │     See the proceed branch in Diagram 3 for unstated feedback and carrying open questions
 │  │  ├─ ③ Next-block consent gate ── governs CONTROL: one block per turn, "continue" is one-shot and expires on use (delete ③ -> agent runs away)
 │  │  ├─ ④ Exercise Hint Gate ─────── the sole LEARNER-TOGGLED gate: per-problem, per-tier ladder consent
 │  │  └─ ⑤ Gate trace ─────────────── NOT a gate, but the append-only audit trail recorded in transactions.jsonl

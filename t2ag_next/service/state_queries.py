@@ -85,15 +85,42 @@ def _group_display_day(student):
                 "timezone_status":"unavailable" if name else "unknown"}
 
 
+def _has_identified_response(cursor, block):
+    """Older reading snapshots can retain answer text without a response identity."""
+    responses = block.get("responses", [])
+    start = (cursor.get("gate") or {}).get("responses_from", 0)
+    return len(responses) > start and bool(responses[-1].get("response_id"))
+
+
 def _effective_cursor(state, cursor):
-    """Resolve evidence classification while leaving the saved teaching stop intact."""
+    """Resolve the current gate from its block without rewriting the saved stop."""
+    from t2ag_next.domains.course.learning import OPEN_GATES, _gate_judgment
+
     result = deepcopy(cursor)
     refs = [attribution.effective_evidence_ref(state, ref) for ref in cursor.get("evidence_refs", [])]
     if "evidence_refs" in cursor:
         result["evidence_refs"] = refs
+    if cursor.get("waiting_for") in OPEN_GATES and cursor.get("block_id"):
+        block = get(state, "block", cursor["block_id"], False)
+        if block is not None:
+            # A new gate can inherit the old cursor, and submit writes only the block.
+            identified = _has_identified_response(cursor, block)
+            judgment = _gate_judgment(cursor, block) if identified else None
+            if judgment:
+                result["judgement"] = judgment
+            else:
+                result.pop("judgement", None)
+                if identified:
+                    result["next_action"] = "judge_response"
+            return result
     judgment = result.get("judgement")
     if judgment:
-        ref = next((ref for ref in refs if ref.get("response_id") == judgment.get("response_id")), None)
+        block_id = judgment.get("vector", {}).get("episode", {}).get("id")
+        if block_id and block_id != cursor.get("block_id"):
+            result.pop("judgement")
+            return result
+        ref = next((ref for ref in refs if ref.get("response_id") == judgment.get("response_id")
+                    and (not block_id or ref.get("block_id") == block_id)), None)
         if ref and ref.get("recovery"):
             judgment.update(recovery=deepcopy(ref["recovery"]), evidence_class="retrospective_evaluation", independent=False)
     return result

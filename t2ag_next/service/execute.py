@@ -54,9 +54,36 @@ def _saved_result(instance, request, result, *, batch_steps=()):
     result["learner"] = {"saved": True, "message": "Dialogue saved." if neutral else "Progress saved."}
     result["readable_pages"] = {"status": "not_requested", "refreshed": False}
     committed_steps = list(batch_steps) if batch_steps else ([request] if not result.get("replayed") else [])
-    judgments = [e["data"].get("judgement") for e in result.get("effects", []) if e["kind"] == "cursor"]
-    if any(judgments):
-        result["learner"]["judgement"] = next(j for j in judgments if j)
+    # Use only committed effects and the submitted steps, including on replay.
+    from t2ag_next.domains.course.learning import OPEN_GATES, _gate_judgment
+    from .state_queries import _has_identified_response
+    effects = result.get("effects", [])
+    blocks = {e["id"]: e["data"] for e in effects if e["kind"] == "block"}
+    for effect in effects:
+        if effect["kind"] != "cursor" or not effect["data"].get("judgement"):
+            continue
+        cursor = effect["data"]
+        block_id = cursor.get("block_id")
+        if cursor.get("waiting_for") not in OPEN_GATES and request.get("action") == "__journal_batch__":
+            # Closing a revisit returns the cursor to another block. Attribute a
+            # grade made in this batch to its own block, never to that return point.
+            grade = cursor["judgement"]
+            origin = grade.get("vector", {}).get("episode", {}).get("id")
+            if origin and any(step["action"] in {"comprehension.assess", "comprehension.record",
+                                                 "comprehension.correct", "comprehension.recover"}
+                              and step["payload"].get("block_id") == origin
+                              and step["payload"].get("response_id") == grade.get("response_id")
+                              for step in request["payload"]["steps"]):
+                block_id = origin
+        block = blocks.get(block_id)
+        if not block or (block.get("status") == "deferred" and cursor.get("waiting_for") not in OPEN_GATES):
+            continue
+        if not _has_identified_response(cursor, block):
+            continue
+        judgment = _gate_judgment(cursor, block)
+        if judgment and all(judgment.get(k) == cursor["judgement"].get(k) for k in ("criterion_id", "response_id")):
+            result["learner"]["judgement"] = judgment
+            break
     if request.get("action") == "attempt.submit":
         attempt = next((e["data"] for e in result.get("effects", []) if e["kind"] == "attempt"), None)
         exercise = next((e["data"] for e in result.get("effects", []) if e["kind"] == "exercise"), {})
