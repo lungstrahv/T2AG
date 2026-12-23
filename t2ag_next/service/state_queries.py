@@ -160,7 +160,8 @@ def resume_versions(state, course_id, activity_id, session_id, block_ids, questi
         data = row["data"]
         if data.get("course_id") == course_id and (
                 row["kind"] == "retest_plan"
-                and (data.get("execution") or {}).get("status") in {"running", "paused"}):
+                and ((data.get("execution") or {}).get("status") in {"running", "paused"}
+                     or data.get("group_id") and data.get("status") == "pending")):
             keys.add(("retest_plan", row["id"]))
     names = sorted(f"{kind}/{identity}" for kind, identity in keys if identity)
     return {name: objects[name]["version"] for name in names if name in objects}

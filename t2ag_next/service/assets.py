@@ -11,6 +11,7 @@ PDF page labels are metadata, distinct from visually verified printed labels.
 from __future__ import annotations
 
 from contextlib import contextmanager
+from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from copy import deepcopy
 import hashlib
 import importlib
@@ -21,6 +22,7 @@ from pathlib import Path
 import re
 import stat
 import struct
+import tempfile
 import time
 import uuid
 import zlib
@@ -31,6 +33,8 @@ from t2ag_next.core.model import DomainError, get, require
 _FORMAT = "t2ag.page-cache.v1"
 _SHA = re.compile(r"[a-f0-9]{64}\Z")
 _PNG = b"\x89PNG\r\n\x1a\n"
+_REPAIRABLE = {"CACHE_IMAGE_MISSING", "CACHE_IMAGE_CORRUPT", "PNG_INVALID", "PNG_UNSUPPORTED",
+               "PPI_MISSING", "PPI_MISMATCH", "PAGE_RENDER_GEOMETRY"}
 
 
 def _digest(value):
@@ -342,59 +346,296 @@ def _image(cache, record):
     return data
 
 
-def prewarm_pages(instance, source_id, page_indices, *, dpi=300, max_pixels=40000000, repair=False):
+def _peak_memory_bytes():
+    """Process high-water RSS, not an estimate of Python allocations."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+            class Counters(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+                    (name, ctypes.c_size_t) for name in ("PeakWorkingSetSize", "WorkingSetSize",
+                    "QuotaPeakPagedPoolUsage", "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+                    "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+            counters = Counters()
+            counters.cb = ctypes.sizeof(counters)
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.GetCurrentProcess.restype = wintypes.HANDLE
+            api = ctypes.WinDLL("psapi", use_last_error=True).GetProcessMemoryInfo
+            api.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+            if api(kernel.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+                return counters.PeakWorkingSetSize
+        else:
+            import resource
+            import sys
+            value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            return value if sys.platform == "darwin" else value * 1024
+    except (ImportError, OSError, AttributeError):
+        pass
+    return None
+
+
+@contextmanager
+def _cache_lock(cache, timings, phase):
+    requested = time.perf_counter()
+    with Journal(cache)._lock():
+        acquired = time.perf_counter()
+        row = {"phase": phase, "requested": requested, "acquired": acquired}
+        try:
+            yield
+        finally:
+            row.update(released=time.perf_counter(), wait_seconds=acquired - requested)
+            row["held_seconds"] = row["released"] - acquired
+            timings.append(row)
+
+
+def _render_candidate(content, number, dpi, target):
+    """Worker owns its document and candidate; it never opens a journal/index."""
+    started = time.perf_counter()
+    backend = _backend()
+    try:
+        with backend.open(stream=content, filetype="pdf") as doc:
+            page = doc.load_page(number - 1)
+            data = page.get_pixmap(dpi=dpi, colorspace=backend.csRGB, alpha=False).tobytes("png")
+            check = verify_ppi(data, page.rect.width, page.rect.height, dpi)
+        with open(target, "xb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        return {"ok": True, "path": target, "sha256": hashlib.sha256(data).hexdigest(),
+                "bytes": len(data), "ppi": check, "pdf_page_index": number,
+                "started": started, "finished": time.perf_counter(), "pid": os.getpid(),
+                "process_peak_rss_bytes": _peak_memory_bytes()}
+    except Exception as error:
+        return {"ok": False, "code": getattr(error, "code", "PDF_RENDER_FAILED"),
+                "message": str(error), "pdf_page_index": number, "started": started,
+                "finished": time.perf_counter(), "pid": os.getpid(),
+                "process_peak_rss_bytes": _peak_memory_bytes()}
+
+
+def _compute_candidates(content, jobs, workers):
+    if workers == 1:
+        return [_render_candidate(content, *job) for job in jobs]
+    # Bound submitted source-byte copies as well as live document handles.
+    results, pending, remaining = [], {}, iter(jobs)
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        def submit():
+            job = next(remaining, None)
+            if job is not None:
+                try:
+                    pending[pool.submit(_render_candidate, content, *job)] = job[0]
+                except Exception as error:
+                    for missed in (job, *remaining):
+                        results.append({"ok": False, "code": "PDF_WORKER_FAILED", "message": str(error),
+                                        "pdf_page_index": missed[0]})
+        for _ in range(workers):
+            submit()
+        while pending:
+            finished, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in finished:
+                number = pending.pop(future)
+                try:
+                    results.append(future.result())
+                except Exception as error:
+                    results.append({"ok": False, "code": "PDF_WORKER_FAILED", "message": str(error),
+                                    "pdf_page_index": number})
+                # A broken pool cannot accept replacements. Record the remaining
+                # pages explicitly; the caller can run the ordinary serial path.
+                submit()
+    return results
+
+
+def _registered_candidates(instance, state, source_id, pages, numbers, scratch):
+    """Read canonical PNGs without a cache lock, using complete render provenance.
+
+    Legacy profile/DPI fields alone do not identify an engine version. They
+    remain readable but do not qualify for this optimization. Rejections are
+    diagnostics about reuse only, never new source or page facts.
+    """
+    from t2ag_next.domains.course.learning import validate_current_page
+
+    store, candidates, rejected = Journal(instance), {}, []
+    for number in numbers:
+        head = get(state, "page_head", f"{source_id}/{number}", False)
+        if not head:
+            continue
+        identity = head.get("page_id")
+        try:
+            page = validate_current_page(state, identity)
+            require(page.get("source_id") == source_id and page.get("pdf_page_index") == number,
+                    "REGISTERED_RENDER_IDENTITY", "The current registered page belongs to another source or physical page.")
+            params, geometry = pages[number]["parameters"], pages[number]["geometry"]
+            require(page.get("render_parameters") == params,
+                    "REGISTERED_RENDER_PROVENANCE", "Exact source, physical page, engine/version and render configuration evidence is required.")
+            require(page.get("render_profile") == params["render_profile"] and page.get("ppi") == params["dpi"]
+                    and page.get("media_box_points") == [geometry["width_points"], geometry["height_points"]],
+                    "REGISTERED_RENDER_GEOMETRY", "Registered geometry and density must match the whole current PDF page.")
+            digest = page.get("render_blob_sha256")
+            require(isinstance(digest, str) and _SHA.fullmatch(digest),
+                    "REGISTERED_RENDER_MISSING", "This current page has no canonical PNG.")
+            # read_blob takes the instance lock. This entire function runs
+            # after cache lookup released its lock and before publication.
+            data = store.read_blob(digest)
+            check = verify_ppi(data, geometry["width_points"], geometry["height_points"], params["dpi"])
+            require(page.get("render_bytes") == len(data)
+                    and page.get("pixel_width") == check["width_pixels"]
+                    and page.get("pixel_height") == check["height_pixels"],
+                    "REGISTERED_RENDER_GEOMETRY", "Canonical PNG bytes and dimensions differ from their page registration.")
+            target = Path(scratch) / f"registered-{number}.png"
+            _atomic(target, data)
+            candidates[number] = {"ok": True, "path": str(target), "sha256": digest, "bytes": len(data),
+                "origin": "registered_page", "registered_page_id": identity,
+                "registered_page_version": state["objects"][f"page/{identity}"]["version"],
+                "registered_head_version": state["objects"][f"page_head/{source_id}/{number}"]["version"]}
+        except DomainError as error:
+            rejected.append({"pdf_page_index": number, "page_id": identity, "code": error.code,
+                             "message": error.message})
+    return candidates, rejected
+
+
+def _registration_render(record):
+    """Candidate page.register fields, not registration or source-consumption evidence."""
+    return {"render_blob_sha256": record["sha256"], "render_bytes": record["bytes"],
+            "render_profile": record["parameters"]["render_profile"],
+            "render_parameters": deepcopy(record["parameters"]),
+            "pixel_width": record["ppi"]["width_pixels"], "pixel_height": record["ppi"]["height_pixels"],
+            "media_box_points": [record["geometry"]["width_points"], record["geometry"]["height_points"]],
+            "ppi": record["parameters"]["dpi"]}
+
+
+def prewarm_pages(instance, source_id, page_indices, *, dpi=300, max_pixels=40000000, repair=False,
+                  workers=1, memory_budget_mb=256):
     require(type(dpi) is int and 200 <= dpi <= 600, "PPI_RANGE", "Use 300 DPI by default; explicit profiles may range from 200 to 600 DPI.")
     require(type(max_pixels) is int and 0 < max_pixels <= 40000000, "PIXEL_LIMIT", "Use a render limit of one to forty million pixels.")
     require(type(repair) is bool, "CACHE_REPAIR", "Cache repair must be an explicit boolean.")
+    require(type(workers) is int and 1 <= workers <= 32, "RENDER_WORKERS", "Use one to 32 render workers; one disables concurrency.")
+    require(type(memory_budget_mb) is int and memory_budget_mb > 0, "RENDER_MEMORY", "Provide a positive memory budget in MiB.")
+    started, locks = time.perf_counter(), []
     cache = _cache(instance)
-    with _pdf(instance, source_id) as (doc, backend, state, _, digest):
+    cache.mkdir(parents=True, exist_ok=True)
+    with _pdf(instance, source_id) as (doc, backend, state, _, digest), \
+            tempfile.TemporaryDirectory(prefix=".hits-", dir=cache) as hit_scratch:
         indices = _pages(page_indices, doc.page_count)
-        records = []
-        # A separate OS-released lock serializes this derived cache only; no
-        # journal transaction lock is held throughout slow rendering.
-        with Journal(cache)._lock():
+        # Validate every requested geometry before starting any rendering.
+        pages, hits, hit_candidates, missing, repairs = {}, {}, {}, [], set()
+        for number in indices:
+            page = doc.load_page(number - 1)
+            pixels = math.ceil(page.rect.width * dpi / 72) * math.ceil(page.rect.height * dpi / 72)
+            require(pixels <= max_pixels, "PIXEL_LIMIT", "Requested whole-page rendering exceeds the explicit pixel limit.")
+            params = _parameters(digest, number, dpi, backend.VersionBind)
+            pages[number] = {"parameters": params, "geometry": _geometry(page, number), "pixels": pixels}
+        # Only immutable verified source bytes cross a process boundary.
+        content = Journal(instance).read_blob(digest)
+        with _cache_lock(cache, locks, "lookup"):
             index = _index(cache)
             for number in indices:
-                page = doc.load_page(number - 1)
-                geometry = _geometry(page, number)
-                require(math.ceil(page.rect.width * dpi / 72) * math.ceil(page.rect.height * dpi / 72) <= max_pixels,
-                        "PIXEL_LIMIT", "Requested whole-page rendering exceeds the explicit pixel limit.")
-                params = _parameters(digest, number, dpi, backend.VersionBind)
-                identity = _digest(params)
+                spec = pages[number]
+                identity = _digest(spec["parameters"])
                 old = index["entries"].get(identity)
-                repaired = False
                 if old:
                     try:
                         data = _image(cache, old)
-                        check = verify_ppi(data, page.rect.width, page.rect.height, dpi)
+                        geometry = spec["geometry"]
+                        verify_ppi(data, geometry["width_points"], geometry["height_points"], dpi)
                     except DomainError as exc:
-                        repairable = {"CACHE_IMAGE_MISSING", "CACHE_IMAGE_CORRUPT", "PNG_INVALID", "PNG_UNSUPPORTED", "PPI_MISSING", "PPI_MISMATCH", "PAGE_RENDER_GEOMETRY"}
-                        if not repair or exc.code not in repairable:
+                        if not repair or exc.code not in _REPAIRABLE:
                             raise
-                        old, repaired = None, True
+                        old = None
+                        repairs.add(number)
                 if old:
-                    record = deepcopy(old)
-                    record["reused"] = True
+                    hits[number] = deepcopy(old)
+                    # A short-lived verified copy survives cache GC without
+                    # holding either lock during subsequent work.
+                    target = Path(hit_scratch) / f"{number}.png"
+                    _atomic(target, data)
+                    hit_candidates[number] = {"ok": True, "path": str(target),
+                                              "sha256": old["sha256"], "bytes": old["bytes"]}
                 else:
-                    try:
-                        pixmap = page.get_pixmap(dpi=dpi, colorspace=backend.csRGB, alpha=False)
-                        data = pixmap.tobytes("png")
-                    except Exception as exc:
-                        raise DomainError("PDF_RENDER_FAILED", "Whole-page rendering failed; no teaching scan was recorded.") from exc
-                    check = verify_ppi(data, page.rect.width, page.rect.height, dpi)
-                    record = {"parameters": params, "file": identity + ".png", "sha256": hashlib.sha256(data).hexdigest(),
-                              "bytes": len(data), "created_at_unix": time.time(), "geometry": geometry,
-                              "ppi": check, "source_object_version": state["objects"]["source/" + source_id]["version"]}
-                    _atomic(cache / record["file"], data)
-                    index["entries"][identity] = record
-                    _atomic(cache / "index.json", json.dumps(index, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False).encode() + b"\n")
-                    record = deepcopy(record)
-                    record["reused"] = False
-                record.update(cache_key=identity, cache_path=str(cache / record["file"]), ppi=check, repaired=repaired,
+                    missing.append(number)
+        registered, rejected_registered = _registered_candidates(instance, state, source_id, pages, missing, hit_scratch)
+        missing = [number for number in missing if number not in registered]
+        per_worker = max((pages[n]["pixels"] * 16 + len(content) + 32 * 1024 * 1024 for n in missing), default=1)
+        actual_workers = min(workers, max(1, len(missing)), max(1, memory_budget_mb * 1024 * 1024 // per_worker))
+        results, records, recomputed, published = [], [], 0, 0
+        with tempfile.TemporaryDirectory(prefix=".render-", dir=cache) as scratch:
+            jobs = [(n, dpi, str(Path(scratch) / f"{n}.png")) for n in missing]
+            try:
+                results = _compute_candidates(content, jobs, actual_workers)
+            except (OSError, RuntimeError) as error:
+                results = [{"ok": False, "code": "PDF_WORKER_FAILED", "message": str(error),
+                            "pdf_page_index": number} for number in missing]
+            candidates = {**registered, **{row["pdf_page_index"]: row for row in results}}
+            # Reload the latest index, preserving other writers' increments. GC
+            # retains its existing cache -> journal lock order; we hold no journal lock.
+            with _cache_lock(cache, locks, "publish"):
+                index = _index(cache)
+                for number in indices:
+                    spec, candidate = pages[number], candidates.get(number)
+                    identity = _digest(spec["parameters"])
+                    old = index["entries"].get(identity)
+                    if old:
+                        try:
+                            data = _image(cache, old)
+                            check = verify_ppi(data, spec["geometry"]["width_points"], spec["geometry"]["height_points"], dpi)
+                        except DomainError as error:
+                            if not repair or error.code not in _REPAIRABLE:
+                                raise
+                            old = None
+                            repairs.add(number)
+                    if old:
+                        require(not candidate or not candidate["ok"] or old["sha256"] == candidate["sha256"],
+                                "CACHE_CONTENT_CONFLICT", "The same cache key has different validated image bytes; no image was overwritten.")
+                        record = deepcopy(old)
+                        record["reused"] = True
+                        record["reuse_origin"] = "cache"
+                    else:
+                        # A valid hit can be evicted between lookup and publish.
+                        # Restore the verified private copy without rendering in a lock.
+                        if candidate is None and number in hits:
+                            candidate = hit_candidates[number]
+                            recomputed += 1
+                        if not candidate or not candidate["ok"]:
+                            records.append({"pdf_page_index": number, "status": "failed", **(candidate or {
+                                "ok": False, "code": "PDF_WORKER_FAILED", "message": "No candidate returned."})})
+                            continue
+                        data = Path(candidate["path"]).read_bytes()
+                        require(hashlib.sha256(data).hexdigest() == candidate["sha256"] and len(data) == candidate["bytes"],
+                                "CACHE_CANDIDATE_CHANGED", "A rendered candidate changed before publication.")
+                        check = verify_ppi(data, spec["geometry"]["width_points"], spec["geometry"]["height_points"], dpi)
+                        record = {"parameters": spec["parameters"], "file": identity + ".png", "sha256": candidate["sha256"],
+                                  "bytes": len(data), "created_at_unix": time.time(), "geometry": spec["geometry"],
+                                  "ppi": check, "source_object_version": state["objects"]["source/" + source_id]["version"]}
+                        _atomic(cache / record["file"], data)
+                        index["entries"][identity] = record
+                        _atomic(cache / "index.json", json.dumps(index, ensure_ascii=False, sort_keys=True, indent=2, allow_nan=False).encode() + b"\n")
+                        published += 1
+                        record = deepcopy(record)
+                        record["reused"] = candidate.get("origin") == "registered_page" or number in hits
+                        record["reuse_origin"] = candidate.get("origin", "cache" if number in hits else None)
+                        if candidate.get("origin") == "registered_page":
+                            record.update({name: candidate[name] for name in (
+                                "registered_page_id", "registered_page_version", "registered_head_version")})
+                    record.update(ok=True, status="passed", cache_key=identity, cache_path=str(cache / record["file"]), ppi=check, repaired=number in repairs,
                               printed_page_label=None, current_session_consumed=False, teaching_scan_complete=False)
-                records.append(record)
-        return {"ok": True, "source_sha256": digest, "content_hash_verified": True, "pages": records,
+                    record["page_registration_render"] = _registration_render(record)
+                    records.append(record)
+        intervals = [{k: v for k, v in row.items() if k not in {"path", "sha256", "bytes", "ppi", "message"}} for row in results]
+        return {"ok": all(row["ok"] for row in records), "source_sha256": digest, "content_hash_verified": True, "pages": records,
                 "authority": "derived_render_cache", "teaching_scan_complete": False,
+                "delivery_authorization": "not_granted; recheck current activity before actual delivery",
+                "metrics": {"workers_requested": workers, "workers_used": actual_workers,
+                            "memory_budget_mb": memory_budget_mb, "estimated_worker_bytes": per_worker,
+                            "cache_hits": len(hits), "rendered_pages": len(results), "recomputed_pages": 0,
+                            "registered_image_candidates": len(registered),
+                            "registered_image_reuses": sum(row.get("reuse_origin") == "registered_page" for row in records),
+                            "registered_image_rejections": rejected_registered,
+                            "restored_evicted_hits": recomputed,
+                            "published_pages": published,
+                            "failed_pages": [row["pdf_page_index"] for row in records if not row["ok"]],
+                            "compute_intervals": intervals, "cache_lock_intervals": locks,
+                            "parent_process_peak_rss_bytes": _peak_memory_bytes(),
+                            "memory_scope": "per-process lifetime high-water RSS; not simultaneous aggregate peak",
+                            "wall_seconds": time.perf_counter() - started},
                 "canonical_blob_installation": "not performed; a verified page-registration consumer may install the PNG separately"}
 
 

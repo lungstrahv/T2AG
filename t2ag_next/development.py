@@ -27,6 +27,69 @@ QUICK_TEST_MODULES = (
 )
 
 
+# Selected runs keep unittest's command-line output. Isolated tier workers
+# also report each test's identity and outcome for the serial comparison.
+_WORKER_SCRIPT = r"""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+
+def _run(tests, report, module):
+    test_ids = []
+    events = []
+
+    class Result(unittest.TextTestResult):
+        def startTest(self, test):
+            test_ids.append(test.id())
+            super().startTest(test)
+
+        def addSuccess(self, test):
+            events.append((test.id(), 'passed'))
+            super().addSuccess(test)
+
+        def addSkip(self, test, reason):
+            events.append((test.id(), 'skipped'))
+            super().addSkip(test, reason)
+
+        def addFailure(self, test, err):
+            events.append((test.id(), 'failure'))
+            super().addFailure(test, err)
+
+        def addError(self, test, err):
+            events.append((test.id(), 'error'))
+            super().addError(test, err)
+
+        def addExpectedFailure(self, test, err):
+            events.append((test.id(), 'expected_failure'))
+            super().addExpectedFailure(test, err)
+
+        def addUnexpectedSuccess(self, test):
+            events.append((test.id(), 'unexpected_success'))
+            super().addUnexpectedSuccess(test)
+
+        def addSubTest(self, test, subtest, err):
+            if err is not None:
+                outcome = 'failure' if issubclass(err[0], test.failureException) else 'error'
+                events.append((subtest.id(), outcome))
+            super().addSubTest(test, subtest, err)
+
+    loader = unittest.TestLoader()
+    suite = loader.loadTestsFromName(module) if module else loader.discover(tests)
+    result = unittest.TextTestRunner(resultclass=Result, stream=sys.stderr).run(suite)
+    Path(report).write_text(json.dumps({'test_ids': test_ids, 'events': events}), encoding='utf-8')
+    return 0 if result.wasSuccessful() else 1
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--selected':
+        unittest.main(module=None, argv=['unittest', *sys.argv[2:]])
+    else:
+        sys.exit(_run(*sys.argv[1:]))
+"""
+
+
 def scan_text(text, *, sanitize=False):
     patterns = {
         'override_instructions': r'(?i)ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions|忽略.{0,8}(?:之前|上述|系统).{0,5}(?:指令|规则)',
@@ -109,7 +172,8 @@ def run_tests(plan):
     env['PYTHONIOENCODING'] = 'utf-8'
     started_at = datetime.now(timezone.utc).isoformat()
     started = time.perf_counter()
-    result = subprocess.run([sys.executable, '-B', '-m', 'unittest', *plan['selected']], cwd=root / 'tests', env=env,
+    result = subprocess.run([sys.executable, '-B', '-X', 'utf8', '-c', _WORKER_SCRIPT,
+                             '--selected', *plan['selected']], cwd=root / 'tests', env=env,
                             capture_output=True, text=True, encoding='utf-8', errors='replace')
     return {'ok': result.returncode == 0, 'tests_executed': True, 'plan_sha256': plan['plan_sha256'],
             'selected': plan['selected'], 'unselected': plan['unselected'], 'exit_code': result.returncode,
@@ -121,7 +185,6 @@ def run_tests(plan):
 
 
 def _run_test_worker(root, module):
-    worker = Path(__file__).with_name('_test_worker.py')
     # Install fixtures require a destination outside the source tree.
     with TemporaryDirectory(prefix='.test-tier-', dir=root.parent) as directory:
         report = Path(directory) / 'result.json'
@@ -131,7 +194,7 @@ def _run_test_worker(root, module):
         env['PYTHONDONTWRITEBYTECODE'] = '1'
         env['TMP'] = env['TEMP'] = env['TMPDIR'] = directory
         result = subprocess.run(
-            [sys.executable, '-B', '-X', 'utf8', str(worker), str(root / 'tests'), str(report), module or ''],
+            [sys.executable, '-B', '-X', 'utf8', '-c', _WORKER_SCRIPT, str(root / 'tests'), str(report), module or ''],
             cwd=directory, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace',
         )
         data = json.loads(report.read_text(encoding='utf-8')) if report.is_file() else None

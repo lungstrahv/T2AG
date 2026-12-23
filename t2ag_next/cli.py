@@ -15,22 +15,73 @@ def _json_file(path):
     return parse_json(Path(path).read_text(encoding="utf-8-sig"))
 
 
+# Display groups only: command registration and dispatch remain unchanged.
+_COMMAND_HELP_GROUPS = (
+    ("Classroom & Study", (
+        "resume", "classroom-reply", "teaching-export", "lesson-export", "lesson-separate",
+        "lesson-stage", "close-prepare", "compounding", "knowledge", "comprehension-atlas",
+        "inquiry-export", "reading-receipt", "ar-annotation", "vocabulary",
+    )),
+    ("Practice, Labs & Sources", (
+        "lab-export", "source-edition-check", "assets", "external", "illustration",
+        "illustration-export", "cloud-instructions", "cloud-sync", "rebind-assets", "blob",
+    )),
+    ("Navigation, Views & Diagnostics", (
+        "home", "personal", "read", "context", "inspect", "doctor", "state", "actions", "action",
+        "identity", "verification", "notebook", "skill", "workflow", "history",
+        "context-export", "reading-context-export", "evidence",
+    )),
+    ("Governance, Telemetry & Recovery", (
+        "act", "lookup", "maintenance-complete", "recover-legacy-issues", "repair-tail",
+        "organize", "personal-maintenance", "cost-summary", "token-estimate", "host-usage",
+    )),
+    ("Packaging, Bridges & Development", (
+        "init", "package", "package-verify", "install", "upgrade", "lite", "okf",
+        "okf-check", "projection-rollback", "guide", "migrate", "anki", "private-review",
+        "developer",
+    )),
+)
+
+
+class _RootHelpFormatter(argparse.HelpFormatter):
+    """Group root command summaries without changing subcommand parsers."""
+
+    def _format_action(self, action):
+        if not isinstance(action, argparse._SubParsersAction):
+            return super()._format_action(action)
+        choices = {choice.dest: choice for choice in action._get_subactions()}
+        parts = []
+        for title, names in _COMMAND_HELP_GROUPS:
+            parts.append(" " * self._current_indent + title + ":\n")
+            self._indent()
+            parts.extend(super(_RootHelpFormatter, self)._format_action(choices[name])
+                         for name in names)
+            self._dedent()
+            parts.append("\n")
+        return "".join(parts)
+
+
 def parser():
-    p = argparse.ArgumentParser(prog="t2ag-next", description="T2AG explicit, durable learning operations")
+    p = argparse.ArgumentParser(prog="t2ag-next", description="T2AG explicit, durable learning operations",
+                                formatter_class=_RootHelpFormatter)
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("--instance")
-    sub = p.add_subparsers(dest="command", required=True)
-    init = sub.add_parser("init")
+    sub = p.add_subparsers(dest="command", required=True, metavar="<command>")
+    init = sub.add_parser("init", help="Initialize a new learning instance with an explicit language")
     init.add_argument("--language", choices=("zh", "en"), required=True)
     init.add_argument("--profile")
-    act = sub.add_parser("act", description="Submit one attributed request. Read action <name> for curated payload examples and preconditions; this command does not infer permission.")
+    personal = sub.add_parser("personal", help="Review or change your own decisions, permissions and inquiries")
+    personal.add_argument("request", nargs="?", help="Owner query or personal.change JSON file, or - for stdin")
+    maintenance = sub.add_parser("personal-maintenance", help="Manage controlled recovery copies of personal records")
+    maintenance.add_argument("operation", choices=("backup", "recover", "restore"))
+    act = sub.add_parser("act", help="Submit one attributed JSON request or an atomic batch", description="Submit one attributed request. Read action <name> for curated payload examples and preconditions; this command does not infer permission.")
     act.add_argument("request", help="UTF-8 JSON request file, or - for stdin")
     act.add_argument("--batch", action="store_true", help="Commit ordered actions atomically on one stream")
     act.add_argument("--telemetry", help="Optional telemetry JSON, appended best-effort after commit")
-    lookup = sub.add_parser("lookup")
+    lookup = sub.add_parser("lookup", help="Find a committed request receipt in the selected stream")
     lookup.add_argument("--stream", default="transactions", choices=("transactions", "governance"))
     lookup.add_argument("request_id")
-    lookup.add_argument("--request", dest="include_request", action="store_true", help="Also return the exact committed request for recovery")
+    lookup.add_argument("--request", dest="include_request", action="store_true", help="Explicit full audit including committed request and effects. May expose other books or unread text.")
     teaching_export = sub.add_parser("teaching-export", help="Export one saved teaching body to an immutable reading file")
     teaching_export.add_argument("block")
     teaching_export.add_argument("--language", choices=("zh", "en"))
@@ -49,8 +100,8 @@ def parser():
     lesson_stage.add_argument("--page-turn", help="JSON containing actual page announcement, classroom tree and previous-page coverage for a page turn")
     reply = sub.add_parser("classroom-reply", help="Prepare a three-line handout card or a quiet pause acknowledgment for the host")
     reply.add_argument("request", help="UTF-8 classroom reply request JSON, or - for stdin")
-    edition = sub.add_parser("source-edition-check", help="Check attributed text and full-page image observations before drafting blocks")
-    edition.add_argument("receipt", help="UTF-8 preparation receipt JSON for one page, or - for stdin")
+    edition = sub.add_parser("source-edition-check", help="Check one page or a batch of page receipts against one snapshot")
+    edition.add_argument("receipt", help="UTF-8 JSON file with one page receipt or an object containing a receipts array, or - for stdin")
     costs = sub.add_parser("cost-summary", help="Summarize attributed execution records; missing host/token usage stays unknown")
     costs.add_argument("--input", required=True, help="JSON with records and optional task_id/milestones/token_estimate")
     tokens = sub.add_parser("token-estimate", help="Offline text/task token scenarios; never observed usage or a budget gate")
@@ -64,18 +115,18 @@ def parser():
     host_usage.add_argument("--claude-home", default=None)
     host_usage.add_argument("--since", default=None)
     host_usage.add_argument("--apply", action="store_true")
-    con = sub.add_parser("context")
+    con = sub.add_parser("context", help="Read scoped entry context for an explicit session lane")
     con.add_argument("--entry", choices=("entry.teach", "entry.maintain", "entry.audit"), required=True)
     con.add_argument("--lane", choices=("teach", "maintain", "audit"), required=True)
     con.add_argument("--scope")
     con.add_argument("--session")
     con.add_argument("--level", default="critical", choices=("critical", "L0", "L1", "L2"))
     con.add_argument("--language", choices=("zh", "en"))
-    ins = sub.add_parser("inspect")
+    ins = sub.add_parser("inspect", help="Inspect one stored entity or a collection")
     ins.add_argument("--stream", choices=("transactions", "governance"))
     ins.add_argument("kind")
     ins.add_argument("identity", nargs="?")
-    doc = sub.add_parser("doctor")
+    doc = sub.add_parser("doctor", help="Check instance integrity or read check semantics")
     group = doc.add_mutually_exclusive_group(required=True)
     group.add_argument("--full", action="store_true")
     group.add_argument("--changed", nargs="+")
@@ -96,32 +147,47 @@ def parser():
     ar_ann.add_argument("file", help="UTF-8 Markdown file, or - for stdin")
     ar_ann.add_argument("--overwrite", action="store_true")
     ar_ann.add_argument("--language", choices=("zh", "en"))
-    cloud_sync = sub.add_parser("cloud-sync")
+    cloud_sync = sub.add_parser("cloud-sync", help="Validate and apply one explicit cloud event request")
     cloud_sync.add_argument("request", help="Explicit cloud.event.apply JSON; validates locally before a synced receipt")
     # validate-negative, governance-plan, governance-run and governance-review moved to the
     # development side with product governance (REL-030 §3.2, development/governance/).
-    rebind = sub.add_parser("rebind-assets")
+    rebind = sub.add_parser("rebind-assets", help="Rebind asset paths for a committed request")
     rebind.add_argument("request_id")
-    state = sub.add_parser("state")
+    state = sub.add_parser("state", help="Read current state or explicitly refresh its snapshot")
     state.add_argument("--write", action="store_true")
-    blob = sub.add_parser("blob")
+    blob = sub.add_parser("blob", help="Store a file as a content-addressed instance blob")
     blob.add_argument("file")
-    sub.add_parser("actions")
+    sub.add_parser("actions", help="List registered public actions")
     action = sub.add_parser("action", help="Read a curated request example, dependencies and implementation owner; never writes")
     action.add_argument("name", nargs="*")
     home = sub.add_parser("home", help="Compact current courses, reading, engagements and memory navigation")
     home.add_argument("--language", choices=("zh", "en"))
-    reader = sub.add_parser("read", help="Read a human-facing view without changing facts")
+    reader = sub.add_parser("read", help="Read a view, reading-resume [AR], experience-terms [COURSE], experience FILE, course-method FILE, classroom-cooperation FILE, submission-preflight FILE, preparation-dependencies ACTIVITY, page-revision-draft FILE or preparation-draft FILE without saving")
     reader.add_argument("section", nargs="?", default="memory")
     reader.add_argument("identity", nargs="?")
     reader.add_argument("--stream", choices=("transactions", "governance"), help="Select one stream for history reads")
     reader.add_argument("--as-of", help="Actual navigation day YYYY-MM-DD; defaults to today for rhythm")
     reader.add_argument("--sub-ref", help="Named problem within an exercise preparation slice")
+    reader.add_argument("--step-context", metavar="FILE",
+                        help="Inspect one authorized exercise choice with read learning-evidence ACTIVITY (JSON file or - for stdin)")
     reader.add_argument("--language", choices=("zh", "en"))
+    book = reader.add_argument_group("reading-resume only")
+    book.add_argument("--book", metavar="ID", help="Book edition identity within its reading activity")
+    book.add_argument("--document", metavar="ID", help="Document within the selected edition")
+    book.add_argument("--no-lookahead", action="store_true", help="Restrict retrieval to confirmed coverage before the stop")
+    book.add_argument("--preview", choices=("off", "on_demand"), help="This request only")
+    book.add_argument("--source", metavar="FILE", help="Verify an explicitly selected local original")
+    book.add_argument("--notes", action="store_true", help="Return permitted reactions for this book and document")
+    book.add_argument("--chapter")
+    book.add_argument("--section", dest="book_section")
+    book.add_argument("--material", metavar="ID", help="Select one explicitly requested source-bound reading aid")
     resume = sub.add_parser("resume", help="One snapshot with the exact stop, course contract, teacher and source plan")
     resume.add_argument("course")
     resume.add_argument("--session")
     resume.add_argument("--language", choices=("zh", "en"))
+    for command in (resume, reader, con):
+        command.add_argument("--exercise-mode", choices=("pause", "independent", "grade_only"),
+                             help="Restrict this exercise pickup only (resume, teaching context, continuation or learning-evidence)")
     close_prepare = sub.add_parser("close-prepare", help="Read one snapshot for an activity closing review and an unsubmitted request template")
     close_prepare.add_argument("activity")
     compounding = sub.add_parser("compounding", help="Read scoped methods, actual uses, calibration and retest pointers from one snapshot")
@@ -165,7 +231,7 @@ def parser():
     workflow = sub.add_parser("workflow", help="Read a short task loop; this never executes it")
     workflow.add_argument("name", nargs="?")
     workflow.add_argument("--language", choices=("zh", "en"))
-    sub.add_parser("identity")
+    sub.add_parser("identity", help="Read the current instance identity")
     sub.add_parser("verification", help="Read full verification detail for this snapshot without a full asset audit")
     external = sub.add_parser("external", help="Inspect availability/drift or read one named external source")
     external.add_argument("operation", choices=("check", "read"))
@@ -219,56 +285,56 @@ def parser():
     history = sub.add_parser("history", help="List retained history or follow an old locator")
     history.add_argument("locator", nargs="?")
     history.add_argument("--stream", choices=("transactions", "governance"))
-    export_context = sub.add_parser("context-export")
+    export_context = sub.add_parser("context-export", help="Export saved context for one scope and identity")
     export_context.add_argument("scope")
     export_context.add_argument("identity")
-    reading_export = sub.add_parser("reading-context-export")
+    reading_export = sub.add_parser("reading-context-export", help="Export reading context for one attributed event")
     reading_export.add_argument("activity_id")
     reading_export.add_argument("event_id")
     reading_export.add_argument("generated_at")
-    evidence = sub.add_parser("evidence")
+    evidence = sub.add_parser("evidence", help="Read stored evidence by its SHA-256 digest")
     evidence.add_argument("sha256")
     evidence.add_argument("--output")
-    dist = sub.add_parser("package")
+    dist = sub.add_parser("package", help="Build a verified runtime distribution from source")
     dist.add_argument("root")
     dist.add_argument("output")
     dist.add_argument("--private-terms", help="Local file of terms that must not ship, one per line; not part of the package")
-    verify_package = sub.add_parser("package-verify")
+    verify_package = sub.add_parser("package-verify", help="Verify a runtime distribution without installing it")
     verify_package.add_argument("package")
-    install = sub.add_parser("install")
+    install = sub.add_parser("install", help="Install a runtime package into a new destination")
     install.add_argument("package")
     install.add_argument("destination")
     install.add_argument("--language", choices=("zh", "en"), required=True)
-    upgrade = sub.add_parser("upgrade")
+    upgrade = sub.add_parser("upgrade", help="Build an upgraded installation in a new destination")
     upgrade.add_argument("package")
     upgrade.add_argument("current_installation")
     upgrade.add_argument("destination")
     upgrade.add_argument("--allow-active-session", action="store_true")
     upgrade.add_argument("--maintenance-reason")
     upgrade.add_argument("--compatibility", help="JSON receipt from a candidate compatibility rehearsal")
-    lite = sub.add_parser("lite")
+    lite = sub.add_parser("lite", help="Preview or export a portable Lite learning tree")
     lite.add_argument("root")
     lite.add_argument("destination")
     lite.add_argument("--write", action="store_true")
     lite.add_argument("--private-terms", help="Local file of terms that must not ship, one per line")
-    okf = sub.add_parser("okf")
+    okf = sub.add_parser("okf", help="Preview or export an OKF 0.2 bundle")
     okf.add_argument("root")
     okf.add_argument("--destination")
     okf.add_argument("--course-definition")
     okf.add_argument("--write", action="store_true")
     okf.add_argument("--private-terms", help="Local file of terms that must not ship, one per line")
-    okf_check = sub.add_parser("okf-check")
+    okf_check = sub.add_parser("okf-check", help="Check an OKF 0.2 bundle")
     okf_check.add_argument("bundle")
     okf_check.add_argument("--private-terms", help="Local file of terms that must not ship, one per line")
-    projection_rollback = sub.add_parser("projection-rollback")
+    projection_rollback = sub.add_parser("projection-rollback", help="Preview or apply rollback using a projection receipt")
     projection_rollback.add_argument("destination")
     projection_rollback.add_argument("receipt")
     projection_rollback.add_argument("--write", action="store_true")
-    guide = sub.add_parser("guide")
+    guide = sub.add_parser("guide", help="Export a language-specific portable guide")
     guide.add_argument("root")
     guide.add_argument("destination")
     guide.add_argument("--language", choices=("zh", "en"), required=True)
-    assets = sub.add_parser("assets")
+    assets = sub.add_parser("assets", help="Inspect, cache or prewarm source assets")
     ats = assets.add_subparsers(dest="asset_command", required=True)
     pdf = ats.add_parser("inspect")
     pdf.add_argument("source_id")
@@ -277,6 +343,8 @@ def parser():
     warm.add_argument("pages", nargs="+", type=int)
     warm.add_argument("--dpi", type=int, default=300)
     warm.add_argument("--repair", action="store_true")
+    warm.add_argument("--workers", type=int, default=1, help="Bound page rendering processes. Use 1 for serial rendering.")
+    warm.add_argument("--memory-budget-mb", type=int, help="Estimated memory limit for concurrent renders")
     layout = ats.add_parser("layout")
     layout.add_argument("source_id")
     layout.add_argument("pages", nargs="+", type=int)
@@ -285,7 +353,7 @@ def parser():
     gc.add_argument("--keep", action="append", default=[])
     gc.add_argument("--older-than-seconds", type=int, default=86400)
     gc.add_argument("--apply-plan")
-    migration = sub.add_parser("migrate")
+    migration = sub.add_parser("migrate", help="Export, verify, import or inspect legacy migration data")
     ms = migration.add_subparsers(dest="migration_command", required=True)
     export = ms.add_parser("export")
     export.add_argument("source")
@@ -347,6 +415,42 @@ def _instance(args):
     return path
 
 
+def _reading_operation(request):
+    """Select the normal reading receipt even for a mixed batch or a failed step."""
+    if not isinstance(request, dict):
+        return False
+    action = request.get("action")
+    payload = request.get("payload")
+    payload = payload if isinstance(payload, dict) else {}
+    if action == "__journal_batch__" or action is None:
+        steps = payload.get("steps") if action else request.get("steps")
+        return isinstance(steps, list) and any(_reading_operation(step) for step in steps)
+    anchor = payload.get("anchor")
+    return (action in ("reading.create", "reading.resources.append", "reading.note.record", "reading.transition",
+                       "reading.progress.record", "reading.preferences.set")
+            or (action == "time.record" and isinstance(anchor, dict) and anchor.get("anchor_kind") == "reading"))
+
+
+def _reading_receipt(result, request):
+    from t2ag_next.projections.reading_resume import compact_receipt
+    receipt = compact_receipt(result, request)
+    # Keep the same minimal success flag on submission, lookup and replay.
+    receipt["learner"] = {"saved": bool(receipt.get("verified") and receipt.get("persistence") == "committed")}
+    return receipt
+
+
+def _visible_error(args, result):
+    request = getattr(args, "_submitted_request", None)
+    if (_reading_operation(request)
+            or (args.command == "read" and args.section == "reading-resume")
+            or (args.command == "lookup" and not args.include_request and getattr(args, "_reading_lookup", False))):
+        from t2ag_next.projections.reading_resume import compact_error
+        if isinstance(request, dict):
+            result = {**result, "request_id": request.get("request_id")}
+        return compact_error(result)
+    return result
+
+
 def run(args):
     command = args.command
     explicit_instance = args.instance is not None
@@ -355,7 +459,8 @@ def run(args):
         from t2ag_next.guides.action_guide import get_guide
         from t2ag_next.guides.action_catalog import ACTION_OWNERS
         if command == 'actions':
-            return {'version': __version__, 'actions': sorted(ACTION_OWNERS),
+            from t2ag_next.action_registry import CURRENT
+            return {'version': __version__, 'rules_version': CURRENT, 'actions': sorted(ACTION_OWNERS),
                     'guidance': 'action <name> [<name> ...] for curated examples'}
         names = args.name
         return get_guide(names[0] if names else None) if len(names) <= 1 else {'actions': [get_guide(name) for name in names]}
@@ -400,6 +505,80 @@ def run(args):
         return doctor_semantics(code, language=lang)
     args.instance = _instance(args)
     from t2ag_next.core.journal import Journal
+    if command == "personal-maintenance":
+        from t2ag_next.core.continuity_store import backup_private, recover_private, restore_private
+        operations = {"backup": backup_private, "recover": recover_private, "restore": restore_private}
+        return operations[args.operation](args.instance)
+    if command == "personal":
+        from t2ag_next.service.personal import change, owner_view
+        if args.request is None:
+            return owner_view(args.instance)
+        request = parse_json(sys.stdin.read()) if args.request == "-" else _json_file(args.request)
+        require(isinstance(request, dict), "INVALID_REQUEST", "A personal request must be an object.")
+        if set(request) == {"query"}:
+            query = request["query"]
+            require(isinstance(query, dict)
+                    and set(query) <= {"id", "type", "status", "recipient", "scope", "reference", "erase_scope"},
+                    "INVALID_REQUEST", "Supply supported owner query fields.")
+            return owner_view(args.instance, **query)
+        # Keep only the opaque lookup key for an interrupted private write.
+        request_id = request.get("request_id")
+        if (request.get("action") == "personal.change" and isinstance(request_id, str)
+                and len(request_id) == 32 and all(c in "0123456789abcdef" for c in request_id)):
+            args._submitted_request = {"action": "personal.change", "request_id": request_id}
+        return change(args.instance, request)
+    if command == "read":
+        require(not args.exercise_mode or args.section in ("continuation", "learning-evidence"),
+                "INVALID_PAYLOAD", "Exercise mode applies only to continuation or learning-evidence reads.")
+        options = {"book_id": args.book, "document_id": args.document,
+                   "no_lookahead": args.no_lookahead, "preview": args.preview,
+                   "source": args.source, "notes": args.notes, "chapter": args.chapter,
+                   "section": args.book_section, "material": args.material}
+        # A failed selection must never fall through to the full evidence view.
+        selection = getattr(args, "step_context", None)
+        if selection is not None:
+            require(args.section == "learning-evidence" and args.identity and selection.strip()
+                    and all(v is None for v in (args.stream, args.as_of, args.sub_ref))
+                    and all(v is None or v is False for v in options.values()),
+                    "INVALID_PAYLOAD", "Use read learning-evidence ACTIVITY --step-context FILE without other view selectors.")
+            from t2ag_next.service.exercise_choice import inspect_choice
+            payload = parse_json(sys.stdin.read()) if selection == "-" else _json_file(selection)
+            require(isinstance(payload, dict), "INVALID_PAYLOAD", "Select one exercise step with a JSON object.")
+            return inspect_choice(Journal(args.instance).read_snapshot(), args.identity, payload,
+                                  mode=args.exercise_mode)
+        if args.section == "reading-resume":
+            from t2ag_next.projections.reading_resume import resume
+            require(not any((args.stream, args.as_of, args.sub_ref)), "INVALID_PAYLOAD",
+                    "Reading continuation uses the current reading activity and its document.")
+            require(args.notes or (args.chapter is None and args.book_section is None), "INVALID_PAYLOAD",
+                    "Use --notes with a chapter or section filter.")
+            # Read the same checked snapshot without loading the write registry or other views.
+            return resume(Journal(args.instance).read_state(), args.identity, **options)
+        require(all(v is None or v is False for v in options.values()), "INVALID_PAYLOAD",
+                "Book and disclosure options apply only to read reading-resume.")
+        if args.section in ("submission-preflight", "course-method", "classroom-cooperation"):
+            require(args.identity and not any((args.stream, args.as_of, args.sub_ref)), "INVALID_PAYLOAD",
+                    "Use a JSON file or - with the current learning snapshot.")
+            payload = parse_json(sys.stdin.read()) if args.identity == "-" else _json_file(args.identity)
+            require(isinstance(payload, dict), "INVALID_PAYLOAD", "Use one JSON object.")
+            if args.section == "submission-preflight":
+                from t2ag_next.service.submission_preflight import preflight_submission
+                return preflight_submission(Journal(args.instance).read_state(), payload)
+            from t2ag_next.service.course_methods import query_classroom, query_methods
+            query = query_methods if args.section == "course-method" else query_classroom
+            return query(Journal(args.instance).read_state(), payload)
+        if args.section in ("experience", "experience-terms"):
+            require(not any((args.stream, args.as_of, args.sub_ref)), "INVALID_PAYLOAD",
+                    "Experience queries use the current learning snapshot.")
+            if args.section == "experience-terms":
+                from t2ag_next.domains.experience_terms import term_view
+                return term_view(Journal(args.instance).read_state(), args.identity)
+            require(bool(args.identity), "INVALID_PAYLOAD",
+                    "Use read experience FILE with a specific teaching decision or correction.")
+            from t2ag_next.service.teacher_experience_query import query_experience
+            payload = _json_file(args.identity)
+            require(isinstance(payload, dict), "INVALID_PAYLOAD", "Use a JSON object for the decision.")
+            return query_experience(Journal(args.instance).read_state(), payload)
     if command == "token-estimate":
         from t2ag_next.guides.token_estimate import estimate
         if args.plan:
@@ -449,6 +628,8 @@ def run(args):
             except (DomainError, OSError) as error:
                 result["telemetry"] = {"ok": False, "status": "failed", "code": getattr(error, "code", "STORAGE_IO_ERROR"),
                                        "message": str(error)}
+        if _reading_operation(request):
+            return _reading_receipt(result, request)
         return result
     if command == "maintenance-complete":
         request = _json_file(args.request)
@@ -462,7 +643,14 @@ def run(args):
         from t2ag_next.service.issue_recovery import recover_legacy_issues
         return recover_legacy_issues(args.instance)
     if command == "lookup":
-        return {"receipt": Journal(args.instance, stream=args.stream).lookup(args.request_id, include_request=getattr(args, "include_request", False))}
+        receipt = Journal(args.instance, stream=args.stream).lookup(args.request_id, include_request=True)
+        if receipt is not None and not args.include_request:
+            submitted = receipt.pop("request")
+            if _reading_operation(submitted):
+                args._reading_lookup = True
+                receipt = _reading_receipt(receipt, submitted)
+        from t2ag_next.service.course_methods import public_receipt
+        return {"receipt": public_receipt(receipt)}
     if command == "teaching-export":
         from t2ag_next.projections.views import export_teaching_body
         return export_teaching_body(args.instance, args.block, language=args.language)
@@ -483,11 +671,18 @@ def run(args):
         from t2ag_next.core.model import fields, get
         from t2ag_next.domains.course.learning import validate_current_page, validate_edition_check
         receipt = parse_json(sys.stdin.read()) if args.receipt == "-" else _json_file(args.receipt)
+        if isinstance(receipt, dict) and "receipts" in receipt:
+            from t2ag_next.service.source_preparation import check_source_editions
+            require(set(receipt) == {"receipts"}, "RECEIPT_COVERAGE",
+                    "For a batch supply only the receipts array. Submit a single page separately.")
+            return check_source_editions(Journal(args.instance).read_state(), receipt["receipts"])
         fields(receipt, "page_id")
         state = Journal(args.instance).read_state()
         page = validate_current_page(state, receipt["page_id"])
         source = get(state, "source", page["source_id"])
+        from t2ag_next.service.source_preparation import source_delivery_candidate
         return {"page_id": receipt["page_id"], "read_only": True,
+                "delivery": source_delivery_candidate(state, receipt["page_id"]),
                 **validate_edition_check(page, receipt, source["content_sha256"])}
     if command == "cost-summary":
         payload = _json_file(args.input)
@@ -497,7 +692,11 @@ def run(args):
         from t2ag_next.development import cost_summary
         return cost_summary(**payload)
     if command == "context":
-        return service.context(args.instance, entry=args.entry, session_lane=args.lane, scope=args.scope, session_id=args.session, level=args.level, language=args.language)
+        require(not args.exercise_mode or args.entry == "entry.teach", "INVALID_PAYLOAD",
+                "Exercise mode is only available in a teaching context.")
+        return service.context(args.instance, entry=args.entry, session_lane=args.lane, scope=args.scope,
+                               session_id=args.session, level=args.level, language=args.language,
+                               exercise_mode=args.exercise_mode)
     if command == "close-prepare":
         return service.prepare_close(args.instance, args.activity)
     if command == "host-usage":
@@ -514,6 +713,10 @@ def run(args):
         report.pop("candidates", None)
         return report
     if command == "inspect":
+        from t2ag_next.domains.course.course_methods import PRIVATE_KINDS
+        require(args.kind not in PRIVATE_KINDS, "METHOD_SCOPE",
+                "Use read course-method or read classroom-cooperation with a scoped request.")
+        require(args.kind != "personal", "PERSONAL_ACCESS", "Only the owner can review personal decisions via personal.")
         from t2ag_next.core.instance_layout import KIND_STREAMS, registered_stream_paths
         declared = KIND_STREAMS.get(args.kind)
         stream = args.stream or (declared if declared in {"transactions", "governance"} else "transactions")
@@ -549,6 +752,15 @@ def run(args):
         return service.refresh(args.instance, args.write)
     if command == "blob":
         return Journal(args.instance).put_file(args.file)
+    if command == "read" and args.section in {"page-revision-draft", "preparation-draft"}:
+        require(bool(args.identity), "READ_IDENTITY", "Supply a draft JSON file or - for stdin.")
+        spec = parse_json(sys.stdin.read()) if args.identity == "-" else _json_file(args.identity)
+        state = Journal(args.instance).read_state()
+        if args.section == "page-revision-draft":
+            from t2ag_next.service.source_preparation import draft_page_revisions
+            return draft_page_revisions(state, spec)
+        from t2ag_next.service.preparation_draft import draft_preparation
+        return draft_preparation(state, spec)
     if command in ("home", "read", "resume", "notebook"):
         from t2ag_next.projections import views
         if command == "home":
@@ -558,8 +770,12 @@ def run(args):
                 state = display_snapshot_locked(store, store._read_locked()[0])
             return {**views.home(state, language=args.language),
                     "stream_revisions": state.get("stream_revisions", {"transactions": state["revision"]})}
-        if command == "read": return views.read(args.instance, args.section, args.identity, language=args.language, sub_ref=args.sub_ref, as_of=args.as_of, stream=args.stream)
-        if command == "resume": return views.resume(args.instance, args.course, session_id=args.session, language=args.language)
+        if command == "read":
+            return views.read(args.instance, args.section, args.identity, language=args.language,
+                              sub_ref=args.sub_ref, as_of=args.as_of, stream=args.stream, exercise_mode=args.exercise_mode)
+        if command == "resume":
+            return views.resume(args.instance, args.course, session_id=args.session, language=args.language,
+                                exercise_mode=args.exercise_mode)
         return views.write_notebook(args.instance, language=args.language, governance_only=args.governance)
     if command == "knowledge":
         if args.knowledge_command == 'verification':
@@ -584,8 +800,17 @@ def run(args):
         return {"course_id": args.course, "legacy_thoughts": knowledge.legacy_thoughts(state, args.course), "read_only": True}
     if command == "compounding":
         from t2ag_next.domains.compounding import recovery, DEFAULT_LIMIT
-        return recovery(Journal(args.instance).read_state(),
-                        **{args.scope_kind + "_id": args.identity}, limit=None if args.full else DEFAULT_LIMIT)
+        state = Journal(args.instance).read_state()
+        result = recovery(state, **{args.scope_kind + "_id": args.identity},
+                          limit=None if args.full else DEFAULT_LIMIT)
+        if args.full and args.scope_kind == "course" and result["cue_policy"] == "actionable_candidates":
+            from t2ag_next.service import r5i
+            student = state["objects"].get("student/current", {}).get("data", {})
+            if "5" in r5i.enabled_items(student, args.identity):
+                threads = r5i.thread_map(state, args.identity)
+                if threads:
+                    result["r5i"] = {"thread_map": threads}
+        return result
     if command == "skill":
         from t2ag_next.guides.skills import list_skills, get_skill
         from t2ag_next.core.localization import resolve_language
@@ -747,7 +972,10 @@ def run(args):
     if command == "assets":
         from t2ag_next.service import assets
         if args.asset_command == "inspect": return assets.inspect_pdf(args.instance, args.source_id)
-        if args.asset_command == "prewarm": return assets.prewarm_pages(args.instance, args.source_id, args.pages, dpi=args.dpi, repair=args.repair)
+        if args.asset_command == "prewarm":
+            budget = {} if args.memory_budget_mb is None else {"memory_budget_mb": args.memory_budget_mb}
+            return assets.prewarm_pages(args.instance, args.source_id, args.pages, dpi=args.dpi,
+                                        repair=args.repair, workers=args.workers, **budget)
         if args.asset_command == "layout": return assets.layout_scan(args.instance, args.source_id, args.pages)
         if args.asset_command == "cache": return assets.inspect_cache(args.instance)
         return assets.gc_cache(args.instance, keep_keys=args.keep, older_than_seconds=args.older_than_seconds, dry_run=args.apply_plan is None, expected_plan_sha256=args.apply_plan)
@@ -778,7 +1006,7 @@ def main(argv=None):
     except DomainError as e:
         from t2ag_next.service.execute import error_response
         result = getattr(e, 'response', None) or error_response(e, request=getattr(args, '_submitted_request', None))
-        print(json.dumps(result, ensure_ascii=False, indent=2), file=sys.stderr)
+        print(json.dumps(_visible_error(args, result), ensure_ascii=False, indent=2), file=sys.stderr)
         return 2
     except (OSError, ValueError, TypeError, KeyError) as e:
         # An unexpected failure may have followed durable publication. The caller
@@ -793,7 +1021,7 @@ def main(argv=None):
                                           request_id=request.get('request_id'), write_status='unknown'))
         except (DomainError, OSError, ValueError, TypeError, KeyError):
             pass  # Preserve the original unknown outcome even if guidance is unavailable.
-        print(json.dumps(result, ensure_ascii=False, indent=2), file=sys.stderr)
+        print(json.dumps(_visible_error(args, result), ensure_ascii=False, indent=2), file=sys.stderr)
         return 2
 
 

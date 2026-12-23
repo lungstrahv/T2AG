@@ -15,9 +15,13 @@ import uuid
 from t2ag_next.core.model import DomainError, parse_json, require
 
 MARKER = {"schema": "t2ag.instance-layout.v1", "storage": "_store"}
+# Both older flat readers and organized readers reject this marker before
+# opening *any* stream. A rules bump on transactions alone cannot do that.
+PERSONAL_MARKER = {"schema": "t2ag.instance-layout.v2", "storage": "_store"}
+PERSONAL_FLAT = {**PERSONAL_MARKER, "storage": "."}
 STORAGE_ENTRIES = ("blobs", "state.json", "migration.json", "transactions.jsonl", "governance.jsonl",
                    "governance.state.json", "telemetry.jsonl", "streams.json", "split-manifest.json",
-                   "legacy-transactions.jsonl")
+                   "legacy-transactions.jsonl", "personal")
 
 
 @dataclass(frozen=True)
@@ -25,6 +29,15 @@ class InstanceLayout:
     root: Path
     storage_path: Path
     organized: bool
+    personal: bool = False
+    rules10: bool = False
+
+
+def _rules10_marker(organized, personal):
+    # A rules9 process re-resolves this shared marker under the writer lock,
+    # including on the telemetry path which does not replay either journal.
+    return {"schema": "t2ag.instance-layout.v3", "storage": "_store" if organized else ".",
+            "personal": "enabled" if personal else "unused"}
 
 
 def _plain(path):
@@ -46,7 +59,7 @@ def resolve(instance):
     marker = _plain(root / "instance.json")
     storage = _plain(root / "_store")
     if not marker.exists():
-        require(not storage.exists(), "INSTANCE_LAYOUT_AMBIGUOUS",
+        require(not storage.exists() and not os.path.lexists(root / "personal"), "INSTANCE_LAYOUT_AMBIGUOUS",
                 "Unmarked _store exists; inspect and restore the interrupted organization before use.")
         return InstanceLayout(root, root, False)
     require(marker.is_file(), "INSTANCE_LAYOUT_INVALID", "instance.json must be a layout marker file.")
@@ -54,11 +67,56 @@ def resolve(instance):
         value = parse_json(marker.read_bytes())
     except DomainError as exc:
         raise DomainError("INSTANCE_LAYOUT_INVALID", "Invalid instance layout marker.") from exc
-    require(value == MARKER, "INSTANCE_LAYOUT_INVALID", "Unsupported instance layout marker.")
+    require(isinstance(value, dict), "INSTANCE_LAYOUT_INVALID", "Unsupported instance layout marker.")
+    organized = value.get("storage") == "_store"
+    personal = value in (PERSONAL_MARKER, PERSONAL_FLAT) or value.get("personal") == "enabled"
+    rules10 = value == _rules10_marker(organized, personal)
+    require(rules10 or value in (MARKER, PERSONAL_MARKER, PERSONAL_FLAT),
+            "INSTANCE_LAYOUT_INVALID", "Unsupported instance layout marker.")
+    if not organized:
+        require(not storage.exists(), "INSTANCE_LAYOUT_AMBIGUOUS", "Flat storage has an unexpected _store.")
+        require(personal or not os.path.lexists(root / "personal"),
+                "INSTANCE_LAYOUT_INVALID", "Personal storage requires its current layout marker.")
+        return InstanceLayout(root, root, False, personal, rules10)
     require(storage.is_dir(), "INSTANCE_LAYOUT_INVALID", "Organized storage directory is missing.")
+    require(personal or not os.path.lexists(storage / "personal"),
+            "INSTANCE_LAYOUT_INVALID", "Personal storage requires its current layout marker.")
     require(not any((root / name).exists() for name in STORAGE_ENTRIES),
             "INSTANCE_LAYOUT_AMBIGUOUS", "Machine storage exists both at the root and under _store.")
-    return InstanceLayout(root, storage, True)
+    return InstanceLayout(root, storage, True, personal, rules10)
+
+
+def protect_personal_layout(store):
+    """Called under the existing instance lock before first private publication."""
+    from t2ag_next import action_registry
+    if store.layout.rules10 or action_registry.CURRENT >= 10:
+        protect_rules10_layout(store, personal=True)
+        return
+    if store.layout.personal:
+        return
+    _publish_marker(store, PERSONAL_MARKER if store.layout.organized else PERSONAL_FLAT)
+
+
+def protect_rules10_layout(store, *, personal=False):
+    """Fence all old writers under the same lock before a rules10 append."""
+    layout = store.layout
+    if layout.rules10 and (layout.personal or not personal):
+        return
+    _publish_marker(store, _rules10_marker(layout.organized, layout.personal or personal))
+
+
+def _publish_marker(store, marker):
+    temporary = store.root / (".instance-layout-" + uuid.uuid4().hex + ".tmp")
+    try:
+        with temporary.open("xb") as stream:
+            stream.write((json.dumps(marker, sort_keys=True) + "\n").encode("utf-8"))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, store.root / "instance.json")
+        store._directory_sync(store.root)
+    finally:
+        temporary.unlink(missing_ok=True)
+    store._resolve_layout()
 
 
 def _rename(source, destination):
@@ -102,12 +160,17 @@ def organize(instance):
                     _rename(source, storage / name)
                     moved.append(name)
             with temporary.open("xb") as stream:
-                stream.write((json.dumps(MARKER, sort_keys=True) + "\n").encode("utf-8"))
+                marker = (_rules10_marker(True, layout.personal) if layout.rules10 else
+                          PERSONAL_MARKER if layout.personal else MARKER)
+                stream.write((json.dumps(marker, sort_keys=True) + "\n").encode("utf-8"))
                 stream.flush()
                 os.fsync(stream.fileno())
             store._directory_sync(storage)
             store._directory_sync(layout.root)
-            _rename(temporary, layout.root / "instance.json")
+            if layout.personal or layout.rules10:
+                os.replace(temporary, layout.root / "instance.json")
+            else:
+                _rename(temporary, layout.root / "instance.json")
             published = True
             store._directory_sync(layout.root)
         except (OSError, DomainError) as exc:
@@ -131,7 +194,7 @@ def organize(instance):
                 unresolved.append(str(storage))
             if not created and storage.exists():
                 unresolved.append(str(storage))
-            if (layout.root / "instance.json").exists():
+            if not (layout.personal or layout.rules10) and (layout.root / "instance.json").exists():
                 unresolved.append(str(layout.root / "instance.json"))
             raise DomainError("INSTANCE_LAYOUT_MOVE_FAILED", "Instance organization failed; preserved recovery paths require inspection." if unresolved else
                               "Instance organization failed; the original layout was restored.",
@@ -157,6 +220,7 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'aged_review.create': 'transactions',
  'aged_review.window': 'transactions',
  'attempt.help.declare': 'transactions',
+ 'attempt.receive': 'transactions',
  'attempt.submit': 'transactions',
  'binding.create': 'transactions',
  'binding.record': 'transactions',
@@ -174,6 +238,9 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'bridge.receipt.prepare': 'transactions',
  'bridge.reject': 'transactions',
  'checkpoint.record': 'transactions',
+ 'classroom.handoff': 'transactions',
+ 'classroom.intent': 'transactions',
+ 'classroom.preferences': 'transactions',
  'close_review.preferences.set': 'transactions',
  'cloud.anchor.resolve': 'transactions',
  'cloud.baseline.create': 'transactions',
@@ -204,6 +271,9 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'course.resume': 'transactions',
  'course.retake.start': 'transactions',
  'course.teacher': 'transactions',
+ 'course_method.revise': 'transactions',
+ 'course_method.save': 'transactions',
+ 'course_method.withdraw': 'transactions',
  'coverage.decide': 'transactions',
  'criterion.create': 'transactions',
  'dialogue.bind': 'transactions',
@@ -234,6 +304,7 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'exercise.configure': 'transactions',
  'exercise.reorder': 'transactions',
  'exercise.source_order.confirm': 'transactions',
+ 'experience.term': 'transactions',
  'external.consume': 'transactions',
  'external.rebind': 'transactions',
  'external.register': 'transactions',
@@ -289,6 +360,8 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'maintenance.rebind_assets': 'transactions',
  'method.consume': 'transactions',
  'method.feedback.record': 'transactions',
+ 'method_use.apply': 'transactions',
+ 'method_use.record': 'transactions',
  'migration.cursor.map': 'transactions',
  'migration.cursor.recover': 'transactions',
  'migration.cursor.restate': 'transactions',
@@ -312,6 +385,7 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'pattern.observe': 'transactions',
  'pattern.record': 'transactions',
  'pattern.review': 'transactions',
+ 'personal.change': 'transactions',
  'planning.conditions.record': 'transactions',
  'planning.confirm': 'transactions',
  'planning.present': 'transactions',
@@ -335,14 +409,18 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'reading.contribution.import': 'transactions',
  'reading.create': 'transactions',
  'reading.note.record': 'transactions',
+ 'reading.preferences.set': 'transactions',
+ 'reading.progress.record': 'transactions',
  'reading.receipt.ack': 'transactions',
  'reading.receipt.prepare': 'transactions',
  'reading.resources.append': 'transactions',
  'reading.transition': 'transactions',
  'reflection.record': 'transactions',
+ 'reflection.research': 'transactions',
  'reflection.review': 'transactions',
  'registry.alias': 'transactions',
  'registry.retire': 'transactions',
+ 'retest.decide': 'transactions',
  'retest.execution.end': 'transactions',
  'retest.execution.exception.resolve': 'transactions',
  'retest.execution.record': 'transactions',
@@ -352,6 +430,8 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'retest.plan': 'transactions',
  'retest.plan.cancel': 'transactions',
  'retest.policy.set': 'transactions',
+ 'retest.problem.prepare': 'transactions',
+ 'retest.problem.present': 'transactions',
  'retest.result': 'transactions',
  'retest.resume': 'transactions',
  'retest.skip': 'transactions',
@@ -372,6 +452,7 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'teacher.overlay.revise': 'transactions',
  'teacher.register': 'transactions',
  'teacher.template.revise': 'transactions',
+ 'telemetry.record': 'telemetry',
  'thought.record': 'transactions',
  'ticket.issue': 'transactions',
  'time.record': 'transactions',
@@ -382,8 +463,7 @@ ACTION_STREAMS = {'__builtin_teacher_defaults__': 'transactions',
  'vocabulary.inbox.import': 'transactions',
  'vocabulary.root.decide': 'transactions',
  'vocabulary.root.graduate': 'transactions',
- 'vocabulary.word.settle': 'transactions',
- 'telemetry.record': 'telemetry'}
+ 'vocabulary.word.settle': 'transactions'}
 
 INTERNAL_STREAM_MODES = {'__journal_initialize__': 'explicit_journal_stream',
  'migration.install.verified': 'offline_import_only',
@@ -403,6 +483,9 @@ KIND_STREAMS = {'activity': 'transactions',
  'campaign': 'governance',
  'case_matrix': 'governance',
  'checkpoint': 'transactions',
+ 'classroom_handoff': 'transactions',
+ 'classroom_intent': 'transactions',
+ 'classroom_preferences': 'transactions',
  'close': 'transactions',
  'cloud_baseline': 'transactions',
  'cloud_candidate': 'transactions',
@@ -416,6 +499,8 @@ KIND_STREAMS = {'activity': 'transactions',
  'contribution': 'transactions',
  'course': 'transactions',
  'course_close': 'transactions',
+ 'course_method': 'transactions',
+ 'course_method_use': 'transactions',
  'criterion': 'transactions',
  'cursor': 'transactions',
  'dialogue': 'transactions',
@@ -428,6 +513,7 @@ KIND_STREAMS = {'activity': 'transactions',
  'exam_reinforcement': 'transactions',
  'exam_selection': 'transactions',
  'exercise': 'transactions',
+ 'experience_term': 'transactions',
  'external': 'transactions',
  'external_revision': 'transactions',
  'external_use': 'transactions',
@@ -468,6 +554,7 @@ KIND_STREAMS = {'activity': 'transactions',
  'page': 'transactions',
  'page_head': 'transactions',
  'pattern': 'transactions',
+ 'personal': 'transactions',
  'planning_conditions': 'transactions',
  'planning_conditions_revision': 'transactions',
  'praxis': 'transactions',

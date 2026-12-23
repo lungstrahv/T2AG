@@ -84,6 +84,26 @@ def _verify_hotfix(snapshot, candidate, current, reason, evidence):
                 "INSTALLATION_HOTFIX_EVIDENCE", "The rehearsal must preserve each active session's resume and next action.")
 
 
+def _verify_compatible_return(snapshot, candidate, current, reason, evidence):
+    """A trusted maintenance caller rehearses both binaries on this exact head."""
+    required = {"instance_id": snapshot["instance_id"],
+                "current_content_sha256": current.content_sha256,
+                "candidate_content_sha256": candidate.content_sha256,
+                "candidate_replayed_head_sha256": snapshot["head_sha256"],
+                "candidate_streams": {name: row["log_sha256"] for name, row in snapshot["streams"].items()}}
+    if current.current_rules == 10:
+        # Bind a zero-write return to the original pair, including independent
+        # governance and telemetry changes that do not advance the learning head.
+        required.update(pre_upgrade_content_sha256=candidate.content_sha256,
+                        pre_upgrade_streams=required["candidate_streams"])
+    require(isinstance(reason, str) and reason.strip() and isinstance(evidence, Mapping)
+            and all(evidence.get(k) == v for k, v in required.items())
+            and _is_sha(evidence.get("current_resume_sha256"))
+            and evidence.get("candidate_resume_sha256") == evidence["current_resume_sha256"],
+            "INSTALLATION_INCOMPATIBLE",
+            f"Returning to rules{candidate.current_rules} needs a maintenance reason and verified continuation evidence.")
+
+
 @contextmanager
 def guard_reuse(instance, *, expected_instance_id, language, candidate, current=None,
                 maintenance_reason=None, compatibility=None):
@@ -98,7 +118,7 @@ def guard_reuse(instance, *, expected_instance_id, language, candidate, current=
                 "LANGUAGE_CONFLICT", "Upgrade retains the chosen learner language.")
         if snapshot["active_sessions"]:
             _verify_hotfix(snapshot, candidate, current, maintenance_reason, compatibility)
-        from t2ag_next.core.instance_layout import registered_stream_paths
+        from t2ag_next.core.instance_layout import registered_stream_paths, resolve
         streams = {}
         for name, path in registered_stream_paths(instance).items():
             row = {"log_sha256": hashlib.sha256(_plain(path).read_bytes()).hexdigest()}
@@ -114,17 +134,29 @@ def guard_reuse(instance, *, expected_instance_id, language, candidate, current=
                            revision=entries[-1]["sequence"], head_sha256=entries.head_hash)
             streams[name] = row
         snapshot["streams"] = streams
+        layout = resolve(instance)
+        snapshot["personal_layout"] = layout.personal
+        snapshot["rules10_layout"] = layout.rules10
         rules_floor = max(row.get("rules_floor", 0) for row in streams.values())
         format_floor = max(row.get("format_floor", 1) for row in streams.values())
         # Check every preceding historical registry version conservatively. The
         # v4 floor alone cannot say which earlier rules wrote records.
         historical = {rules: sha for rules, sha in action_registry.ALLOWED_DIGEST.items() if rules <= rules_floor}
         historical_formats = {name: rank for name, rank in _FORMAT_ORDER.items() if rank <= format_floor}
-        required_rules = rules_floor
+        required_rules = max(rules_floor, 10 if layout.rules10 else 9 if layout.personal else 0)
         required_format = format_floor
         required_checker = snapshot["checker_version"] if current is None else current.checker_version
+        # Only unused capabilities can be dropped. The rules9 binary could
+        # continue writing rules8. A rules10 return requires no new writes.
+        unused = (current is not None and not snapshot["active_sessions"]
+                  and (current.current_rules, candidate.current_rules, required_rules)
+                  in {(9, 8, 8), (10, 9, 8), (10, 9, 9)}
+                  and current.rules_digests.get(current.current_rules) == action_registry.ALLOWED_DIGEST[current.current_rules])
+        if unused:
+            _verify_compatible_return(snapshot, candidate, current, maintenance_reason, compatibility)
         if current is not None:
-            required_rules = max(required_rules, current.current_rules)
+            if not unused:
+                required_rules = max(required_rules, current.current_rules)
             required_format = max(required_format, current.formats[current.write_format])
         require(candidate.current_rules >= required_rules
                 and all(candidate.rules_digests.get(rules) == sha for rules, sha in historical.items())
@@ -132,7 +164,8 @@ def guard_reuse(instance, *, expected_instance_id, language, candidate, current=
                 and candidate.formats[candidate.write_format] >= required_format
                 and candidate.checker_version >= required_checker
                 and (current is None or (
-                    all(candidate.rules_digests.get(rules) == sha for rules, sha in current.rules_digests.items())
+                    all(candidate.rules_digests.get(rules) == sha for rules, sha in current.rules_digests.items()
+                        if not (unused and rules == current.current_rules))
                     and all(candidate.formats.get(name) == rank for name, rank in current.formats.items())
                 )),
                 "INSTALLATION_INCOMPATIBLE", "The candidate cannot continue the verified rules or storage history.")
@@ -210,13 +243,21 @@ def _verify_files(root, files, profile, *, staged):
 def _check_live_log(instance, snapshot):
     # An outer guard owns the writer lock. Resolve the physical layout through
     # Journal without calling another public reader that would re-acquire it.
-    from t2ag_next.core.instance_layout import registered_stream_paths
+    from t2ag_next.core.instance_layout import registered_stream_paths, resolve
     paths = registered_stream_paths(instance)
     streams = snapshot.get("streams", {"transactions": {"log_sha256": snapshot["log_sha256"]}})
     require(set(paths) == set(streams), "INSTALLATION_INSTANCE_CHANGED", "Enabled streams changed during publication.")
     require(all(path.is_file() and hashlib.sha256(_plain(path).read_bytes()).hexdigest() == streams[name]["log_sha256"]
                 for name, path in paths.items()),
             "INSTALLATION_INSTANCE_CHANGED", "An instance stream changed during protected publication.")
+    layout = resolve(instance)
+    require(layout.personal == snapshot["personal_layout"] and layout.rules10 == snapshot["rules10_layout"],
+            "INSTALLATION_INSTANCE_CHANGED", "The protected layout changed.")
+    if layout.personal:
+        from t2ag_next.core.continuity_store import verify_private
+        store = Journal(instance)
+        state, entries, _, _ = store._read_locked(full_assets=True)
+        verify_private(store, state, entries.instance_id)
 
 
 def switch_installation(current_installation, staged_candidate, backup, *, candidate, current,

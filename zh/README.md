@@ -1,9 +1,9 @@
-# T2AG 0.3.4 中文导览
+# T2AG 0.5.0rc1 中文导览
 
 > 返回总入口：[`../README.md`](../README.md) · 安装与升级：[`../INSTALL.md`](../INSTALL.md) · English Guide：[`../en/README.md`](../en/README.md)
 > 流程图谱：[`../docs/t2ag-flow.zh.md`](../docs/t2ag-flow.zh.md) · 完整使用手册：[`../docs/user-guide.zh.md`](../docs/user-guide.zh.md)
 
-这份导览带你看看装好 **T2AG 0.3.4** 之后，你的文件夹里会多出什么、平时上课是什么节奏、记录存在哪里，以及最常用到的几条命令。
+这份导览带你看看装好 **T2AG 0.5.0rc1** 之后，你的文件夹里会多出什么、平时上课是什么节奏、记录存在哪里，以及最常用到的几条命令。
 
 ---
 
@@ -71,6 +71,8 @@
 - **先核对原书版次**：当教材页面同时有整理好的文字和扫描原图时，切块备课前会先对照两边的小节标题、例题编号和定理顺序（`source-edition-check`），尽量避免漏题或看串页码。
 - **你说“我思考一下”，它就真的停下来**：表示想自己想想时，Agent 会安静等着，不给提示、不接着追问，也不急着替你记进度。
 
+课堂之外，你也能请 Agent 记录阅读、长期实践的真实尝试和反思。隔一段时间，用笔记本找回方法及其使用反馈，自己决定是否适合今天的任务。若已练熟某个方法，可以明确要求少提醒，把下一次尝试留给自己独立完成。以后决定不用了，可以请 Agent 撤下方法，之前的记录仍可查阅。
+
 ---
 
 ## 4. 背后的纯文本账本
@@ -83,9 +85,9 @@
 
 ---
 
-## 5. 0.3.4 的几项新工具
+## 5. 长期自学的几项工具
 
-除了日常读原书和抽查错题，0.3.4 还补了几个对长期自学者很实用的辅助功能：
+除了日常读原书和抽查错题，从 0.3.4 起还提供几个对长期自学者很实用的辅助功能：
 
 - **回看实际 Token 消耗（`host-usage`）**：不用课上自己估，直接只读扫描 Codex、Antigravity 和 Claude Code 的本地会话日志，把和当前学习目录相关的真实用量对应到具体课次和教学块。默认只预览，确认后再加 `--apply` 记进账本。
 - **离线交互实验页（`lab-export`）**：遇到需要做数值或科学探究的里程碑内容时，先记下你自己的猜测、核对守恒关系，再导出成一个不依赖外部网络的离线双栏 HTML 实验页，方便反复动手调参数观察。
@@ -117,6 +119,7 @@ python -B -m t2ag_next act <request.json>
 python -B -m t2ag_next close-prepare <activity_id>
 python -B -m t2ag_next notebook --language zh
 python -B -m t2ag_next comprehension-atlas <course_id>
+python -B -m t2ag_next state --write
 python -B -m t2ag_next doctor --full
 python -B -m t2ag_next doctor --semantics --language zh
 

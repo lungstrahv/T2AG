@@ -90,6 +90,11 @@ REQUIRED_RUNTIME.add("t2ag_next/attribution.py")
 REQUIRED_RUNTIME.add("t2ag_next/close_preparation.py")
 LEGACY_RUNTIME = frozenset(REQUIRED_RUNTIME)
 REQUIRED_RUNTIME = runtime_paths(PACKAGE_ROOT)
+CORE_RUNTIME_ANCHORS = frozenset({
+    "t2ag_next/__init__.py", "t2ag_next/__main__.py", "t2ag_next/cli.py",
+    "t2ag_next/action_registry.py", "t2ag_next/distribution.py",
+    "t2ag_next/installation.py", "t2ag_next/core/journal.py",
+})
 # Runtime data is public only when explicitly owned by the package contract.
 RUNTIME_RESOURCES = ("t2ag_next/resources/clauses.json", "t2ag_next/resources/error_dispositions.json")
 PRIVACY_PATTERNS = (r"(?i)[a-z]:[\\/]Users[\\/][\w .-]+[\\/]", r"/Users/[\w .-]+/", r"/home/[\w .-]+/",
@@ -177,6 +182,7 @@ def _validate_runtime_inventory(files):
         module = name[:-3].replace("/", ".")
         if module.endswith(".__init__"):
             module = module[:-9]
+        require(module not in modules, "PACKAGE_COLLISION", f"Ambiguous runtime module: {module}")
         modules[module] = name
         try:
             trees[module] = ast.parse(raw.decode("utf-8-sig"), filename=name)
@@ -218,6 +224,7 @@ def _validate_runtime_inventory(files):
                         require(alias.name == "*" or alias.name in bound[base] or "*" in bound[base]
                                 or base + "." + alias.name in modules,
                                 "INCOMPLETE_RUNTIME", f"Missing package member: {base}.{alias.name}")
+    return trees
 
 
 def _profile_constants(raw, names):
@@ -243,31 +250,85 @@ def _profile_constants(raw, names):
         raise ValueError("Nonliteral runtime profile")
 
     try:
-        for node in ast.parse(raw.decode("utf-8-sig")).body:
-            if not isinstance(node, ast.Assign):
+        tree = raw if isinstance(raw, ast.Module) else ast.parse(raw.decode("utf-8-sig"))
+        for node in tree.body:
+            if not isinstance(node, (ast.Assign, ast.AnnAssign)):
                 continue
-            for target in node.targets:
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
                 if isinstance(target, ast.Name) and target.id in names:
-                    values[target.id] = value(node.value)
+                    if target.id == "_HANDLERS" and isinstance(node.value, ast.Dict):
+                        # ACTIONS takes the keys. Never resolve handler functions.
+                        values[target.id] = {value(key) for key in node.value.keys}
+                    else:
+                        values[target.id] = value(node.value)
                 elif isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name) and target.value.id in names:
                     values[target.value.id][value(target.slice)] = value(node.value)
-    except (ValueError, KeyError, TypeError, SyntaxError, UnicodeError) as error:
+    except (ValueError, KeyError, IndexError, TypeError, SyntaxError, UnicodeError) as error:
         raise DomainError("PACKAGE_PROFILE", "The runtime capability tables must be explicit frozen data.") from error
     require(set(names) <= set(values), "PACKAGE_PROFILE", "Missing runtime capability declarations.")
     return values
 
 
+def _validated_registry(source, *, include_internal=False):
+    names = {"CURRENT", "ALLOWED", "ALLOWED_DIGEST"}
+    if include_internal:
+        names.add("INTERNAL")
+    registry = _profile_constants(source, names)
+    require(type(registry["CURRENT"]) is int and isinstance(registry["ALLOWED"], dict)
+            and isinstance(registry["ALLOWED_DIGEST"], dict)
+            and registry["CURRENT"] in registry["ALLOWED"] and set(registry["ALLOWED"]) == set(registry["ALLOWED_DIGEST"]),
+            "PACKAGE_PROFILE", "Runtime rules and frozen digests must match.")
+    for rules, actions in registry["ALLOWED"].items():
+        require(isinstance(actions, (set, frozenset)) and all(isinstance(action, str) for action in actions)
+                and _sha("\n".join(sorted(actions)).encode("utf-8")) == registry["ALLOWED_DIGEST"][rules],
+                "PACKAGE_PROFILE", "Runtime rules do not match their frozen digest.")
+    return registry
+
+
+def _validate_domain_actions(trees):
+    """Mirror the archived action registry without importing any candidate module."""
+    registry = _validated_registry(trees["t2ag_next.action_registry"], include_internal=True)
+    allowed = registry["ALLOWED"][registry["CURRENT"]]
+    internal = registry["INTERNAL"]
+    contract = trees.get("t2ag_next.domains.governance.contract")
+    require(contract is not None, "INCOMPLETE_RUNTIME", "Missing governance action contract.")
+    legacy = _profile_constants(contract, {"LEGACY_ACTIONS"})["LEGACY_ACTIONS"]
+    require(isinstance(internal, (set, frozenset)) and internal <= allowed
+            and isinstance(legacy, (set, frozenset)), "PACKAGE_PROFILE", "Invalid action exclusions.")
+    owners, orders = set(), set()
+    for module, tree in trees.items():
+        if not module.startswith("t2ag_next.domains."):
+            continue
+        bindings = {target.id: node.value for node in tree.body
+                    if isinstance(node, (ast.Assign, ast.AnnAssign))
+                    for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
+                    if isinstance(target, ast.Name)}
+        declaration = bindings.get("DOMAIN_DECLARATION")
+        fields = {key.value: item for key, item in zip(declaration.keys, declaration.values)
+                  if isinstance(key, ast.Constant)} if isinstance(declaration, ast.Dict) else {}
+        if "ACTIONS" not in bindings and "order" not in fields:
+            continue
+        order = getattr(fields.get("order"), "value", None)
+        require("ACTIONS" in bindings and "kinds" in fields and type(order) is int and order >= 0
+                and order not in orders and any(isinstance(node, ast.FunctionDef) and node.name == "plan"
+                                               for node in tree.body),
+                "INCOMPLETE_RUNTIME", f"Invalid domain action owner: {module}")
+        orders.add(order)
+        names = bindings.keys() & {"ACTIONS", "_HANDLERS", "_EXECUTION_ACTIONS"}
+        actions = _profile_constants(tree, names)["ACTIONS"]
+        require(isinstance(actions, (set, frozenset)) and actions and owners.isdisjoint(actions),
+                "INCOMPLETE_RUNTIME", f"Missing or overlapping domain actions: {module}")
+        owners.update(actions)
+    require(owners - legacy == allowed - internal, "INCOMPLETE_RUNTIME",
+            "Domain actions do not match the archived public registry.")
+
+
 def profile_from_files(files, content_sha256):
     """Read compatibility from the verified payload, including older flat distributions."""
     from t2ag_next.installation import RuntimeProfile
-    registry = _profile_constants(files["t2ag_next/action_registry.py"], {"CURRENT", "ALLOWED", "ALLOWED_DIGEST"})
+    registry = _validated_registry(files["t2ag_next/action_registry.py"])
     journal_name = "t2ag_next/core/journal.py" if "t2ag_next/core/journal.py" in files else "t2ag_next/journal.py"
     journal = _profile_constants(files[journal_name], {"_FORMAT", "_LEGACY_FORMAT", "_FORMAT_ORDER", "_CHECKER_VERSION"})
-    require(registry["CURRENT"] in registry["ALLOWED"] and set(registry["ALLOWED"]) == set(registry["ALLOWED_DIGEST"]),
-            "PACKAGE_PROFILE", "Runtime rules and frozen digests must match.")
-    for rules, actions in registry["ALLOWED"].items():
-        require(_sha("\n".join(sorted(actions)).encode("utf-8")) == registry["ALLOWED_DIGEST"][rules],
-                "PACKAGE_PROFILE", "Runtime rules do not match their frozen digest.")
     return RuntimeProfile(content_sha256=content_sha256, current_rules=registry["CURRENT"],
                           rules_digests=registry["ALLOWED_DIGEST"], formats=journal["_FORMAT_ORDER"],
                           checker_version=journal["_CHECKER_VERSION"], write_format=journal["_FORMAT"])
@@ -360,7 +421,10 @@ def verify_distribution(package):
         require(isinstance(manifest.get("version"), str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:[.-][A-Za-z0-9.]+|(?:a|b|rc)[0-9]+(?:[.-][A-Za-z0-9.]+)?)?", manifest["version"]) and manifest.get("editions") == ["zh", "en"], "PACKAGE_PROFILE", "The runtime needs an explicit version and both declared editions.")
         layout = manifest.get("runtime_layout")
         require(layout in (None, "recursive-v1"), "PACKAGE_PROFILE", "Unknown runtime package layout.")
+        cross_version = layout == "recursive-v1" and manifest["version"] != __version__
         required = REQUIRED_RUNTIME if layout == "recursive-v1" else LEGACY_RUNTIME
+        if cross_version:
+            required = CORE_RUNTIME_ANCHORS
         required_docs = PUBLIC_DOCS if layout == "recursive-v1" else LEGACY_PUBLIC_DOCS
         if layout == "recursive-v1" and set(PUBLIC_ENTRY_DOCS).intersection(manifest["files"]):
             required_docs += PUBLIC_ENTRY_DOCS
@@ -376,7 +440,9 @@ def verify_distribution(package):
             data = archive.read(name)
             require(len(data) == expected["bytes"] and _sha(data) == expected["sha256"], "PACKAGE_HASH", "Runtime content changed.")
         require(archive.read("AGENTS.md") == archive.read("docs/runtime-entry.md"), "ENTRY_DRIFT", "The installed entry must derive from the public runtime protocol.")
-        _validate_runtime_inventory({name: archive.read(name) for name in manifest["files"]})
+        trees = _validate_runtime_inventory({name: archive.read(name) for name in manifest["files"]})
+        if cross_version:
+            _validate_domain_actions(trees)
         return manifest
 
 

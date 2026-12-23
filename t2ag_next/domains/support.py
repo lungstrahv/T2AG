@@ -9,6 +9,7 @@ from t2ag_next.core.digests import digest
 from t2ag_next.core.model import DomainError, fields, get, put, require, require_student, require_student_decision, version
 from t2ag_next.domains.common import FIXED_ZONES, _activity, _all, _course, _new, _provenance, _read, student_learning_day
 from t2ag_next.domains.course import episode_evidence as episode_evidence
+from t2ag_next.domains.course import feedback
 
 
 DOMAIN_DECLARATION = {
@@ -183,23 +184,29 @@ def _method_refs(s, r, refs, context, *, after_version=None):
     return result
 
 
-def discover_methods(state, *, course_id=None, reading_id=None):
+def discover_methods(state, *, course_id=None, reading_id=None, include_history=False):
     """Read-only candidates for this scope; discovery is never a use receipt."""
     require(not (course_id and reading_id), "METHOD_SCOPE", "Select one course or reading activity.")
     if course_id: get(state, "course", course_id)
     if reading_id: get(state, "reading", reading_id)
     rows = []
+    from t2ag_next.domains.reflection_links import method_assessment
     for kind in ("reflection", "pattern", "keystone"):
         for identity, data in _all(state, kind):
             scope = method_scope(data)
-            if not method_available(data):
-                continue
             applies = (scope["kind"] == "global" and kind in {"pattern", "reflection"}) or \
                 (scope["kind"] == "course" and scope["id"] == course_id) or \
                 (scope["kind"] == "reading" and scope["id"] == reading_id)
             if applies:
-                rows.append({**deepcopy(data), "kind": kind, "id": identity, "method_scope": scope,
-                             "inspect": [kind, identity], "discovery_is_not_consumption": True})
+                assessment = method_assessment(state, kind, identity)
+                if not assessment["usable"] and not include_history:
+                    continue
+                # A history pointer is useful; stale advice must not reappear
+                # as an unlabelled body through this older discovery entry.
+                body = deepcopy(data) if assessment["usable"] else {}
+                rows.append({**body, "kind": kind, "id": identity, "method_scope": scope,
+                             "inspect": [kind, identity], "discovery_is_not_consumption": True,
+                             "available_for_use": assessment["usable"], "method_state": assessment})
     return rows
 
 
@@ -314,6 +321,12 @@ def _exercise_close_basis(s, activity_id, exercise, read):
     return problem_ids, reviews
 
 
+def _feedback_at_close(state, request, identity, activity):
+    def read(kind, item):
+        return _read(state, request, kind, item)
+    return feedback.close_facts(state, identity, activity["activity_type"], read)
+
+
 def _lesson_close_blocks(s, activity_id, read):
     # Keep the union of adopted scopes. An unadopted draft cannot expand it.
     required_blocks = set()
@@ -332,7 +345,9 @@ def _lesson_close_blocks(s, activity_id, read):
     required_blocks.update(identity for identity, block in _all(s, "block")
                            if block.get("activity_id") == activity_id
                            and block.get("status") in {"presented", "understood"})
-    return [(identity, read("block", identity)) for identity in sorted(required_blocks)]
+    blocks = [(identity, read("block", identity)) for identity in sorted(required_blocks)]
+    from t2ag_next.domains.course.lesson_segments import close_missing_items
+    return close_missing_items(s, activity_id, blocks, read)
 
 
 RECONCILED_COVERAGE = {"covered", "explicitly_deferred", "outside_active_lesson_boundary"}
@@ -511,6 +526,10 @@ def plan(s, r):
         note = {"activity_id": i, "course_id": activity["course_id"], "body": p["body"],
                 "pending_text": p.get("pending_text"), "saved_cursor": cursor,
                 "provenance": actor, "advances_learning": False}
+        if "exercise_steps" in p:
+            from t2ag_next.domains.course.exercise_arrangements import check_steps
+            check_steps(s, r, activity)
+            note["exercise_steps"] = deepcopy(p["exercise_steps"])
         return [_new(s, "study_note", p["note_id"], note)]
 
     if action == "checkpoint.record":
@@ -676,14 +695,29 @@ def plan(s, r):
             require(p["outcome"] != "completed", "OPEN_QUESTIONS", "Resolve or explicitly close incomplete with open questions retained.")
         if d["activity_type"] == "exercise":
             require(p["reconciliation"].get("order") == "source_order", "EXERCISE_ORDER", "Exercise review must reconcile source order.")
+        facts = _feedback_at_close(s, r, i, d)
+        if facts:
+            require(p.get("feedback_signature", facts["signature"]) == facts["signature"],
+                    "CLOSE_FEEDBACK_CHANGED", "Rebuild the review using the current answers and judgments.")
         if p["outcome"] == "completed":
             def read(kind, identity):
                 return _read(s, r, kind, identity)
 
+            if facts:
+                require(not facts["pending"] and not facts["unresolved"], "FEEDBACK_PENDING",
+                        "Review each outstanding submission before completing this activity.")
+                if 'goals' in facts:
+                    require(facts['goals'] and all(row['reviewed'] and row['execution_status'] != 'paused'
+                            and row['ending'] != 'ended_early' for row in facts['goals']),
+                            'UNREVIEWED_PROBLEMS', 'Resolve all daily retest goals without treating a pause as completion.')
             if d["activity_type"] == "exercise":
-                problem_ids, reviews = _exercise_close_basis(s, i, read("exercise", i), read)
+                exercise = read("exercise", i)
+                problem_ids, reviews = _exercise_close_basis(s, i, exercise, read)
                 reviewed = {rating.get("problem_id") for _, review in reviews for rating in review.get("ratings", [])}
-                require(bool(problem_ids) and set(problem_ids) <= reviewed, "UNREVIEWED_PROBLEMS", "Every source problem needs an actual review before completed.")
+                if facts:
+                    reviewed = {row["problem_id"] for row in facts["reviewed"]}
+                if exercise.get('purpose') != 'retest':
+                    require(bool(problem_ids) and set(problem_ids) <= reviewed, "UNREVIEWED_PROBLEMS", "Every source problem needs an actual review before completed.")
             else:
                 blocks = _lesson_close_blocks(s, i, read)
                 if blocks:
@@ -698,6 +732,13 @@ def plan(s, r):
                         require(checkpoint["activity_id"] == i and checkpoint["status"] == "confirmed", "COMPLETION_EVIDENCE", "Completion references a confirmed checkpoint of this activity.")
         proposal = {"activity_id": i, "activity_type": d["activity_type"], "body": p["body"], "outcome": p["outcome"],
                     "presentation_ref": p["presentation_ref"], "reconciliation": p["reconciliation"]}
+        if facts:
+            proposal["feedback_signature"] = facts["signature"]
+        from t2ag_next.domains.course.lesson_segments import route_view
+        route = route_view(s, i) if d["activity_type"] == "lesson" else None
+        if route:
+            require(p.get("route_signature", digest(route)) == digest(route), "CLOSE_ROUTE_CHANGED", "Rebuild the closing review using the current lesson route.")
+            proposal["route_signature"] = digest(route)
         d.update(status="pending_close", pending_close=proposal, pending_sha256=digest(proposal))
         return [put("activity", i, d)]
 
@@ -708,12 +749,25 @@ def plan(s, r):
         _bound(p, d["pending_close"])
         proposal = d.pop("pending_close")
         d.pop("pending_sha256", None)
+        signature = proposal.get("feedback_signature")
         if action.endswith("withdraw"):
             d["status"] = "ongoing"
             return [put("activity", i, d)]
         fields(p, "outcome")
+        from t2ag_next.domains.course.lesson_segments import route_view
+        route = route_view(s, i) if d["activity_type"] == "lesson" else None
+        require(proposal.get("route_signature") is None or proposal["route_signature"] == digest(route), "CLOSE_ROUTE_CHANGED", "The lesson route or coverage changed after the closing review.")
         require(p["outcome"] == proposal["outcome"], "OUTCOME_MISMATCH", "Confirm the exact proposed result.")
         actor = _close_intent(r, proposal["outcome"])
+        facts = _feedback_at_close(s, r, i, d)
+        if facts:
+            require(signature is None or signature == facts["signature"], "CLOSE_FEEDBACK_CHANGED",
+                    "Answers or effective judgments changed. Present an updated review before closing.")
+            if facts["pending"] or facts["unresolved"]:
+                require(proposal["outcome"] == "closed_incomplete" and p.get("defer_feedback") == facts["signature"],
+                        "FEEDBACK_PENDING", "A general close decision cannot waive feedback. Retain the specific deferral.")
+                d["deferred_feedback"] = {"signature": facts["signature"], "decision": actor,
+                                          "items": facts["pending"] + facts["unresolved"]}
         if proposal["outcome"] == "completed":
             # Re-evaluate completion constraints under the same writer lock: new
             # questions or blocks since presentation cannot bypass closing gates.
@@ -816,6 +870,8 @@ def plan(s, r):
         return [put("course", i, c)]
 
     if action == "time.record":
+        from t2ag_next.domains.reading_progress import validate_time
+        validate_time(s, r)
         fields(p, "quality")
         require(bool(p.get("activity_id") or p.get("course_id") or p.get("anchor")), "SCOPE_ANCHOR", "Time belongs to an activity, course or explicit anchor.")
         if p.get("activity_id"):
@@ -842,6 +898,11 @@ def plan(s, r):
             require(session["activity_id"] == p.get("activity_id"), "SPAN_SESSION", "Session time must belong to this activity.")
         return [_new(s, "timespan", i, {**deepcopy(p), "learning_day": day, "provenance": actor})]
 
+    if action in ("reading.progress.record", "reading.preferences.set"):
+        from t2ag_next.domains.reading_progress import update_reading
+        reading = _read(s, r, "reading", i)
+        return [put("reading", i, update_reading(reading, r))]
+
     if action in ("reading.create", "engagement.create"):
         fields(p, "intent")
         if action == "reading.create":
@@ -849,7 +910,14 @@ def plan(s, r):
             used = [int(m.group(1)) for a, _ in _all(s, "reading") if (m := re.fullmatch(r"AR-?(\d+)", a))]
             number = max(used, default=0) + 1
             require(i in {f"AR{number:04d}", f"AR-{number:04d}"}, "READING_SEQUENCE", "ActivityRecord IDs are monotonic across legacy and current spellings.")
-            return [_new(s, "reading", i, {"intent": p["intent"], "resources": p.get("resources", []), "status": "recording", "kind": "reading", "provenance": actor})]
+            from t2ag_next.domains.reading_sources import validate_resources
+            from t2ag_next.domains.reading_notes import validate_materials
+            resources = p.get("resources", [])
+            validate_resources([], resources)
+            reading = {"intent": p["intent"], "resources": resources, "status": "recording",
+                       "kind": "reading", "provenance": actor}
+            validate_materials(reading, resources)
+            return [_new(s, "reading", i, reading)]
         fields(p, "governance", "governance_source")
         require(p["governance"] in ("external", "internal"), "ENGAGEMENT_GOVERNANCE", "Identify the actual governance owner.")
         linked = _linked_courses(s, r, p.get("linked_courses", []))
@@ -874,7 +942,8 @@ def plan(s, r):
             _evidence(p)
             d.setdefault("annotations", []).append({"text": p["annotation"], "evidence": p["evidence"], "provenance": actor})
         else:
-            fields(p, "status")
+            from t2ag_next.domains.reading_progress import validate_transition
+            validate_transition(p)
             allowed = {"recording": {"paused", "archived", "upgraded"}, "paused": {"recording", "archived", "upgraded"}, "archived": set(), "upgraded": set()}
             require(p["status"] in allowed[d["status"]], "READING_STATE", "Invalid reading transition.")
             require_student(r)
@@ -1125,6 +1194,9 @@ def plan(s, r):
     if action in ("thought.record", "reflection.record", "pattern.record", "keystone.record"):
         kind = action.split(".")[0]
         fields(p, "body")
+        if kind == "reflection":
+            require("experience" not in p and "reviews" not in p, "REFLECTION_HISTORY",
+                    "Append reviews through reflection.review or reflection.research after recording the reflection.")
         global_scope = p.get("scope") == "global"
         require(sum(bool(x) for x in (p.get("course_id"), p.get("reading_id"), p.get("dialogue_id"), global_scope)) == 1, "METHOD_SCOPE",
                 "Use exactly one course, reading activity or explicit global scope.")
@@ -1141,6 +1213,8 @@ def plan(s, r):
         _evidence(p)
         _contributions(s, r, p)
         if kind == "thought":
+            from t2ag_next.domains.originals import capture
+            p = capture(s, r)
             require_student(r, p["body"])
             # Tags and the activity link let recovery index thoughts and bring back the related ones (DEV13b-2).
             require(isinstance(p.get("tags", []), list) and all(isinstance(x, str) and x.strip() for x in p.get("tags", [])),
@@ -1204,6 +1278,9 @@ def plan(s, r):
                     "METHOD_SCOPE", "An anchored local method use keeps its explicit course attribution.")
         require(scope["kind"] != "global" or p["method_kind"] in {"pattern", "reflection"}, "METHOD_SCOPE", "Keystone cannot become global.")
         require(method_available(method), "METHOD_RETIRED", "Historical methods are not current practice.")
+        from t2ag_next.domains.reflection_links import method_assessment
+        assessment = method_assessment(s, p["method_kind"], p["method_id"])
+        require(assessment["usable"], "METHOD_REVIEW_REQUIRED", "Recheck the method's changed evidence before recording new practice.")
         require(_meaningful(p["effect"]), "METHOD_EFFECT", "Record the actual effect of use, not discovery alone.")
         _evidence(p)
         # Original consumption only depended on the method and activity/reading.
@@ -1335,7 +1412,8 @@ ACTIONS = {
     "activity.close.propose", "activity.close.confirm", "activity.close.withdraw", "time.record", "mood.record", "close_review.preferences.set",
     "knowledge.tag", "knowledge.untag", "knowledge.link", "knowledge.unlink", "knowledge.withdraw",
     "course.close.propose", "course.close.confirm", "course.close.withdraw",
-    "reading.create", "reading.transition", "engagement.create", "engagement.record", "group.propose", "group.activate", "group.close", "group.review",
+    "reading.create", "reading.transition", "reading.progress.record", "reading.preferences.set",
+    "engagement.create", "engagement.record", "group.propose", "group.activate", "group.close", "group.review",
     "engagement.entry.record", "engagement.courses.set",
     "binding.create", "binding.transition", "binding.retire", "binding.record", "suggestion.propose", "suggestion.decide", "thought.record", "reflection.record", "pattern.record", "keystone.record", "keystone.confirm", "method.consume", "method.feedback.record",
     "group.keystones.configure", "group.keystone.complete", "group.schedule.configure",

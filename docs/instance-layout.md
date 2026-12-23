@@ -1,4 +1,6 @@
-# 个人实例的阅读目录与内部存储（0.3.4）
+# 个人实例的阅读目录与内部存储（0.5.0rc1）
+
+首次写入规则 10 账本记录前（包括治理登记），程序在写锁内把布局标记更新为 `t2ag.instance-layout.v3`，让旧程序在三条链写入前都能识别不兼容。原目录位置保持不变，`personal` 区分 `enabled` 与 `unused`。仅读取和回放已有请求不升级。只有双方均无新增记录且原程序与原实例仍兼容时才能直接回退。已有新记录时需要保留最新完整实例，用能解释规则 10 及 v3 布局的兼容程序恢复，不用旧备份覆盖后续记录，不手工降回旧标记。
 
 > **这里放什么**：个人学习空间 `instance/` 的完整目录说明书——解释九大编号阅读域、`exports/` 讲义层、`_store/` 三链内部存储、`.notebook-manifest.json` 手改保护与停课局部刷新机制，以及旧版 `main/` 到新版目录的对应表。
 > **谁写・谁读**：随 `core/instance_layout.py` 与 `projections/views.py` 同源维护；供学习者了解每个文件夹放什么、哪些页面会自动刷新、哪些文件千万不要手动挪动。
@@ -58,15 +60,18 @@ instance/                        逻辑实例根（所有 CLI 命令的 --instan
 ├─ memory/host-profile.md        全量 notebook 刷新时生成的小型可再生个人画像镜像
 ├─ anki-decks.json               本地 Anki 牌组配置（默认 T2AG Inbox / T2AG Roots，升级时保留既有设置）
 ├─ instance.json                 机器存储布局标记（声明内部存储位于 _store）
+├─ .dialogue-auto-v1/            可选的教师自动登记、授权记录与本地明文对话片段（私有）
+├─ .dialogue-v1/                 经单独授权手动导入的本地明文对话片段与索引（私有）
 ├─ .notebook-manifest.json       受管生成页路径、布局语言与 SHA-256 指纹清单
 ├─ .writer.lock                  实例级跨进程互斥写锁
 └─ _store/                       程序全权管理的底层存储（请勿手工移动或编辑其中文件）：
-   ├─ transactions.jsonl         学习主链（唯一学习事实源，Journal v4 / checker 2 / rules6）
+   ├─ transactions.jsonl         学习主链（唯一学习事实源，Journal v4 / checker 2 / rules10）
    ├─ state.json                 学习主链的可重建状态检查点
    ├─ governance.jsonl           治理副链（自定义规则、系统问题与维护登记）
    ├─ governance.state.json      治理副链状态检查点
    ├─ telemetry.jsonl            遥测副链（纯追加 Token 用量跨度，由 host-usage --apply 等幂等写入）
    ├─ streams.json               物理三链路由配置
+   ├─ personal/                  本人单独保存的决定、追问及受管恢复副本（按条清除）
    ├─ blobs/                     内容寻址只读原件仓（教材 PDF、扫描图、手写作答图片、保留原件）
    └─ migration.json / split-manifest.json / legacy-transactions.jsonl（仅迁入或拆链历史实例存在）
 ```
@@ -74,6 +79,16 @@ instance/                        逻辑实例根（所有 CLI 命令的 --instan
 > **操作红线**：`runtime/installation.json` 中的 `instance_path` 与命令行的 `--instance` 必须始终指向逻辑根 `instance/`，绝不能传 `instance/_store`。未执行整理的历史扁平实例仍兼容读取（默认将笔记生成在 `derived/notebook/`）；离线迁移到 `_store` 布局请停下其他操作后运行 `organize --write` 再运行 `notebook`。
 
 ---
+
+### 本人决定与可清除内容
+
+本人用 `personal` 按需回看。当前规则 10 在首次保存前于实例锁内启用 v3 布局保护，并将 `personal` 标为 `enabled`。若先前已因其他规则 10 写入启用 v3，则保留保护并更新该字段。v2 是旧规则 9 首次保存个人决定时使用的历史保护标记，当前程序仍能读取它，但新的规则 10 写入使用 v3。旧程序会拒绝打开不支持的布局。每条决定有单独的本地明文文件。学习账本只保留无正文的引用、请求指纹、版本和删除事实。请用 `personal -` 从标准输入提交，避免在外部留下请求文件。只记本项需要且本人同意保存的话。引用其他条目时保留出处和版本，避免在声明、摘要或其他记录中重复原话。
+
+暂停保留内容，撤销分享使相应许可失效，删除则先停止使用，再清除本条正文、旧版、暂存和受管副本。只有 `erasure.status=complete` 表示完成。若为 `pending`，重试同一请求或执行 `personal-maintenance recover`。重放旧保存回执不会复活已删除项。
+
+`personal-maintenance backup` 在本条目录内生成当前正文的校验副本，供单文件损坏时恢复。改写后须重新备份。`personal-maintenance restore` 仅恢复与当前账本身份、版本及指纹相符的文件。副本与原件同盘，无法抵御整盘丢失。外部整目录快照、宿主记录、他人已收到的内容和独立活动原件不随本条清除。暂停、撤销和删除都不会改动原课程成绩或阅读停点。无法满足本人要求的保存及删除条件时，不写入该敏感内容。
+
+完整实例及其备份含私有明文内容，普通复制或 ZIP 不会自动加密。限制访问，按需要使用受保护或加密的存储，与公开源码和提交目录分开管理。外部备份也须按本人保留与删除要求单独处理。
 
 ## 2. 全层级三问导言、四大支柱落地与局部刷新保护
 
@@ -100,7 +115,7 @@ instance/                        逻辑实例根（所有 CLI 命令的 --instan
 
 旧版 `main/` 把通用规则代码与个人学习历史混在同一棵目录树里；新版将通用机制收归 `development/` 与 `runtime/`，让 `instance/` 纯粹承载你的个人学习事实与可读札记：
 
-| 旧版 `main/` 目录职责 | 当前 `0.3.4` 入口位置 |
+| 旧版 `main/` 目录职责 | 当前入口位置（沿用 `0.3.4` 的职责分工） |
 |---|---|
 | `t2ag.md`（宪法与序） | 项目根与开发根 `README.md`（《序》与核心原则）+ `runtime/AGENTS.md`（启动页）及 `docs/entry-*.md` |
 | `00_core/` 工作记忆 | 根 `memory.md`（实时停点）；迁入实例的旧人工工作集单独保存在 `_旧版迁移档案/旧版工作记忆.md` |

@@ -1,4 +1,6 @@
 """Dispatch and commit a named action through the Journal boundary."""
+from copy import copy
+
 from t2ag_next.core.model import DomainError, require
 from t2ag_next.domains.governance import rules as governance
 from .registry import ACTION_OWNERS
@@ -11,6 +13,31 @@ def dispatch(state, request):
     module = ACTION_OWNERS.get(request.get("action"))
     require(module is not None, "UNKNOWN_ACTION", "Use a registered, unambiguous domain action.")
     return module.plan(state, request)
+
+
+def _apply_for_receipt(store, request, planner):
+    """Retain the planner's private snapshot only for a new exercise receipt."""
+    from .navigation import EXERCISE_RECEIPTS
+    steps = request["payload"]["steps"] if request["action"] == "__journal_batch__" else (request,)
+    if not any(step["action"] in EXERCISE_RECEIPTS for step in steps):
+        return store.apply(request, planner), None
+
+    basis = None
+
+    def capture(state, submitted):
+        nonlocal basis
+        basis = state
+        return planner(state, submitted)
+
+    result = store.apply(request, capture)
+    # Replay skips planning. Never substitute a later read for the committed revision.
+    if result["replayed"] or basis is None:
+        return result, None
+    # Preserve the snapshot's version lookup when checking a step's premises.
+    snapshot = copy(basis)
+    snapshot["objects"] = dict(basis["objects"])
+    store._apply_effects(snapshot, result["effects"], result["revision"])
+    return result, snapshot
 
 
 def execute(instance, request, *, telemetry=None):
@@ -29,7 +56,7 @@ def execute(instance, request, *, telemetry=None):
                         "LEGACY_READ_ONLY", "Split the legacy instance offline before governance writes.")
         if request.get("action") == "bridge.configure":
             require(request.get("payload", {}).get("instance_id") == Journal(instance).validate()["instance_id"], "BRIDGE_INSTANCE_IDENTITY", "Bridge identity must be this actual local instance.")
-        result = Journal(instance, stream=stream).apply(request, dispatch)
+        result, snapshot = _apply_for_receipt(Journal(instance, stream=stream), request, dispatch)
         result["stream"] = stream
     except DomainError as error:
         error.response = {**error_response(error, request=request), "stream": stream}
@@ -38,7 +65,7 @@ def execute(instance, request, *, telemetry=None):
         from .batch_dispatch import _append_telemetry
         result["telemetry"] = _append_telemetry(instance, telemetry, request["request_id"])
     try:
-        return _saved_result(instance, request, result)
+        return _saved_result(instance, request, result, snapshot=snapshot)
     except DomainError as error:
         error.response = {**error_response(error, request=request, write_status='committed'),
                           'learner': {'saved': True},
@@ -46,7 +73,7 @@ def execute(instance, request, *, telemetry=None):
         raise
 
 
-def _saved_result(instance, request, result, *, batch_steps=()):
+def _saved_result(instance, request, result, *, batch_steps=(), snapshot=None):
     # No broad doctor or cache refresh in this critical path. The complete domain
     # transition and journal publication have already been checked under the lock.
     result["persistence"] = "committed"
@@ -58,6 +85,13 @@ def _saved_result(instance, request, result, *, batch_steps=()):
     from t2ag_next.domains.course.learning import OPEN_GATES, _gate_judgment
     from .state_queries import _has_identified_response
     effects = result.get("effects", [])
+    # Report only the recorded comparison. A replay never claims to have
+    # re-opened today's source, and an ordinary evidence reference is not proof.
+    originals = [{"id": e["id"], "version": result["revision"],
+                  "comparison": e["data"].get("original_check", {"status": "unverified"})}
+                 for e in effects if e["kind"] == "thought"]
+    if originals:
+        result["original_checks"] = originals
     blocks = {e["id"]: e["data"] for e in effects if e["kind"] == "block"}
     for effect in effects:
         if effect["kind"] != "cursor" or not effect["data"].get("judgement"):
@@ -152,6 +186,15 @@ def _saved_result(instance, request, result, *, batch_steps=()):
                            'details': getattr(error, 'details', None), 'retry': f'lesson-export {aid}'}
                 result['handout_sync'] = warning
                 result['projection_warning'] = warning
+    if snapshot is not None:
+        from t2ag_next.domains.course.exercise_continuation import decide
+        # A batch spanning activities has no single pickup target.
+        activities = {row["data"]["activity_id"] for row in effects
+                      if row["kind"] in {"exercise", "attempt", "study_note"} and row["data"].get("activity_id")}
+        if len(activities) == 1:
+            decision = decide(snapshot, activities.pop())
+            if decision:
+                result["exercise_continuation"] = decision
     from .navigation import after_commit
     navigation = after_commit(request, result)
     if navigation is not None:
@@ -165,7 +208,8 @@ def _saved_result(instance, request, result, *, batch_steps=()):
                 'open_exception_ids': [row['id'] for row in execution.get('exceptions', []) if row.get('status') == 'open'],
                 'next_position': (execution.get('ended') or {}).get('next_position'),
                 'formal_plan_status': retained['data'].get('status')}
-    return result
+    from .course_methods import public_receipt
+    return public_receipt(result)
 
 
 def error_response(error, *, request=None, write_status=None):
@@ -200,14 +244,29 @@ def error_response(error, *, request=None, write_status=None):
     return result
 
 
-def prepare_close(instance, activity_id):
+def prepare_close(instance, activity_id, *, skip=(), preferences=None):
     """Read one snapshot; never propose, display, authorize or close anything."""
     from t2ag_next.service import Journal
     from t2ag_next.service.close_preparation import prepare_close as prepare_from_snapshot
-    state = Journal(instance).read_state()
+    journal = Journal(instance)
+    state = journal.read_state()
+    draft = prepare_from_snapshot(state, activity_id, skip=skip, preferences=preferences)
+    dialogue = {"status": "disabled", "segments": []}
+    course_id = draft["material"]["course_id"]
+    if course_id and "material" in draft.get("r5i", {}):
+        from t2ag_next.service.dialogue import read_dialogue
+        dialogue = read_dialogue(instance, course_id, activity_id, state=state,
+                                 instance_id=journal.last_verification.get("instance_id"))
+    # Practice 2 can revisit formal facts even when practice 1 supplied no speech.
+    # Only examine this authorized snapshot, outside the proposal basis.
+    reconsider = draft.get("r5i", {}).get("reconsider")
+    if reconsider is not None:
+        from t2ag_next.service.r5i_cross import reading_index
+        reconsider["cross"] = reading_index(draft["material"], dialogue)
     return {
         "ok": True,
         "read_only": True,
-        **prepare_from_snapshot(state, activity_id),
+        **draft,
+        "dialogue": dialogue,
         "host_usage_hint": "After session.close, optionally run `host-usage --host all` to preview (or `--apply` to import) passive host token usage.",
     }

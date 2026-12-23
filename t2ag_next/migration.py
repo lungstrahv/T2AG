@@ -17,8 +17,8 @@ import re
 import stat
 import time
 
-from .model import DomainError, put, require
-from .staging import create_staging_directory
+from .core.model import DomainError, put, require
+from .core.staging import create_staging_directory
 
 
 def _rename_with_retry(source, target, *, windows=os.name == "nt", attempts=5):
@@ -1143,7 +1143,7 @@ def _extend_semantics(files, text, evidence, add, effects, issues, blobs):
 
 
 def import_package(package_dir, destination):
-    from .journal import Journal
+    from .core.journal import Journal
     package = _plain_ancestors(package_dir)
     verified = verify_package(package)
     manifest = verified["manifest"]
@@ -1212,7 +1212,7 @@ def import_package(package_dir, destination):
     verify_package(package)
     _json_write(stage / "migration.json", {"snapshot_id": manifest["snapshot_id"],
                 "manifest_content_sha256": _digest(manifest), "source_namespace": manifest["source_namespace"],"mapping_id":mapper["mapping_id"]})
-    from .instance_layout import organize
+    from .core.instance_layout import organize
     organize(stage)
     _fault("before_instance_publish", {"stage": stage})
     _publish(stage, target)
@@ -1261,7 +1261,7 @@ def migration_history(instance, kind=None, course_id=None):
     history-only flags are deliberately returned with records, never filtered
     out to present old evidence as current permission or independent mastery.
     """
-    from .journal import Journal
+    from .core.journal import Journal
     state=Journal(_plain_ancestors(instance)).read_state()
     kinds=set().union(*DATA_CLASS_KINDS.values())-{"legacy_record"}
     require(kind is None or kind in kinds,"UNKNOWN_HISTORY_KIND","Choose an imported domain kind.")
@@ -1285,7 +1285,7 @@ def migration_report(instance, source_root=None):
     No route is changed. With post-import writes or source drift, preserve both
     deltas and reconcile; returning to the old path alone is not a safe rollback.
     """
-    from .journal import Journal
+    from .core.journal import Journal
     journal = Journal(_plain_ancestors(instance))
     state = journal.read_state()
     imports = [entity for entity in state["objects"].values() if entity["kind"] == "migration"]

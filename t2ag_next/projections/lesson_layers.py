@@ -122,6 +122,8 @@ def render_record(state, activity_id, blocks, plan, language, *, after_class=Fal
     if activity.get('course_id') and get(state, 'course', activity['course_id'], False):
         from t2ag_next.projections.progress import course_progress, progress_markdown
         text += progress_markdown(course_progress(state, activity['course_id'], activity_id), language)
+    from t2ag_next.domains.course.lesson_segments import route_markdown
+    text += route_markdown(state, activity_id, language)
     cursor = get(state, "cursor", activity_id, False) or {}
     waiting = {"confirmation": choose("等待确认（理解、感受、疑问）", "Awaiting confirmation (comprehension, feelings, questions)"),
                "comprehension": choose("等待理解确认", "Awaiting comprehension response"),
@@ -138,6 +140,30 @@ def render_record(state, activity_id, blocks, plan, language, *, after_class=Fal
         names = {"comprehension": choose("理解", "comprehension"), "feeling": choose("感受", "feeling"), "questions": choose("疑问", "questions")}
         marks = {"met": choose("已满足", "met"), "pending": choose("待满足", "pending")}
         text += choose("三项请求：", "Requests: ") + " · ".join(names[n] + " " + marks[requests[n]] for n in ("comprehension", "feeling", "questions")) + "\n\n"
+    from t2ag_next.projections.views import _latest_activity_skeleton
+    _, route = _latest_activity_skeleton(state, activity_id)
+    if route:
+        def sentence(value):
+            words = value.strip()
+            if not words or words.endswith(("。", "！", "？", ".", "!", "?")):
+                return words
+            return words + choose("。", ".")
+
+        text += choose("## 本课路线摘要\n\n", "## Lesson route summary\n\n")
+        text += sentence(route["selected_route"])
+        if route.get("rationale"):
+            text += choose("", " ") + sentence(route["rationale"])
+        text += "\n\n"
+        for origin in route["origins"]:
+            text += "- " + origin["detail"] + choose("（", " (") + origin["source"] + choose("）", ")") + "\n"
+        text += "\n"
+        for item in route.get("deferred", []):
+            text += choose("暂缓讨论「", "Set aside “") + item["item"] + choose("」。", "”.")
+            if item.get("reason"):
+                text += choose("", " ") + sentence(item["reason"])
+            if item.get("revisit_when"):
+                text += choose("重提条件是", " Revisit when ") + sentence(item["revisit_when"])
+            text += "\n\n"
     for question in [e["data"] for e in state["objects"].values()
                      if e["kind"] == "question" and e["data"].get("activity_id") == activity_id]:
         text += choose("## 疑问记录\n\n", "## Question record\n\n") + str(question.get("text", "")) + "\n\n"
@@ -206,9 +232,13 @@ def render_record(state, activity_id, blocks, plan, language, *, after_class=Fal
 
 
 def render_evidence(state, activity_id, blocks, plan, coverage):
+    from t2ag_next.domains.course.lesson_segments import route_view
     data = {"schema": "t2ag.lesson-evidence.v1", "activity_id": activity_id,
             "revision": state["revision"], "blocks": [{"block_id": bid, **block} for bid, block in blocks],
             "cursor": get(state, "cursor", activity_id, False), "reader_plan": plan, "classification": coverage}
+    route = route_view(state, activity_id)
+    if route:
+        data["lesson_route"] = route
     payload = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return json.dumps({"schema": "t2ag.lesson-evidence-file.v1", "payload_sha256": sha(payload),
                        "payload": data}, ensure_ascii=False, indent=2) + "\n"

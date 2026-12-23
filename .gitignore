@@ -27,3 +27,28 @@ runtime/
 runtime-history/
 work-orders/
 artifacts/
+
+# Private instances may use a custom root name; do not rely on instance/ alone.
+_store/
+blobs/
+personal/
+instance.json
+installation.json
+anki-decks.json
+.writer.lock
+.instance-layout-*.tmp
+.notebook-manifest.json
+.dialogue-auto-v1/
+.dialogue-v1/
+.dialogue-auto-hosts.json
+host-profile.md
+10_学生/
+10_student/
+_旧版迁移档案/
+_legacy_archive/
+release-private-terms.txt
+
+# Backups, learning ledgers and original course material stay outside public source.
+*.zip
+*.pdf
+*.jsonl

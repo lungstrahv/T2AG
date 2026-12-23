@@ -26,7 +26,8 @@ class _ContextObjects(dict):
         return result
 
 
-def context(instance, *, entry, session_lane=None, scope=None, session_id=None, level="critical", language=None):
+def context(instance, *, entry, session_lane=None, scope=None, session_id=None, level="critical", language=None,
+            exercise_mode=None, personal_task=None, current_mandate=None):
     from t2ag_next.service import Journal
 
     store = Journal(instance)
@@ -35,12 +36,31 @@ def context(instance, *, entry, session_lane=None, scope=None, session_id=None, 
     else:
         with store._lock():
             state = display_snapshot_locked(store, store._read_locked()[0])
-    return context_from_snapshot(state, entry=entry, session_lane=session_lane, scope=scope,
-                                 session_id=session_id, level=level,
-                                 verification=getattr(store, "last_verification", {}), language=language)
+    result = context_from_snapshot(state, entry=entry, session_lane=session_lane, scope=scope,
+                                   session_id=session_id, level=level,
+                                   verification=getattr(store, "last_verification", {}), language=language,
+                                   exercise_mode=exercise_mode)
+    # The ordinary recovery snapshot grants no access. Only an active teaching
+    # controller may request an applicable practice for one specified decision.
+    if (entry == "entry.teach" and session_lane == "teach" and personal_task and current_mandate
+            and exercise_mode is None and result["course"].get("teacher_id")
+            and result["compounding"]["cue_policy"] == "actionable_candidates"):
+        from .personal import read_for_task
+        request = {"scope": {"kind": "course", "id": result["course"]["id"]},
+                   "recipient": result["course"]["teacher_id"], "purpose": "teach",
+                   "operation": "use", "task": personal_task}
+        practices = read_for_task(instance, request, current_mandate=current_mandate,
+                                  only=("agreement", "method"))
+        if practices:
+            from .state_queries import _size
+            result["personal_practices"] = practices
+            result.pop("size", None)
+            _size(result)
+    return result
 
 
-def context_from_snapshot(state, *, entry, session_lane=None, scope=None, session_id=None, level="critical", verification=None, language=None):
+def context_from_snapshot(state, *, entry, session_lane=None, scope=None, session_id=None, level="critical",
+                          verification=None, language=None, exercise_mode=None):
     require(entry in ENTRY_LANES, "ENTRY_REQUIRED", "Choose entry.teach, entry.maintain or entry.audit; release work is development-side.")
     require(session_lane in ("teach", "maintain", "audit"), "LANE_REQUIRED", "Declare session_lane independently from the entry axis.")
     require(level in ("critical", "L0", "L1", "L2"), "CONTEXT_LEVEL", "Unknown context level.")
@@ -79,7 +99,7 @@ def context_from_snapshot(state, *, entry, session_lane=None, scope=None, sessio
         result["skin_display"] = {"untrusted_display_only": True, **get(state, "skin", student["skin_id"])}
     if entry != "entry.teach":
         return maintenance_context(state, result, scope, level)
-    return teaching_context(state, result, student, scope, session_id, level)
+    return teaching_context(state, result, student, scope, session_id, level, exercise_mode=exercise_mode)
 
 
 def display_snapshot_locked(store, main_state):

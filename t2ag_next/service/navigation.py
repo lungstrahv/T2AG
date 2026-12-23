@@ -20,6 +20,7 @@ _ASSESSMENT_HINTS = {
     'address_response': 'Stay on this block. Discuss the latest response and invite another answer.',
 }
 _PERMISSION_STOPS = {'authorization', 'ready', 'start'}
+EXERCISE_RECEIPTS = frozenset({'attempt.receive', 'attempt.submit', 'review.record', 'attempt.help.declare', 'activity.save'})
 
 
 def compact_teaching_rules(state, course):
@@ -65,6 +66,47 @@ def _current_delivery(state, activity_id, ticket):
             and not _unclosed_questions(state, activity_id, gate=True))
 
 
+def _exercise_navigation(decision):
+    action = decision['action']
+    if action == 'retest':
+        return _nav('G.retest_entry', 'retest', 'CL-RETEST-01', step=action)
+    if action == 'wait':
+        return _nav('G.resume', 'resume-source', 'CL-ENTRY-03', step=action)
+    return _nav('G.exercise_evidence', 'feedback-save', 'CL-SAVE-02', step=action)
+
+
+def attach_exercise(state, activity_id, ctx, *, mode=None):
+    """Align the two pickup views without changing a stored cursor or study note."""
+    from t2ag_next.domains.course.exercise_continuation import decide
+    from t2ag_next.domains.course.feedback import course_pending
+    activity = get(state, 'activity', activity_id)
+    if activity.get('status') in ('completed', 'closed_incomplete') and ctx.get('saved_note'):
+        ctx['saved_note'] = {'id': ctx['saved_note']['id'], 'status': 'historical'}
+    # Keep cross-activity obligations visible without exporting original text
+    # or steering a paused learner into another activity.
+    if activity.get('course_id'):
+        work = course_pending(state, activity['course_id'])
+        if work:
+            ctx['course_feedback'] = work
+    decision = decide(state, activity_id, mode=mode)
+    if not decision:
+        return
+    ctx['exercise_continuation'] = decision
+    note = ctx.get('saved_note')
+    if note and (decision['note_status'] != 'current' or decision['action'] in ('wait', 'retest')):
+        ctx['saved_note'] = {'id': note['id'], 'status': decision['note_status']}
+    cursor = ctx['cursor']
+    waiting = ctx.get('waiting_for', cursor.get('waiting_for'))
+    if waiting in {'confirm_close', 'recover_missing_close_body'}:
+        return
+    ctx['gate_navigation'] = _exercise_navigation(decision)
+    if waiting in _PERMISSION_STOPS or waiting in (None, 'activity_start'):
+        action = decision['action']
+        ctx['waiting_for'] = {'review': 'teacher_review', 'check': 'teacher_check',
+                              'wait_student': 'student_response'}.get(action, action)
+        cursor.update(waiting_for=ctx['waiting_for'], next_action=action)
+
+
 def for_teaching(state, activity_id, session_id, waiting_for, *, learning_ready=False):
     constraints = []
     session = get(state, 'session', session_id, False) if session_id else None
@@ -81,6 +123,10 @@ def for_teaching(state, activity_id, session_id, waiting_for, *, learning_ready=
     if waiting_for in {'confirm_close', 'recover_missing_close_body'}:
         return _nav('G.close', 'save-close', 'CL-SAVE-02', constraints=constraints)
     if waiting_for == 'authorization' and not constraints:
+        from t2ag_next.domains.course.exercise_continuation import decide
+        exercise = decide(state, activity_id)
+        if exercise:
+            return _exercise_navigation(exercise)
         return _nav('G.block_permission', 'resume-source', 'CL-GUIDE-06')
     return _nav('G.resume', 'resume-source', 'CL-ENTRY-03', constraints=constraints)
 
@@ -112,9 +158,11 @@ def after_commit(request, result):
         steps = request.get('payload', {}).get('steps', [])
         last = steps[-1] if steps else {}
         effects = result.get('effects', [])
-        cursor = next((row['data'] for row in reversed(effects) if row['kind'] == 'cursor'), None)
+        cursor_effect = next((row for row in reversed(effects) if row['kind'] == 'cursor'), None)
+        exercise = result.get('exercise_continuation')
         nav = _batch_ticket_navigation(steps, result)
-        if nav is None and cursor:
+        if nav is None and cursor_effect:
+            cursor = cursor_effect['data']
             waiting = cursor.get('waiting_for')
             if waiting in {'confirmation', 'comprehension', 'feeling', 'questions'}:
                 nav = _nav('G.block_confirmation', 'feedback-save', 'CL-BLOCK-03')
@@ -122,6 +170,11 @@ def after_commit(request, result):
                     _assessment_hint(nav, last, cursor)
             elif waiting in {'confirm_close', 'recover_missing_close_body'}:
                 nav = _nav('G.close', 'save-close', 'CL-CLOSE-01')
+            elif (exercise and cursor_effect.get('id') == exercise['activity_id']
+                  and waiting in _PERMISSION_STOPS):
+                # A trailing question can leave the session's opening cursor unchanged.
+                nav = (_after_commit(last, result) if last.get('action') == 'session.close'
+                       else _exercise_navigation(exercise))
             else:
                 nav = _nav('G.block_permission' if waiting == 'authorization' else 'G.resume',
                            'resume-source', 'CL-BATCH-01')
@@ -135,8 +188,10 @@ def after_commit(request, result):
         if warnings and nav is not None:
             nav['warnings'] = list(warnings)
         return nav
-    navigation = _after_commit(request, result)
     action = request.get('action')
+    if result.get('exercise_continuation') and action in EXERCISE_RECEIPTS:
+        return _exercise_navigation(result['exercise_continuation'])
+    navigation = _after_commit(request, result)
     if action == 'ticket.issue' and not navigation:
         return None
     clause = _ACTION_CLAUSES.get(action)

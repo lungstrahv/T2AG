@@ -57,10 +57,10 @@
       "retry": "none"
     },
     "ACTIVITY_TYPE": {
-      "actor": "operator",
-      "basis": "request",
-      "kind": "fix_request",
-      "message": "Correct the cited input or use the published request example.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -576,6 +576,22 @@
       "navigation": null,
       "retry": "none"
     },
+    "CACHE_CANDIDATE_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "CACHE_CONTENT_CONFLICT": {
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
+      "navigation": null,
+      "retry": "none"
+    },
     "CACHE_DRY_RUN": {
       "actor": "operator",
       "basis": "request",
@@ -736,6 +752,14 @@
       "navigation": null,
       "retry": "none"
     },
+    "CLASSROOM_CHOICE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "CLASSROOM_REPLY_LANGUAGE": {
       "actor": "operator",
       "basis": "request",
@@ -757,6 +781,22 @@
       "basis": "request",
       "kind": "fix_request",
       "message": "Use the published reply request and one short signpost plus one focused question.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "CLASSROOM_SESSION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "CLASSROOM_STOPPED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Respect the current stop. Do not use an old request to resume.",
       "navigation": null,
       "retry": "none"
     },
@@ -784,6 +824,14 @@
       "navigation": null,
       "retry": "none"
     },
+    "CLASS_TIME_OVERLAP": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "CLOSE_BLOCK_STORED_INVALID": {
       "actor": "maintainer",
       "basis": "stored",
@@ -792,11 +840,47 @@
       "navigation": null,
       "retry": "none"
     },
+    "CLOSE_FEEDBACK_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Rebuild the proposal from the pending answers and effective judgments.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
     "CLOSE_OUTCOME": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
       "message": "Correct the cited input or use the published request example.",
+      "navigation": {
+        "clause": "CL-CLOSE-01",
+        "constraints": [],
+        "gate": "G.close",
+        "schema_version": 1,
+        "skill": "builtin/save-close"
+      },
+      "retry": "none"
+    },
+    "CLOSE_PAGE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Use a positive --page-size and only the preceding reading_page.next_cursor for this snapshot. Omit the cursor to start again.",
+      "navigation": {
+        "clause": "CL-CLOSE-01",
+        "constraints": [],
+        "gate": "G.close",
+        "schema_version": 1,
+        "skill": "builtin/save-close"
+      },
+      "retry": "none"
+    },
+    "CLOSE_REVIEW_SKIP": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Use one --skip-r5i per paused item, numbered 1 through 6. This affects only the current read and leaves saved preferences intact.",
       "navigation": {
         "clause": "CL-CLOSE-01",
         "constraints": [],
@@ -813,6 +897,28 @@
       "message": "Correct the cited input or use the published request example.",
       "navigation": null,
       "retry": "none"
+    },
+    "CLOSE_ROUTE_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "CLOSE_SNAPSHOT_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Discard the partial reading. Restart with the same options and no cursor under current permissions. Reconcile the new review before seeking a learner decision.",
+      "navigation": {
+        "clause": "CL-CLOSE-01",
+        "constraints": [],
+        "gate": "G.close",
+        "schema_version": 1,
+        "skill": "builtin/save-close"
+      },
+      "retry": "new_after_refresh"
     },
     "CLOUD_ACTIVITY": {
       "actor": "teacher",
@@ -1934,11 +2040,59 @@
       "navigation": null,
       "retry": "none"
     },
+    "DIALOGUE_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Keep the registered speech and flag the conflict. For an authorized manual import, preview the same verified range again and check its digest. Never overwrite earlier speech.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "DIALOGUE_EMPTY": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "continue_degraded",
+      "message": "Leave the interval unverified and continue from formal records. Never infer speech from excluded events or fill the gap.",
+      "navigation": null,
+      "retry": "none"
+    },
     "DIALOGUE_ENTRY_EXISTS": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
       "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_EXPIRY": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Stop collection and continue from formal records. Verify timezone-aware timestamps and the actual permission period. An expired grant requires fresh consent.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_OVERLAP": {
+      "actor": "operator",
+      "basis": "outcome",
+      "kind": "lookup_first",
+      "message": "Check the existing registration first. Keep it intact and preview only a verified, authorized, disjoint interval if one exists.",
+      "navigation": null,
+      "retry": "after_lookup"
+    },
+    "DIALOGUE_PAUSE": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "continue_degraded",
+      "message": "Keep the paused interval excluded and continue from formal records. Only verifiable speech after renewed permission is eligible.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_PERMISSION": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Keep collection off and continue from formal records. Respect pauses and revocations. Require verifiable permission for the exact host, scope and time before collecting.",
       "navigation": null,
       "retry": "none"
     },
@@ -1949,6 +2103,54 @@
       "message": "Correct the cited input or use the published request example.",
       "navigation": null,
       "retry": "none"
+    },
+    "DIALOGUE_REQUEST": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the operation, required course or activity, and allowed request fields. Never supply inferred consent, classroom events or source boundaries.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_SCOPE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Continue from formal records. Check the instance, course, activity, session and actual event order. Verify any uncertain archive outcome before another write. Never invent a close decision.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_SOURCE": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "continue_degraded",
+      "message": "Leave the range unverified and continue from formal records. Use only a verified main classroom window and visible speech within the authorized bounds.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_STALE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Check current consent or archive status and generation. Continue from formal records unless permission is explicit and current. Preview an authorized import again before submitting it.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "DIALOGUE_STORAGE": {
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Stop archive operations and preserve existing files. Have maintenance verify archive integrity and any uncertain write before retrying. Continue from verified formal records.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "DIALOGUE_UNAVAILABLE": {
+      "actor": "operator",
+      "basis": "outcome",
+      "kind": "lookup_first",
+      "message": "Check local status or consent and the actual archive outcome before any retry. If uncertain, leave the gap open and continue from formal records.",
+      "navigation": null,
+      "retry": "after_lookup"
     },
     "DIFFICULTY_SIGNALS": {
       "actor": "operator",
@@ -2577,10 +2779,10 @@
       "retry": "none"
     },
     "EXCERPT_MISMATCH": {
-      "actor": "teacher",
-      "basis": "request",
-      "kind": "change_route",
-      "message": "Return to the applicable current state or use the named alternative path.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -2640,6 +2842,22 @@
       "navigation": null,
       "retry": "none"
     },
+    "EXERCISE_CHOICE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the fields for one exercise step. Leave unknown facts open and keep the selection narrow.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXERCISE_CHOICE_SCOPE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Check the current agreement, permitted member and revision. If the step remains unavailable, do not expand the read.",
+      "navigation": null,
+      "retry": "none"
+    },
     "EXERCISE_CLOSURE_POLICY": {
       "actor": "operator",
       "basis": "request",
@@ -2665,6 +2883,174 @@
       "retry": "none"
     },
     "EXERCISE_ORDER": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXERCISE_STEPS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXERCISE_STEP_CONFLICT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_FRAME": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_KEYWORDS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_MODE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_PURPOSE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_QUERY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_REPORT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_SWITCH": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TARGET": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_ACTOR": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_CYCLE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_FIELDS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_ID": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_RELATION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_SCOPE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_SOURCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_STALE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Review the changed definition and its links before relying on it. Keep the old interpretation in history.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "EXPERIENCE_TERM_STATUS": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "EXPERIENCE_TERM_TEXT": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
@@ -2752,6 +3138,14 @@
       "navigation": null,
       "retry": "none"
     },
+    "FEEDBACK_PENDING": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Review outstanding answers or retain the agreed feedback deferral.",
+      "navigation": null,
+      "retry": "none"
+    },
     "FLAG_CHANGED": {
       "actor": "operator",
       "basis": "request",
@@ -2765,6 +3159,14 @@
       "basis": "request",
       "kind": "change_route",
       "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "FOLLOWUP_SESSION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
       "navigation": null,
       "retry": "none"
     },
@@ -3182,11 +3584,67 @@
       "navigation": null,
       "retry": "none"
     },
+    "HANDOFF_CLOSED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "HANDOFF_EXPOSURE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "HANDOFF_FEEDBACK": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "HANDOFF_OCCUPIED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "HANDOFF_ORDER": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "HANDOFF_STALE": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
       "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "HANDOFF_TARGET": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "HANDOFF_UNAVAILABLE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
       "navigation": null,
       "retry": "none"
     },
@@ -3230,6 +3688,14 @@
         "schema_version": 1,
         "skill": "builtin/practice-hint"
       },
+      "retry": "none"
+    },
+    "HINT_STOPPED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Stop at the chosen step. Let the learner decide when to invite further help.",
+      "navigation": null,
       "retry": "none"
     },
     "HISTORY_AMBIGUOUS": {
@@ -4736,6 +5202,70 @@
       "navigation": null,
       "retry": "none"
     },
+    "METHOD_ALREADY_USED": {
+      "actor": "operator",
+      "basis": "outcome",
+      "kind": "lookup_first",
+      "message": "Look up the original request or existing result before any retry.",
+      "navigation": null,
+      "retry": "after_lookup"
+    },
+    "METHOD_ATTRIBUTION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_CHANGE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_CHANNEL": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_CLUE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_CONTEXT": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Check the current activity, student request and exam restrictions before display.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_DEPENDENCY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "METHOD_DUPLICATE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "METHOD_EFFECT": {
       "actor": "operator",
       "basis": "request",
@@ -4792,6 +5322,22 @@
       "navigation": null,
       "retry": "none"
     },
+    "METHOD_INACTIVE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_JUDGMENT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
     "METHOD_KIND": {
       "actor": "operator",
       "basis": "request",
@@ -4816,7 +5362,23 @@
       "navigation": null,
       "retry": "none"
     },
+    "METHOD_PART": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "METHOD_PROBE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_RECEIPT": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
@@ -4840,11 +5402,51 @@
       "navigation": null,
       "retry": "none"
     },
+    "METHOD_REVIEW_REQUIRED": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "change_route",
+      "message": "Keep prior use as history. Recheck the supporting evidence before recommending this method again.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_ROUTE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_SAVE_DECLINED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Respect the refusal. Leave this method and its index unsaved.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_SAVE_PERMISSION": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Obtain actual scoped permission before taking this action.",
+      "navigation": null,
+      "retry": "none"
+    },
     "METHOD_SCOPE": {
       "actor": "teacher",
       "basis": "request",
       "kind": "change_route",
       "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_SOURCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
       "navigation": null,
       "retry": "none"
     },
@@ -4856,11 +5458,27 @@
       "navigation": null,
       "retry": "none"
     },
+    "METHOD_TIMING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "METHOD_TRANSFER": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
       "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "METHOD_USE_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
       "navigation": null,
       "retry": "none"
     },
@@ -4871,6 +5489,14 @@
       "message": "Correct the cited input or use the published request example.",
       "navigation": null,
       "retry": "none"
+    },
+    "METHOD_VERSION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
     },
     "MIGRATION_NOT_FOUND": {
       "actor": "maintainer",
@@ -5052,6 +5678,30 @@
       "navigation": null,
       "retry": "none"
     },
+    "OBJECTIVES_INVALID": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "OBJECTIVE_METHOD": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "OBJECTIVE_RESULTS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "OCR_CHAIN": {
       "actor": "operator",
       "basis": "request",
@@ -5215,6 +5865,94 @@
       "message": "Look up the original request if it could have reached persistence. Do not create a new request while its outcome is unknown.",
       "navigation": null,
       "retry": "after_lookup"
+    },
+    "ORIGINAL_DIGEST": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "ORIGINAL_MEMBER": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_MISMATCH": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Inspect the first difference against the selected original. Do not shorten the selection to fit the draft.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_RANGE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_RESERVED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_ROLE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Check the selected speaker and member. Identical wording cannot establish the speaker.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_SCOPE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_SELECTOR": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_TEXT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_UNAVAILABLE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Keep the passage unverified until its permitted source can be checked.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ORIGINAL_VERSION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Check the exact source and version before preparing a new selection. Keep the old evidence intact.",
+      "navigation": null,
+      "retry": "new_after_refresh"
     },
     "OUTCOME_MISMATCH": {
       "actor": "teacher",
@@ -5576,11 +6314,291 @@
       "navigation": null,
       "retry": "none"
     },
+    "PDF_WORKER_FAILED": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "continue_degraded",
+      "message": "Keep verified pages. Retry only the missing pages with --workers 1.",
+      "navigation": null,
+      "retry": "none"
+    },
     "PENDING_BODY_MISSING": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
       "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_ACCESS": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_CLAIMANT": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_DATA": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_DECISION": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_DELETE": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_DELETED": {
+      "actor": "operator",
+      "basis": "stored",
+      "kind": "refresh_new_request",
+      "message": "Stop dependent use. Recheck the current authorized item and its references. Never recreate a deleted item by replay.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "PERSONAL_DEPENDENCY_CYCLE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_DISCLOSURE_FIELD": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_ERASURE_PENDING": {
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the latest journal. Use personal-maintenance recover for cleanup or restore for a missing current body. Verify before resuming.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_FILE_MISSING": {
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the latest journal. Use personal-maintenance recover for cleanup or restore for a missing current body. Verify before resuming.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_HYPOTHESES": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_HYPOTHESIS_HISTORY": {
+      "actor": "operator",
+      "basis": "stored",
+      "kind": "refresh_new_request",
+      "message": "Stop dependent use. Recheck the current authorized item and its references. Never recreate a deleted item by replay.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "PERSONAL_ID": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_INTEGRITY": {
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the latest journal. Use personal-maintenance recover for cleanup or restore for a missing current body. Verify before resuming.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_ITEM_FIELDS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_ITEM_TEXT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_NOT_FOUND": {
+      "actor": "operator",
+      "basis": "stored",
+      "kind": "refresh_new_request",
+      "message": "Stop dependent use. Recheck the current authorized item and its references. Never recreate a deleted item by replay.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "PERSONAL_PERMISSION_BINDING": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_QUERY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_READING_SOURCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_REFERENCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_REMINDER": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_REQUEST": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_SOURCES": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_SOURCE_COPY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_SOURCE_UNAVAILABLE": {
+      "actor": "operator",
+      "basis": "stored",
+      "kind": "refresh_new_request",
+      "message": "Stop dependent use. Recheck the current authorized item and its references. Never recreate a deleted item by replay.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "PERSONAL_SOURCE_VERSION": {
+      "actor": "operator",
+      "basis": "stored",
+      "kind": "refresh_new_request",
+      "message": "Stop dependent use. Recheck the current authorized item and its references. Never recreate a deleted item by replay.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "PERSONAL_SPAN": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_SPAN_CHANGED": {
+      "actor": "operator",
+      "basis": "stored",
+      "kind": "refresh_new_request",
+      "message": "Stop dependent use. Recheck the current authorized item and its references. Never recreate a deleted item by replay.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "PERSONAL_SPAN_REQUIRED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_STORAGE": {
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the latest journal. Use personal-maintenance recover for cleanup or restore for a missing current body. Verify before resuming.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_TRANSFER": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_TYPE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Check the item type, required fields and exact owner request. Keep private statements in the owner entry.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PERSONAL_WRITE_REQUIRED": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
       "navigation": null,
       "retry": "none"
     },
@@ -5884,6 +6902,22 @@
         "schema_version": 1,
         "skill": "builtin/practice-hint"
       },
+      "retry": "none"
+    },
+    "PREFLIGHT_ACTION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "PREFLIGHT_RECEIPT_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Preflight fragments only after the original has been committed.",
+      "navigation": null,
       "retry": "none"
     },
     "PREPARATION_IDENTITY": {
@@ -6308,11 +7342,235 @@
       "navigation": null,
       "retry": "none"
     },
+    "QUOTATION_ACTION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_AUTHORIZATION": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Obtain actual scoped permission before taking this action.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_CONTEXT": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_DUPLICATE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_EXTRA_ITEMS": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_FILE_DIFFERENCE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Repair only the changed draft. Recheck the exact file and its complete selected passages before delivery.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_FILE_DUPLICATE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_FILE_FORMAT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_FILE_TEMPLATE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_INCOMPLETE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_INPUT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_INSTANCE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Use the instance named in the approved selection. Do not substitute a lookalike object from another instance.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_INSTANCE_PATH": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_IO_OR_STRUCTURE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_ITEM": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_ITEMS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_MANIFEST": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_MODE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_OUTPUT_EXISTS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_OVERRIDE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Take the selection from the authorized manifest, never from the draft.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_PATH": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_RECORD": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_RECORD_SCOPE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_RECORD_VERSION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "QUOTATION_SCOPE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "QUOTATION_TARGET": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "R5I_SOURCE_PENDING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_ACK": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
       "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_BOOK": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
       "navigation": null,
       "retry": "none"
     },
@@ -6396,6 +7654,22 @@
       "navigation": null,
       "retry": "none"
     },
+    "READING_DOCUMENT": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_DOCUMENT_EXISTS": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_EVENT_CONFLICT": {
       "actor": "operator",
       "basis": "request",
@@ -6452,7 +7726,95 @@
       "navigation": null,
       "retry": "none"
     },
+    "READING_LOCATION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_LOCATOR": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_MATERIAL_KIND": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_MATERIAL_RANGE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_MATERIAL_REPLACEMENT": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_MATERIAL_SOURCE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_MATERIAL_STRUCTURE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_MEDIUM": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_NOTE_FIELD": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_NOTE_LOCATION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_NOTE_TEXT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_NOTE_TIME": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
@@ -6476,6 +7838,38 @@
       "navigation": null,
       "retry": "none"
     },
+    "READING_PREFERENCES": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_PROGRESS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_QUOTE_STATUS": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_REACTION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_RECEIPT_CONFLICT": {
       "actor": "operator",
       "basis": "request",
@@ -6492,7 +7886,31 @@
       "navigation": null,
       "retry": "none"
     },
+    "READING_RESOURCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_RESOURCES": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_RESOURCE_FIELD": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_RESOURCE_ROLE": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
@@ -6516,6 +7934,14 @@
       "navigation": null,
       "retry": "none"
     },
+    "READING_SOURCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_STATE": {
       "actor": "teacher",
       "basis": "request",
@@ -6524,7 +7950,55 @@
       "navigation": null,
       "retry": "none"
     },
+    "READING_SUPPLEMENT_SCOPE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_SUPPLEMENT_TARGET": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
     "READING_TEXT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_TRANSITION_FIELDS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_UTTERANCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_UTTERANCE_MISMATCH": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "READING_UTTERANCE_SOURCE": {
       "actor": "operator",
       "basis": "request",
       "kind": "fix_request",
@@ -6549,10 +8023,10 @@
       "retry": "new_after_refresh"
     },
     "RECEIPT_COVERAGE": {
-      "actor": "operator",
-      "basis": "request",
-      "kind": "fix_request",
-      "message": "Correct the cited input or use the published request example.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -7108,6 +8582,46 @@
       "navigation": null,
       "retry": "none"
     },
+    "REFLECTION_HISTORY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "REGISTERED_RENDER_GEOMETRY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "REGISTERED_RENDER_IDENTITY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "REGISTERED_RENDER_MISSING": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "continue_degraded",
+      "message": "Keep known facts and disclose unresolved evidence or the limited outcome.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "REGISTERED_RENDER_PROVENANCE": {
+      "actor": "teacher",
+      "basis": "stored",
+      "kind": "continue_degraded",
+      "message": "Keep known facts and disclose unresolved evidence or the limited outcome.",
+      "navigation": null,
+      "retry": "none"
+    },
     "REINFORCEMENT_ACTIVITIES": {
       "actor": "operator",
       "basis": "request",
@@ -7164,11 +8678,27 @@
       "navigation": null,
       "retry": "none"
     },
+    "RENDER_MEMORY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "RENDER_REQUIRED": {
       "actor": "teacher",
       "basis": "request",
       "kind": "change_route",
       "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RENDER_WORKERS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
       "navigation": null,
       "retry": "none"
     },
@@ -7193,6 +8723,78 @@
         "skill": "builtin/resume-source"
       },
       "retry": "after_lookup"
+    },
+    "RESEARCH_CONDITION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_CYCLE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_EVIDENCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_FEEDBACK": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Use a same-course student thought permitted for this purpose. Omit the reminder if permission or the original is missing.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_REOPEN": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_REVIEW": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_SOURCE_PENDING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Save the original source first. Use its committed version and a fresh request for the later research review.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "RESEARCH_TEACHER": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RESEARCH_TERM": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
     },
     "RESERVED_REQUEST": {
       "actor": "maintainer",
@@ -7316,6 +8918,30 @@
       "navigation": null,
       "retry": "none"
     },
+    "RETEST_BINDING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "RETEST_CARRIER": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RETEST_CAUSE_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Recheck only the slots that depended on the replaced judgment.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
     "RETEST_CHECK_FIRST": {
       "actor": "teacher",
       "basis": "request",
@@ -7424,6 +9050,14 @@
       "navigation": null,
       "retry": "after_lookup"
     },
+    "RETEST_DECISION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "RETEST_DUPLICATE": {
       "actor": "operator",
       "basis": "outcome",
@@ -7492,7 +9126,23 @@
       "navigation": null,
       "retry": "none"
     },
+    "RETEST_GOAL": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "RETEST_HAS_RESULTS": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RETEST_NOT_PRESENTED": {
       "actor": "teacher",
       "basis": "request",
       "kind": "change_route",
@@ -7574,6 +9224,14 @@
       "navigation": null,
       "retry": "none"
     },
+    "RETEST_PRESENTED": {
+      "actor": "operator",
+      "basis": "outcome",
+      "kind": "lookup_first",
+      "message": "Look up the original request or existing result before any retry.",
+      "navigation": null,
+      "retry": "after_lookup"
+    },
     "RETEST_PROBLEM": {
       "actor": "operator",
       "basis": "request",
@@ -7604,11 +9262,27 @@
       },
       "retry": "none"
     },
+    "RETEST_SCORE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "RETEST_SESSION": {
       "actor": "teacher",
       "basis": "request",
       "kind": "change_route",
       "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RETEST_SHARED_REASONING": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Keep feedback for each problem. Do not count the same work twice.",
       "navigation": null,
       "retry": "none"
     },
@@ -7832,6 +9506,30 @@
       "navigation": null,
       "retry": "same_request"
     },
+    "ROUTE_ADOPTION_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_BLOCK_BINDING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_BLOCK_SOURCE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "ROUTE_CONFLICT": {
       "actor": "maintainer",
       "basis": "stored",
@@ -7844,6 +9542,102 @@
         "schema_version": 1,
         "skill": "builtin/resume-source"
       },
+      "retry": "none"
+    },
+    "ROUTE_DUPLICATE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_FIELDS": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_FIRST_SEGMENT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_HISTORY": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "ROUTE_ITEM_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_PREDECESSOR_PENDING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_PREPARATION_STATE": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_PREREQUISITE": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_PUBLISHED_CHANGED": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "refresh_new_request",
+      "message": "Read the changed dependency and reassess before issuing a new request.",
+      "navigation": null,
+      "retry": "new_after_refresh"
+    },
+    "ROUTE_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "ROUTE_SOURCE_REVISION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "RULES10_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
       "retry": "none"
     },
     "RULES5_REQUIRED": {
@@ -8014,6 +9808,14 @@
       "navigation": null,
       "retry": "none"
     },
+    "RULE_VERSION_REQUIRED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
     "SCAN_CONTENT": {
       "actor": "operator",
       "basis": "request",
@@ -8119,10 +9921,10 @@
       "retry": "none"
     },
     "SCOPE_SIZE": {
-      "actor": "operator",
-      "basis": "request",
-      "kind": "fix_request",
-      "message": "Correct the cited input or use the published request example.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -8341,10 +10143,10 @@
       "retry": "none"
     },
     "SOURCE_COURSE_MISMATCH": {
-      "actor": "teacher",
-      "basis": "request",
-      "kind": "change_route",
-      "message": "Return to the applicable current state or use the named alternative path.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -8614,6 +10416,70 @@
       "navigation": null,
       "retry": "none"
     },
+    "STUDENT_REQUIRED": {
+      "actor": "learner",
+      "basis": "request",
+      "kind": "obtain_permission",
+      "message": "Confirm the current student, decision, scope and permission before using the owner entry. Continue unrelated work.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "SUBMISSION_EXISTS": {
+      "actor": "operator",
+      "basis": "outcome",
+      "kind": "lookup_first",
+      "message": "Look up the original request or existing result before any retry.",
+      "navigation": null,
+      "retry": "after_lookup"
+    },
+    "SUBMISSION_FRAGMENT": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "SUBMISSION_MISSING": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "SUBMISSION_RECEIPT": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Save the original separately. Check its receipt before submitting fragments.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "SUBMISSION_RELATION": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "SUBMISSION_REPLACED": {
+      "actor": "teacher",
+      "basis": "request",
+      "kind": "change_route",
+      "message": "Return to the applicable current state or use the named alternative path.",
+      "navigation": null,
+      "retry": "none"
+    },
+    "SUBMISSION_TIME": {
+      "actor": "operator",
+      "basis": "request",
+      "kind": "fix_request",
+      "message": "Correct the cited input or use the published request example.",
+      "navigation": null,
+      "retry": "none"
+    },
     "SUBPARTS_INVALID": {
       "actor": "operator",
       "basis": "request",
@@ -8703,10 +10569,10 @@
       "retry": "none"
     },
     "TEACHER_REQUIRED": {
-      "actor": "teacher",
-      "basis": "request",
-      "kind": "change_route",
-      "message": "Return to the applicable current state or use the named alternative path.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -8807,10 +10673,10 @@
       "retry": "none"
     },
     "TEXTBOOK_LESSON_REQUIRED": {
-      "actor": "teacher",
-      "basis": "request",
-      "kind": "change_route",
-      "message": "Return to the applicable current state or use the named alternative path.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },
@@ -9183,10 +11049,10 @@
       "retry": "none"
     },
     "UNVERIFIED_PAGE": {
-      "actor": "operator",
-      "basis": "request",
-      "kind": "fix_request",
-      "message": "Correct the cited input or use the published request example.",
+      "actor": "maintainer",
+      "basis": "stored",
+      "kind": "stop_for_maintenance",
+      "message": "Preserve the stored facts and refer this boundary to maintenance.",
       "navigation": null,
       "retry": "none"
     },

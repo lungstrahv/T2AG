@@ -42,6 +42,10 @@ def rules6():
     return action_registry.CURRENT >= 6
 
 
+def rules10():
+    return action_registry.CURRENT >= 10
+
+
 def teaching_mode(value):
     require(value in ('handout_guided', 'stepwise_qa'), 'TEACHING_MODE', 'Use handout_guided or stepwise_qa.')
     return value
@@ -347,6 +351,163 @@ def _legacy_help(basis, episode):
             if row.get('level') in HELP_LEVELS]
 
 
+def validate_objectives(criterion):
+    objectives = criterion.get('objectives')
+    require(rules10() and criterion.get('target_kind') == 'exercise' and isinstance(objectives, dict)
+            and objectives and objectives.keys() <= set(criterion.get('problem_ids', [])),
+            'OBJECTIVES_INVALID', 'Bind the objectives to actual daily exercise problems before presentation.')
+    for rows in objectives.values():
+        require(isinstance(rows, list) and rows and all(isinstance(row, dict) and _string(row.get('id'))
+                and row.get('kind') in ('selection', 'recall', 'application') and _string(row.get('condition'))
+                for row in rows) and len({row['id'] for row in rows}) == len(rows),
+                'OBJECTIVES_INVALID', 'Each objective needs a unique identity, ability and condition.')
+
+
+def submission_chain(state, episode, parent):
+    """Only a supplement incorporates the earlier draft into its actual proof."""
+    seen = set()
+    while episode.get('kind') == 'attempt' and episode['id'] not in seen:
+        seen.add(episode['id'])
+        yield episode['id'], parent
+        link = parent.get('submission') or {}
+        prior = link.get('prior_episode') or {}
+        if (link.get('relation') != 'supplement' or prior.get('kind') != 'attempt'
+                or prior.get('problem_id') != episode['problem_id']):
+            break
+        earlier = _data(state, 'attempt', prior.get('id'))
+        if not earlier or earlier.get('activity_id') != parent.get('activity_id'):
+            break
+        episode, parent = prior, earlier
+
+
+def _method_contacts(state, episode, basis):
+    contacts = {}
+    contributions = {identity for identity, _ in submission_chain(state, episode, basis['parent'])}
+    for identity, use in _rows(state, 'course_method_use'):
+        if (use.get('course_id') != basis['course_id'] or use.get('activity_id') != basis['activity_id']
+                or use.get('problem_id') != episode.get('problem_id')):
+            continue
+        event = {'occurred': {'at': use.get('delivered_at'), 'quality': 'observed'}}
+        relative = 'none' if use.get('delivered_scope') == 'none' else _relative(event, basis)
+        bound = use.get('applied_to') or use.get('attempt_id')
+        previous = bound is not None and bound not in contributions
+        if previous and relative in ('none', 'after'):
+            continue
+        use = _data(state, 'course_method_use', identity)
+        contact = {'method_use_id': identity, 'method_id': use.get('method_id'), 'relative_to_answer': relative,
+                   'selected_by': use.get('selected_by'), 'prior_hint': use.get('prior_hint'),
+                   'delivered_at': use.get('delivered_at'), 'delivered_scope': use.get('delivered_scope')}
+        if previous:
+            # Preserve what was seen without awarding another selection/use
+            # or assigning the work on a previous draft to the current one.
+            contact['contact_only'] = True
+        else:
+            contact.update({k: use.get(k) for k in ('requested_by', 'used', 'performed_by')})
+            if bound is not None and bound != episode['id']:
+                contact['incorporated_attempt_id'] = bound
+        contacts[identity] = contact
+    return contacts
+
+
+def _objective_results(state, episode, basis, criterion, rating, *, validate=False, events=()):
+    goals = criterion.get('objectives', {}).get(episode.get('problem_id'), [])
+    if not goals:
+        if validate:
+            require('objective_results' not in rating, 'OBJECTIVES_INVALID', 'Use only the original objectives.')
+        return []
+    results = rating.get('objective_results', [])
+    if validate:
+        require(isinstance(results, list) and len(results) == len(goals)
+                and all(isinstance(r, dict) and _string(r.get('id')) and _string(r.get('step'))
+                        and r.get('judgment') in ('achieved', 'not_achieved', 'unverified')
+                        and r.get('completed_by') in ('student', 'teacher', 'joint', 'unknown') for r in results)
+                and {r['id'] for r in results} == {g['id'] for g in goals},
+                'OBJECTIVE_RESULTS', 'Assess exactly the previously specified objectives and identify each contribution.')
+    contacts = _method_contacts(state, episode, basis)
+    applicable = {i for i, contact in contacts.items() if contact['relative_to_answer'] != 'after'}
+    current = {i for i in applicable if not contacts[i].get('contact_only')}
+    selected_methods = {contacts[i]['method_id'] for i in current if contacts[i].get('used')}
+    rows = []
+    for goal in goals:
+        result = _member(results, 'id', goal['id']) or {}
+        ids = result.get('method_use_ids', [result['method_use_id']] if 'method_use_id' in result else [])
+        if validate:
+            require(isinstance(ids, list) and all(_string(i) for i in ids) and len(ids) == len(set(ids))
+                    and not ('method_use_id' in result and 'method_use_ids' in result)
+                    and current <= set(ids) <= contacts.keys(), 'OBJECTIVE_METHOD',
+                    'Cite the relevant method records of this problem, including previous help.')
+        completed = result.get('completed_by', 'unknown')
+        standing = ('unknown' if completed == 'unknown' or result.get('judgment') == 'unverified'
+                    else 'verified' if completed == 'student' else 'disproved')
+        prior_step = result.get('prior_step_episode')
+        prior = answer_basis(state, prior_step) if prior_step else None
+        if prior_step and validate:
+            require(prior and prior_step.get('kind') == 'attempt' and prior_step['id'] != episode['id']
+                    and prior_step.get('problem_id') == episode.get('problem_id')
+                    and prior['activity_id'] == basis['activity_id'] and _string(result.get('prior_excerpt'))
+                    and result['prior_excerpt'] in prior['answer'].get('text', ''),
+                    'OBJECTIVE_METHOD', 'Bind the earlier step to the original words on this problem.')
+        for identity in applicable:
+            contact = contacts[identity]
+            scope = contact['delivered_scope']
+            earlier = (_instant(prior['occurred'].get('at')) if prior
+                       and prior['occurred'].get('quality') in ('observed', 'reported') else None)
+            delivery = _instant(contact['delivered_at'])
+            if earlier and delivery and earlier < delivery:
+                continue
+            if goal['kind'] == 'selection' and contact.get('contact_only'):
+                # The learner can choose a different route. A later request
+                # for the same route cannot erase who already supplied it.
+                if (contact['method_id'] and selected_methods and None not in selected_methods
+                        and contact['method_id'] not in selected_methods):
+                    continue
+                if (contact['method_id'] and contact['method_id'] in selected_methods
+                        and contact['relative_to_answer'] in ('before', 'during')
+                        and (contact['selected_by'] in ('teacher', 'joint') or contact['prior_hint'] is True)):
+                    standing = 'disproved'
+                elif (not selected_methods or not contact['method_id'] or None in selected_methods
+                      or contact['relative_to_answer'] == 'unknown' or contact['selected_by'] != 'student'
+                      or contact['prior_hint'] is not False) and standing != 'disproved':
+                    standing = 'unknown'
+                continue
+            if (identity in current and identity not in ids) or scope == 'unknown' or contact['relative_to_answer'] == 'unknown':
+                if standing != 'disproved':
+                    standing = 'unknown'
+            elif goal['kind'] == 'selection':
+                if contact['selected_by'] in ('teacher', 'joint') or contact['prior_hint'] is True:
+                    standing = 'disproved'
+                elif (contact['selected_by'] != 'student' or contact['prior_hint'] is not False
+                      or contact['used'] is not True) and standing != 'disproved':
+                    standing = 'unknown'
+            elif ((goal['kind'] == 'recall' and scope not in ('name', 'none'))
+                  or (goal['kind'] == 'application' and (scope == 'solution_step'
+                      or contact.get('used') and contact['performed_by'] in ('teacher', 'joint')))):
+                standing = 'disproved'
+        for event in events:
+            when = event['relative_to_answer']
+            if when == 'after':
+                continue
+            # A direction can select a route without supplying its application.
+            # A teacher-provided key verification is recorded as a solution.
+            if when == 'unknown':
+                if standing != 'disproved':
+                    standing = 'unknown'
+            elif (event['level'] == 'solution' or
+                  (event['level'] == 'direction' and goal['kind'] == 'selection') or
+                  (event['level'] == 'reference' and goal['kind'] in ('recall', 'selection'))):
+                standing = 'disproved'
+        rows.append({**deepcopy(goal), 'judgment': result.get('judgment', 'unverified'),
+                     'step': result.get('step'), 'completed_by': completed, 'independent': standing,
+                     'contacts': list(contacts.values())})
+    return rows
+
+
+def validate_objective_results(state, episode, basis, rating):
+    if rules10():
+        criterion = _data(state, 'criterion', basis['criterion_id']) or {}
+        _objective_results(state, episode, basis, criterion, rating, validate=True)
+
+
 def _vector(state, episode, basis, judgment_ref, rating, assessment, *, rows=None):
     episode = canonical_episode(episode)
     criterion_id = assessment.get('criterion_id') or basis.get('criterion_id')
@@ -381,7 +542,10 @@ def _vector(state, episode, basis, judgment_ref, rating, assessment, *, rows=Non
         reliability['interference'] = 'affected'
     elif any(event.get('polluted') and event['relative_to_answer'] == 'unknown' for event in events):
         reliability['interference'] = 'unknown'
+    objectives = (_objective_results(state, episode, basis, criterion, rating, events=events)
+                  if rules10() and episode['kind'] == 'attempt' and criterion.get('objectives') else [])
     return {'schema_version': 1, 'episode': deepcopy(episode),
+            **({'objectives': objectives} if objectives else {}),
             'assessment': {'judgment_ref': deepcopy(judgment_ref), 'criterion_ref': {'kind': 'criterion', 'id': criterion_id} if criterion else None},
             'result': {'verdict': rating.get('verdict'), 'score': rating.get('score'),
                        'max_score': criterion.get('max_scores', {}).get(episode.get('problem_id')),
@@ -420,6 +584,20 @@ def independence(vector):
     mode = vector['process']['mode']
     contact = vector['exposure']['prior_answer_contact']
     interference = vector['reliability']['interference']
+    goals = vector.get('objectives', [])
+    if any(row['independent'] == 'disproved' for row in goals):
+        return 'disproved'
+    if any(row['independent'] != 'verified' for row in goals):
+        return 'unknown'
+    if vector['result']['verdict'] == 'correct' and any(row['judgment'] != 'achieved' for row in goals):
+        return 'unknown'
+    if goals:
+        if mode == 'restatement_after_reading' or contact == 'seen' or interference == 'affected':
+            return 'disproved'
+        if (mode in ('autonomous', 'guided') and contact == 'not_seen' and interference == 'clean'
+                and vector['help']['coverage'] == 'complete'):
+            return 'verified'
+        return 'unknown'
     if mode in {'guided', 'restatement_after_reading'} or contact == 'seen' or interference == 'affected' or any(
             event['relative_to_answer'] in {'before', 'during'} for event in events):
         return 'disproved'
@@ -467,6 +645,51 @@ def read_episode(state, episode, *, judgment_ref=None):
             'historical_evidence_class': rating.get('evidence_class')}, 'original_vector': deepcopy(original),
             'effective_vector': current, 'evidence_refs': [_answer_ref(episode), ref, *fact_refs],
             'independent': independent, 'pending': pending}
+
+
+def effective_judgment(state, episode):
+    """Resolve the current leaf and the exact member-level correction chain.
+
+    An unchanged attempt (or unchanged old review version) is not proof that
+    a teacher's earlier judgment still stands. Missing and conflicting leaves
+    stay unresolved. A replacement can also leave a sibling rating intact.
+    """
+    episode = canonical_episode(episode)
+    observed = read_episode(state, episode)
+    assessment = observed['assessment'] or {}
+    current = assessment.get('judgment_ref')
+    active = bool(assessment.get('effective'))
+    basis = answer_basis(state, episode)
+    rows = _judgments(state, episode, basis) if basis else []
+    history = []
+    supersedes = None
+    equivalent = []
+    for ref, rating, review, _ in rows:
+        previous = None
+        if ref['kind'] == 'review' and review.get('supersedes'):
+            previous = {**ref, 'id': review['supersedes']}
+        elif ref['kind'] == 'block' and history:
+            previous = history[-1]['judgment_ref']
+        if ref == current:
+            supersedes = previous
+        history.append({'judgment_ref': ref, 'supersedes': previous,
+                        'verdict': rating.get('verdict'), 'effective': active and ref == current})
+    if active and current['kind'] == 'review':
+        # Membership scans find the leaf. Bind that specific dependency too.
+        _data(state, 'review', current['id'])
+        by_id = {ref['id']: (ref, {k: v for k, v in rating.items() if k != 'vector'}, review)
+                 for ref, rating, review, _ in rows}
+        ref, actual, review = by_id[current['id']]
+        while review.get('supersedes') in by_id:
+            ref, prior, review = by_id.pop(review['supersedes'])
+            if prior != actual or review.get('criterion_id') != basis['criterion_id']:
+                break
+            equivalent.append(ref)
+    return {'episode': deepcopy(episode), 'judgment_ref': current, 'effective': active,
+            'supersedes': supersedes, 'history': history, 'equivalent_refs': equivalent,
+            'pending': observed['pending'], 'independent': observed['independent'],
+            'objectives': (observed['effective_vector'] or {}).get('objectives', []),
+            'verdict': (observed['effective_vector'] or {}).get('result', {}).get('verdict') if active else None}
 
 
 def _checked_occurrence(state, value, course_id):
@@ -664,8 +887,8 @@ def declare(state, request, p):
     return [put(kind, identity, parent)]
 
 
-def activity_evidence(state, activity_id):
-    summaries = []
+def activity_records(state, activity_id):
+    """Yield full records in display order, independent of submission chronology."""
     for kind, field, item_key in (('attempt', 'answers', 'problem_id'), ('block', 'responses', 'response_id')):
         for identity, parent in sorted(_rows(state, kind)):
             if parent.get('activity_id') != activity_id:
@@ -674,16 +897,21 @@ def activity_evidence(state, activity_id):
                 if not _string(original.get(item_key)):
                     continue
                 episode = {'kind': kind, 'id': identity, item_key: original[item_key]}
-                evidence = read_episode(state, episode)
-                vector = evidence['effective_vector']
-                assessment = evidence['assessment'] or {}
-                summaries.append({'episode': episode, 'judgment_ref': assessment.get('judgment_ref'),
-                                  'verdict': vector['result']['verdict'] if vector else None,
-                                  'independent': evidence['independent'],
-                                  'help_coverage': vector['help']['coverage'] if vector else 'unknown',
-                                  'exposure_kind': vector['exposure']['kind'] if vector else 'unknown',
-                                  'eligibility': 'assessed' if assessment.get('effective') else 'unknown',
-                                  'pending': evidence['pending']})
+                yield read_episode(state, episode)
+
+
+def activity_evidence(state, activity_id):
+    summaries = []
+    for evidence in activity_records(state, activity_id):
+        vector = evidence['effective_vector']
+        assessment = evidence['assessment'] or {}
+        summaries.append({'episode': evidence['episode'], 'judgment_ref': assessment.get('judgment_ref'),
+                          'verdict': vector['result']['verdict'] if vector else None,
+                          'independent': evidence['independent'],
+                          'help_coverage': vector['help']['coverage'] if vector else 'unknown',
+                          'exposure_kind': vector['exposure']['kind'] if vector else 'unknown',
+                          'eligibility': 'assessed' if assessment.get('effective') else 'unknown',
+                          'pending': evidence['pending']})
     return tuple(summaries)
 
 

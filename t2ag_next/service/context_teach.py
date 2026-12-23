@@ -70,7 +70,7 @@ def teaching_readiness(state, session_id, activity_id):
     return {"ready": not errors, "errors": errors}
 
 
-def teaching_context(state, result, student, scope, session_id, level):
+def teaching_context(state, result, student, scope, session_id, level, *, exercise_mode=None):
     require(scope is not None, "SCOPE_REQUIRED", "Teaching recovery needs a course identity.")
     course_id, course = resolve(state, "course", scope)
     result["course"] = {"id": course_id, **course}
@@ -138,6 +138,10 @@ def teaching_context(state, result, student, scope, session_id, level):
     cursor = _effective_cursor(state, get(state, "cursor", activity_id, False) or {})
     activity_learning_mode = activity.get("learning_mode",course.get("learning_mode"))
     result["effective_activity_learning_mode"] = activity_learning_mode
+    from t2ag_next.domains.course.lesson_segments import route_view
+    route = route_view(state, activity_id)
+    if route:
+        result["lesson_route"] = route
     result.update(current_activity={"id": activity_id, **activity}, cursor=cursor,
                   waiting_for=cursor.get("waiting_for", "activity_start"), learning_ready=False)
     uncertainties = course.get("uncertainties", []) + activity.get("uncertainties", []) + cursor.get("uncertainties", [])
@@ -204,7 +208,8 @@ def teaching_context(state, result, student, scope, session_id, level):
             continue
         execution = plan.get('execution') or {}
         opened = [row for row in execution.get('exceptions', []) if row.get('status') == 'open']
-        relevant = (execution.get('status') in {'running', 'paused'}
+        relevant = (plan.get('group_id') and plan.get('status') == 'pending'
+                    or execution.get('status') in {'running', 'paused'}
                     or actual_class and execution.get('class_session_id') == actual_class
                     or session_id and session_id in plan.get('session_ids', []))
         if opened and not relevant:
@@ -215,6 +220,15 @@ def teaching_context(state, result, student, scope, session_id, level):
             execution_rows.append({key: deepcopy(view[key]) for key in (
                 'plan_id', 'class_session_id', 'status', 'planned_count', 'answered_count',
                 'assessed_count', 'credit_counts', 'next_position')})
+            if plan.get('group_id'):
+                execution_rows[-1].update(group_id=plan['group_id'], activity_id=execution.get('activity_id'),
+                                          pending_slots=view['pending_slots'],
+                                          status=execution.get('status', plan['status']),
+                                          unissued_slots=view.get('unissued_slots', view['pending_slots']))
+                if 'score' in view:
+                    execution_rows[-1]['score'] = {k: v for k, v in view['score'].items() if k != 'slot_scores'}
+            if view.get('changed_cause_slots'):
+                execution_rows[-1]['changed_cause_slots'] = view['changed_cause_slots']
             execution_rows[-1]['open_exception_ids'] = [row['id'] for row in view['open_exceptions']]
             execution_rows[-1]['inspect'] = ['inspect', 'retest_plan', plan_id]
     if execution_rows:
@@ -240,8 +254,10 @@ def teaching_context(state, result, student, scope, session_id, level):
         result["checkpoints"] = {cid: c for cid, c in _entities(state, "checkpoint").items() if c.get("activity_id") == activity_id or c.get("course_id") == course_id}
         result["source_manifest"] = [{"id": sid, **get(state, "source", sid)} for sid in course.get("source_ids", [])]
     if level == "L2":
+        from t2ag_next.domains.course.course_methods import PRIVATE_KINDS
         result["history"] = {k: v for k, v in state["objects"].items()
-                             if v["data"].get("course_id") == course_id or v["data"].get("activity_id") == activity_id}
+                             if v["kind"] not in PRIVATE_KINDS
+                             and (v["data"].get("course_id") == course_id or v["data"].get("activity_id") == activity_id)}
         if not result["learning_ready"] and activity_learning_mode == "textbook":
             result["history"] = {k: v for k, v in result["history"].items() if v["kind"] not in ("page", "block", "source", "scan")}
     if level in ("critical", "L0"):
@@ -251,9 +267,11 @@ def teaching_context(state, result, student, scope, session_id, level):
         for name in ("methods", "suggestions"):
             result[name] = [{k: v for k, v in row.items() if k in {"id", "kind", "status", "scope", "course_id", "reading_id", "title", "testable_prediction", "claim", "owner", "confirmation_status", "method_scope", "inspect", "discovery_is_not_consumption", "available_for_use", "unavailable_reason", "truncated_fields"}}
                             for row in result[name]]
-    from .navigation import for_teaching
-    result['gate_navigation'] = for_teaching(state, activity_id, session_id, result['waiting_for'],
-                                             learning_ready=result['learning_ready'])
+    from .navigation import attach_exercise, for_teaching
+    attach_exercise(state, activity_id, result, mode=exercise_mode)
+    if 'gate_navigation' not in result:
+        result['gate_navigation'] = for_teaching(state, activity_id, session_id, result['waiting_for'],
+                                                 learning_ready=result['learning_ready'])
     if result['gate_navigation']['gate'] == 'G.presentation':
         # Issuing a ticket preserves the saved stop. Only this session can act on it.
         result['waiting_for'] = 'ready'

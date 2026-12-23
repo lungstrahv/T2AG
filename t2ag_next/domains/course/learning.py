@@ -16,7 +16,7 @@ import re
 from t2ag_next.core.model import DomainError, fields, get, key, put, require, require_student, require_student_decision, version
 from t2ag_next.domains.common import student_learning_day
 
-from . import episode_evidence, retests
+from . import daily_retest, episode_evidence, retests
 from .retests import (
     LEGACY_CYCLE_BASELINE_VERSION, RETEST_POLICIES, _aged_review, _aged_window, _class_check_handled,
     _course_has_open_mistakes, _legacy_retest_due, _lesson_mistake, _mistake,
@@ -531,6 +531,9 @@ def _cloud_anchor_resolve(state, request, p):
 
 
 def _map_create(state, request, p):
+    if "route_items" in p:
+        from .lesson_segments import map_create
+        return map_create(state, request, p)
     fields(p, "lessonmap_id", "activity_id", "scope_id", "block_ids")
     _teacher(request); _new(state, "lessonmap", p["lessonmap_id"])
     scope = get(state, "scope", p["scope_id"])
@@ -614,13 +617,16 @@ def _prepare(state, request, p, *, reuse_receipts=False):
             require(receipt["verified_text_sha256"] == page["verified_text_sha256"] and receipt["source_document_sha256"] == source["content_sha256"], "RECEIPT_IDENTITY", "Receipt hashes do not bind the canonical content.")
         else:
             validate_edition_check(page, receipt, source["content_sha256"])
+    from .lesson_segments import validate_replacement
+    validate_replacement(state, request, activity, lm)
     old_scope = activity.get("scope_id")
     if old_scope and old_scope != p["scope_id"]:
         old_prep = get(state, "preparation", activity["preparation_id"])
         old_map = get(state, "lessonmap", old_prep["lessonmap_id"])
         for bid in set(old_map["block_ids"]) - set(lm["block_ids"]):
             block = _read(state, request, "block", bid)
-            require(block.get("coverage") in {"covered", "explicitly_deferred", "outside_active_lesson_boundary"}, "UNCLOSED_SCOPE_BLOCK", "An unfinished block cannot silently leave Scope.")
+            from .lesson_segments import source_replacement
+            require(source_replacement(lm, bid) or block.get("coverage") in {"covered", "explicitly_deferred", "outside_active_lesson_boundary"}, "UNCLOSED_SCOPE_BLOCK", "An unfinished block cannot silently leave Scope.")
     data = {k: deepcopy(p[k]) for k in ("activity_id", "scope_id", "lessonmap_id", "receipts")}
     data["prepared_by"] = deepcopy(request["actor"])
     activity.update(scope_id=p["scope_id"], preparation_id=p["preparation_id"])
@@ -629,6 +635,9 @@ def _prepare(state, request, p, *, reuse_receipts=False):
 
 def _lesson_prepare_next(state, request, p):
     """Prepare one new block inside this session's unchanged, already read Scope."""
+    if "route_item_id" in p or "route_items" in p:
+        from .lesson_segments import prepare_next
+        return prepare_next(state, request, p)
     names = {"session_id", "lessonmap_id", "preparation_id", "after_block_id", "reason", "block", "criterion"}
     fields(p, *sorted(names))
     require(set(p) == names, "CONTINUATION_FIELDS", "Use the current session's activity, Scope and receipts; this action only adds one inline block and criterion.")
@@ -745,6 +754,15 @@ def _session_start(state, request, p):
         data.update(readiness="source_pending", preparation_id=activity["preparation_id"], scope_id=activity["scope_id"])
     if p.get("continues_session_id"):
         data = _class_binding(state, request, p["session_id"], data, p["continues_session_id"])
+    if p.get('same_class_as'):
+        require(episode_evidence.rules10() and not p.get('continues_session_id'), 'CLASS_IDENTITY',
+                'A cross-activity transition is separate from same-activity continuation.')
+        previous = _read(state, request, 'session', p['same_class_as'])
+        require(previous.get('status') == 'closed' and previous.get('course_id') == data['course_id']
+                and previous['activity_id'] != data['activity_id'], 'CLASS_IDENTITY',
+                'Identify the preceding closed segment of this actual class in the same course.')
+        data.update(same_class_as=previous.get('same_class_as') or _class_anchor(p['same_class_as'], previous),
+                    previous_segment=p['same_class_as'], transition_decision=require_student(request))
     cursor = _cursor(state, request, p["activity_id"])
     cursor["next_action"] = "present_opening" if not activity.get("opening_confirmed") else cursor.get("next_action", "select_block")
     extra = []
@@ -786,11 +804,48 @@ def _scan_record(state, request, p):
     return [put("scan", p["scan_id"], data), put("session", p["session_id"], session)]
 
 
+def _validate_skeleton(value):
+    fields(value, "selected_route", "origins")
+    public = {"selected_route", "rationale", "origins", "deferred"}
+    private = {"knobs", "if_shifted", "teacher_notes"}
+    require(value.keys() <= public | private, "INVALID_PAYLOAD", "Unknown lesson skeleton field.")
+    _text(value["selected_route"], "selected_route")
+    for origin in _list(value["origins"], "origins"):
+        fields(origin, "source", "detail")
+        require(origin.keys() <= {"source", "detail"}, "INVALID_PAYLOAD", "Use only source and detail for a public origin.")
+        _text(origin["source"], "source")
+        _text(origin["detail"], "detail")
+    for row in _list(value.get("deferred", []), "deferred", nonempty=False):
+        fields(row, "item")
+        require(row.keys() <= {"item", "reason", "revisit_when"}, "INVALID_PAYLOAD", "Unknown deferred field.")
+        _text(row["item"], "item")
+        for name in ("reason", "revisit_when"):
+            require(isinstance(row.get(name, ""), str), "INVALID_TEXT", f"Text required: {name}")
+    for name in ("rationale", "teacher_notes"):
+        require(isinstance(value.get(name, ""), str), "INVALID_TEXT", f"Text required: {name}")
+    require(isinstance(value.get("knobs", {}), dict), "INVALID_PAYLOAD", "knobs must be an object.")
+    require(isinstance(value.get("if_shifted", {}), (dict, list)), "INVALID_PAYLOAD", "if_shifted requires an object or list.")
+
+
 def _opening(state, request, p):
     fields(p, "session_id", "overview", "knowledge_tree")
     _teacher(request); session, activity, course = _context(state, request, p["session_id"])
     _text(p["overview"], "overview"); _text(p["knowledge_tree"], "knowledge_tree")
-    session.update(opening_presented=True, opening={"overview": p["overview"], "knowledge_tree": p["knowledge_tree"]})
+    opening = {"overview": p["overview"], "knowledge_tree": p["knowledge_tree"]}
+    if "skeleton" in p:
+        _validate_skeleton(p["skeleton"])
+        skeleton = deepcopy(p["skeleton"])
+        previous = (session.get("opening") or {}).get("skeleton") or {}
+        # A change of route does not decide the fate of earlier deferred work.
+        # An explicit list, including [], is the complete replacement.
+        if "deferred" not in skeleton and "deferred" in previous:
+            skeleton["deferred"] = deepcopy(previous["deferred"])
+        opening["skeleton"] = skeleton
+    elif (session.get("opening") or {}).get("skeleton") is not None:
+        opening["skeleton"] = session["opening"]["skeleton"]
+    session.update(opening_presented=True, opening=opening)
+    from .lesson_segments import adopt_route
+    adopt_route(state, request, p["session_id"], session)
     return [put("session", p["session_id"], session)]
 
 
@@ -815,6 +870,8 @@ def _ticket_issue(state, request, p):
     if _textbook(course, activity):
         prep = get(state, "preparation", session["preparation_id"]); lm = get(state, "lessonmap", prep["lessonmap_id"])
         require(p["block_id"] in lm["block_ids"], "BLOCK_OUTSIDE_SCOPE", "Block is outside the prepared map.")
+        from .lesson_segments import require_adopted
+        require_adopted(state, p["session_id"], session, lm, p["block_id"])
     ticket = {"purpose": "next_block", "session_id": p["session_id"], "activity_id": session["activity_id"], "block_id": p["block_id"], "body_sha256": p["body_sha256"], "status": "issued", "decision": decision}
     effects = []
     if episode_evidence.rules6():
@@ -972,6 +1029,8 @@ def _require_complete_retest_slots(state, activity_id, target, problem_ids):
             if not (active_session_refs & plan_session_refs):
                 continue
         unresolved = retests._plan_unresolved_mistake_ids(plan)
+        if episode_evidence.rules10():
+            unresolved = [mid for mid in unresolved if retests._active_cause(state, get(state, "mistake", mid, False) or {})]
         if unresolved:
             matched_plans.append(plan_id)
             for mid in unresolved:
@@ -1009,6 +1068,8 @@ def _criterion_create(state, request, p):
     data["created_by"] = deepcopy(request["actor"])
     if "subparts" in p:
         _criterion_subparts(p)
+    if "objectives" in p:
+        episode_evidence.validate_objectives(p)
     if p["target_kind"] == "block":
         require(target.get("status") == "planned", "CRITERION_TOO_LATE", "Freeze a comprehension criterion before presenting the block.")
     if p["target_kind"] in {"exercise", "exam_bank"}:
@@ -1248,6 +1309,9 @@ def _feeling_record(state, request, p):
 
 
 def _coverage_decide(state, request, p):
+    if "route_item_id" in p:
+        from .lesson_segments import coverage_decide
+        return coverage_decide(state, request, p)
     fields(p, "block_id", "coverage", "reason")
     student = require_student(request)
     block = _read(state, request, "block", p["block_id"])
@@ -1494,7 +1558,8 @@ def _session_time(state, p, session_id, activity_id, actor):
 
     `time` is one segment or, for a session that ran over several days, a list of segments (one per day). Each known
     segment becomes a timespan whose learning day follows the student's time zone; it feeds retest timing, aged reviews
-    and group observations. Unknown time writes no timespan, so it never leaves a group assessment undetermined.
+    and group observations. Unknown time stays on the closed session; read-only
+    time reporting retains that gap without creating an invented dated span.
     """
     when = p["time"]
     if isinstance(when, dict) and when.get("quality") == "unknown":
@@ -1525,6 +1590,18 @@ def _session_close(state, request, p):
     require(session.get("status") == "active", "SESSION_CLOSED", "Only an active session can close.")
     cursor = _cursor(state, request, session["activity_id"])
     spans = _session_time(state, p, p["session_id"], session["activity_id"], request.get("actor", {}))
+    if session.get('same_class_as') and spans:
+        for identity, other in _objects(state, 'session'):
+            if (other.get('same_class_as') or _class_anchor(identity, other)) != session['same_class_as']:
+                continue
+            for _, recorded in _objects(state, 'timespan'):
+                if recorded.get('session_id') != identity or not recorded.get('started_at'):
+                    continue
+                prior = _timestamp(recorded['started_at']).timestamp()
+                for span in spans:
+                    start = _timestamp(span['data']['started_at']).timestamp()
+                    require(start >= prior + recorded['seconds'] or prior >= start + span['data']['seconds'],
+                            'CLASS_TIME_OVERLAP', 'Do not count the same classroom interval twice.')
     session.update(status="closed", saved_cursor=deepcopy(cursor), closed_by=deepcopy(request.get("actor", {})))
     if not spans:
         session["time"] = {"quality": "unknown"}
@@ -1533,7 +1610,7 @@ def _session_close(state, request, p):
         if ticket.get("session_id") == p["session_id"] and ticket.get("status") == "issued":
             ticket = _read(state, request, "ticket", tid); ticket.update(status="revoked", reason="session_closed")
             effects.append(put("ticket", tid, ticket))
-    return effects + retests.settle_session(state, request, p["session_id"])
+    return effects + retests.settle_session(state, request, p["session_id"]) + daily_retest.release_session(state, request, p['session_id'])
 
 
 def _exercise_configure(state, request, p):
@@ -1541,7 +1618,11 @@ def _exercise_configure(state, request, p):
     _teacher(request); _new(state, "exercise", p["activity_id"])
     activity, course = _course_activity(state, request, p["activity_id"])
     require(activity["activity_type"] == "exercise", "NOT_EXERCISE", "Exercise configuration requires an exercise activity.")
-    return [put("exercise", p["activity_id"], {"activity_id": p["activity_id"], "course_id": activity["course_id"], "problems": {}, "source_order": [], "source_order_status": "unconfirmed", "supplemental_ids": [], "teaching_sequence": [], "assistance": [], "attempt_ids": [], "review_ids": []})]
+    data = {"activity_id": p["activity_id"], "course_id": activity["course_id"], "problems": {}, "source_order": [], "source_order_status": "unconfirmed", "supplemental_ids": [], "teaching_sequence": [], "assistance": [], "attempt_ids": [], "review_ids": []}
+    if p.get('purpose') == 'retest':
+        daily_retest._daily()
+        data['purpose'] = 'retest'
+    return [put('exercise', p['activity_id'], data)]
 
 
 def _problem_add(state, request, p):
@@ -1662,7 +1743,15 @@ def _hint_record(state, request, p):
     _text(p["content"], "hint content")
     effects = []; permission = None
     gate = profile.get("exercise_hint_gate", "unconfigured")
-    if p["level"] in {"direction", "reference", "solution"} and gate != "disabled":
+    participate = None
+    if episode_evidence.rules10():
+        from .course_methods import teacher_participation
+        participate = teacher_participation(state, session["course_id"], p["session_id"], p["problem_id"])
+        require(participate is not False or p["level"] == "reasoning_feedback", "HINT_STOPPED",
+                "Respect the current request for independent work.")
+        require(not any(e.get('status') in ('open', 'submitted', 'flagged') for _, e in _objects(state, 'exam')),
+                "EXAM_ISOLATION", "Do not deliver daily guidance in a restricted examination.")
+    if p["level"] in {"direction", "reference", "solution"} and gate != "disabled" and (not participate or p.get('ticket_id')):
         fields(p, "ticket_id"); permission = _read(state, request, "ticket", p["ticket_id"])
         require(permission.get("purpose") == "hint" and permission.get("status") == "issued" and permission.get("session_id") == p["session_id"] and permission.get("activity_id") == session["activity_id"] and permission.get("problem_id") == p["problem_id"] and permission.get("level") == p["level"] and permission.get("retest_plan_id") == p.get("retest_plan_id"), "HINT_PERMISSION", "This help requires matching current-session, check-plan and same-level permission.")
         permission["status"] = "consumed"; effects.append(put("ticket", p["ticket_id"], permission))
@@ -1722,21 +1811,39 @@ def _assistance(exercise, ids):
 
 
 def _attempt_submit(state, request, p):
-    fields(p, "attempt_id", "activity_id", "answers")
-    student = require_student(request); _new(state, "attempt", p["attempt_id"])
+    fields(p, "attempt_id", "activity_id")
+    _new(state, "attempt", p["attempt_id"])
     exercise = _read(state, request, "exercise", p["activity_id"])
+    if p.get('message_id'):
+        p, student = daily_retest.split_message(request, p, exercise)
+    else:
+        fields(p, 'answers')
+        student = require_student(request)
     activity, course = _course_activity(state, request, p["activity_id"])
-    require(activity["status"] == "ongoing", "ACTIVITY_NOT_ONGOING", "Submit work to an ongoing activity.")
+    followup = (activity["status"] in ("completed", "closed_incomplete") and p.get('message_id')
+                and p.get('followup_session_id'))
+    pending_retest = (activity['activity_type'] == 'lesson' and exercise.get('carrier_kind') == 'lesson_probes'
+                      and exercise.get('retest_plan_ids') and len(p.get('answers', [])) == 1
+                      and p['answers'][0].get('problem_id') in exercise.get('presentations', {}))
+    require(activity["status"] == "ongoing" or (episode_evidence.rules10() and
+            (activity["activity_type"] == "exercise" or pending_retest) and activity["status"] == "pending_close") or followup,
+            "ACTIVITY_NOT_ONGOING", "Submit work to an ongoing activity.")
     require(course.get("status") == "ongoing" and not course.get("paused"), "COURSE_NOT_ONGOING", "Resume the course before submitting new work.")
     cursor = _cursor(state, request, p["activity_id"])
     require(cursor.get("cloud_anchor", {}).get("status") != "pending_mapping", "CLOUD_ANCHOR_PENDING", "Map the pending exercise position before submitting a new attempt.")
     profile = _read(state, request, "student", "current")
     answers = _answers(p["answers"], exercise["problems"])
-    fields(exercise, "criterion_id")
-    criterion = get(state, "criterion", exercise["criterion_id"])
+    rid, link, extra = daily_retest.bind_submission(state, request, p, exercise, answers, activity)
+    if not rid:
+        fields(exercise, "criterion_id")
+        rid = exercise['criterion_id']
+    criterion = get(state, "criterion", rid)
     require({a["problem_id"] for a in answers} <= set(criterion["problem_ids"]), "CRITERION_PROBLEMS", "Freeze a criterion for all submitted problems before accepting an attempt.")
     assistance = _assistance(exercise, [a["problem_id"] for a in answers])
-    data = {"activity_id": p["activity_id"], "answers": answers, "student": student, "criterion_id": exercise["criterion_id"], "assistance": assistance, "hint_gate": profile.get("exercise_hint_gate", "unconfigured")}
+    data = {"activity_id": p["activity_id"], "answers": answers, "student": student, "criterion_id": rid,
+            "assistance": assistance, "hint_gate": profile.get("exercise_hint_gate", "unconfigured")}
+    if link:
+        data['submission'] = link
     skips = p.get("skip_problem_ids")
     if skips is not None:
         _problem_ids(skips, "skip_problem_ids")
@@ -1751,7 +1858,11 @@ def _attempt_submit(state, request, p):
         holding = sorted(i for i, q in _unclosed_questions(state, p["activity_id"]) if question_problem(q) in submitted - now)
         require(not holding, "PROBLEM_QUESTIONS_OPEN", "The learner's hard gate: close these problem questions or declare a skip when answering: " + ", ".join(holding))
     active = [(sid, s) for sid, s in _objects(state, "session") if s.get("activity_id") == p["activity_id"] and s.get("status") == "active"]
-    if p.get("session_id"):
+    if followup:
+        data['session_id'] = p['followup_session_id']
+    elif link and link.get('plan_id'):
+        data['session_id'] = p['session_id']
+    elif p.get("session_id"):
         retests.submission_context(state, request, p, p["session_id"], answers)
         require(any(sid == p["session_id"] for sid, _ in active), "ATTEMPT_SESSION", "Answer session belongs to this activity.")
         data["session_id"] = p["session_id"]
@@ -1781,7 +1892,10 @@ def _attempt_submit(state, request, p):
                 variant = _read(state, request, "variant", variant_id)
                 answer["observed_exposure"] = _variant_exposure(variant_id, variant)
                 answer["observed_exposure"]["prior_attempt_count"] = len(previous)
-                if previous:
+                if link and link.get('continues_first_attempt'):
+                    prior_basis = episode_evidence.answer_basis(state, link['prior_episode'])
+                    answer['observed_exposure'] = deepcopy(prior_basis['answer']['observed_exposure'])
+                elif previous:
                     answer["observed_exposure"]["kind"] = "repeat"
             else:
                 answer["observed_exposure"] = {"kind": "repeat" if previous else "first",
@@ -1793,14 +1907,16 @@ def _attempt_submit(state, request, p):
                 require(not any(prior_answer.get("help_window_id") == window and prior_answer["problem_id"] == pid
                                 for aid in exercise.get("attempt_ids", []) for prior_answer in (get(state, "attempt", aid, False) or {}).get("answers", [])),
                         "EPISODE_DECLARATION_TARGET", "A help window belongs to one actual attempt of the problem.")
-            relevant = [row for row in assistance[pid]["evidence"] if not row.get("id") or
+            targeted = episode_evidence.rules10() and (pid in criterion.get("objectives", {})
+                                                     or pid in exercise.get('presentations', {}))
+            relevant = [row for row in assistance[pid]["evidence"] if not row.get("id") or targeted or
                         window is not None and row.get("window_id") == window and row.get("session_id") == data.get("session_id")]
             assistance[pid]["evidence"] = relevant
             assistance[pid]["polluted"] = any(row.get("polluted") is True for row in relevant)
             if pid in p.get("episode_facts", {}):
                 _retain_submit_facts(state, "attempt", p["attempt_id"], data, "problem_id", pid, p["episode_facts"][pid])
     exercise["attempt_ids"].append(p["attempt_id"])
-    return [put("attempt", p["attempt_id"], data), put("exercise", p["activity_id"], exercise)]
+    return [put("attempt", p["attempt_id"], data), put("exercise", p["activity_id"], exercise)] + extra
 
 
 def _variant_exposure(variant_id, variant):
@@ -1868,6 +1984,8 @@ def _review_vectors(state, p, data, *, exam=False):
         ref = {"kind": "review", "id": p["review_id"], "member": {"problem_id": pid}}
         basis = episode_evidence.answer_basis(state, episode)
         claims = rating.pop("evidence", None)
+        if not exam:
+            episode_evidence.validate_objective_results(state, episode, basis, rating)
         vector = _add_vector(state, episode, basis, ref, rating, data, claims)
         if not exam:
             independent = episode_evidence.independence(vector)
@@ -1938,6 +2056,13 @@ def _review_record(state, request, p):
     require(not attempt.get("history_only") and not attempt.get("migration_requires_reconciliation"), "MIGRATION_RECONCILIATION_REQUIRED", "A legacy answer without a frozen criterion cannot be retrospectively regraded.")
     require(not attempt.get("exam_id"), "EXAM_REVIEW_ROUTE", "Use exam.grade for an exam attempt.")
     exercise = _read(state, request, "exercise", attempt["activity_id"])
+    if episode_evidence.rules10():
+        from .feedback import replaced_members
+        retired = {pid for aid, pid in replaced_members(state, exercise) if aid == p['attempt_id']}
+        if retired:
+            require(not any(rating.get('problem_id') in retired for rating in p['ratings']),
+                    'SUBMISSION_REPLACED', 'Review each amended problem only on its complete current draft.')
+            attempt['answers'] = [answer for answer in attempt['answers'] if answer['problem_id'] not in retired]
     criterion = get(state, "criterion", p["criterion_id"])
     require(criterion["target_kind"] == "exercise" and criterion["target_id"] == attempt["activity_id"], "CRITERION_TARGET", "Criterion belongs to another exercise.")
     require(attempt.get("criterion_id") == p["criterion_id"], "CRITERION_CHANGED", "Do not regrade an answer under a rubric created after submission.")
@@ -1975,6 +2100,8 @@ def _post_exam_learning_evidence(state, request, exam, ref):
 
 
 def _question(state, request, p, action):
+    require(not {"original", "original_check"}.intersection(p), "ORIGINAL_RESERVED",
+            "Use a separate authorized message selection for original checks.")
     fields(p, "question_id")
     if action == "question.open":
         fields(p, "activity_id", "text")
@@ -2900,6 +3027,8 @@ def _course_retake(state, request, p):
 
 
 _HANDLERS = {
+    "retest.decide": daily_retest.decide, "retest.problem.prepare": daily_retest.prepare,
+    "retest.problem.present": daily_retest.present, "attempt.receive": daily_retest.receive,
     "course.retake.start": _course_retake, "retest.skip": retests._retest_skip, "retest.policy.set": retests._retest_policy,
     "source.register": _source_register, "page.register": _page_register, "scope.create": _scope_create,
     "block.create": _block_create, "lessonmap.create": _map_create, "preparation.create": _prepare,

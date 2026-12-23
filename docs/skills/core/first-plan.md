@@ -24,7 +24,7 @@
 
 ### step/conditions
 
-沿用已知语言和目标；只收学生愿意提供的条件，未知留空。
+先办眼前的事。可直接读书、提问、改稿或从 `personal` 接回本人决定，不必先访谈、建课或分享。首次规划信号不等于从未见过。确需正式方案时沿用已知语言和目标；只收学生愿意提供的条件，未知留空。合适停顿时可推荐有限协作，允许分别学习、深度协作、只选一部分或跳过；按 `entry-external.md` 的本人入口逐项落实范围，未选不新增共享。不得索要整周日历。
 
 ### step/proposal
 
@@ -66,7 +66,7 @@ Check this plan and its references, not the entire instance.
 
 ### step/conditions
 
-Reuse the known language and goal; collect optional conditions without guessing.
+Handle the present task first. Reading, questions, a draft or `personal` need no interview, course or sharing. A first-plan signal does not mean you have never met. When a formal plan is needed, reuse the known language and goal; collect optional conditions without guessing. At a suitable pause recommend limited collaboration, allowing separate, deep, partial or skipped choices. Apply item-specific terms through personal continuity in `entry-external.md`; no choice adds no sharing. Do not demand a weekly calendar.
 
 <!-- t2ag-pointers -->
 <a id="step-conditions"></a>

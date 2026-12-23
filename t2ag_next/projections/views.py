@@ -107,6 +107,9 @@ def source_plan(state, course, activity, *, compact=False):
         row['is_current'] = current(pid)
         if p.get('render_blob_sha256'):
             row['image_blob_sha256'] = p['render_blob_sha256']
+            if not compact and row['is_current']:
+                from t2ag_next.service.source_preparation import source_delivery_candidate
+                row['delivery'] = source_delivery_candidate(state, pid)
         else:
             row['render'] = ['assets', 'prewarm', p['source_id'], str(p['pdf_page_index'])]
         rows.append(row)
@@ -126,7 +129,8 @@ def source_plan(state, course, activity, *, compact=False):
 
 def presentation_contract(state, course):
     profile = get(state, 'student', 'current', False) or {}
-    activity = get(state, 'activity', course.get('current_activity_id', '<none>'), False) or {}
+    activity_id = course.get('current_activity_id')
+    activity = {} if activity_id is None else get(state, 'activity', activity_id, False) or {}
     effective_mode = activity.get('learning_mode', course.get('learning_mode'))
     defaults = 'log_first' if course.get('course_type') == 'mastery' and effective_mode == 'textbook' else 'conversation'
     choices = []
@@ -538,7 +542,38 @@ def _continuation_questions(state, course_id, activity_id):
             [q for q in questions if q['effective_status'] in ('closed', 'merged') and q.get('answers')])
 
 
-def continuation(state, store, course_id):
+def _latest_activity_skeleton(state, activity_id):
+    """Most recent recorded route for this activity, regardless of class binding."""
+    if not activity_id:
+        return None, None
+    latest = max((row for row in state['objects'].values()
+                  if row['kind'] == 'session' and row['data'].get('activity_id') == activity_id
+                  and (row['data'].get('opening') or {}).get('skeleton')),
+                 key=lambda row: row['version'], default=None)
+    if latest:
+        return latest['id'], latest['data']['opening']['skeleton']
+    return None, None
+
+
+def _lesson_skeleton(state, activity_id, session_id):
+    sid = session_id
+    seen = set()
+    while sid and sid not in seen:
+        seen.add(sid)
+        session = get(state, 'session', sid, False)
+        if not session or session.get('activity_id') != activity_id:
+            break
+        route = (session.get('opening') or {}).get('skeleton')
+        if route:
+            return {'binding_status': 'current_session' if sid == session_id else 'same_class_chain',
+                    'session_id': sid, 'skeleton': route}
+        sid = (session.get('class_continuation') or {}).get('previous_session_id')
+    sid, route = _latest_activity_skeleton(state, activity_id)
+    return {'binding_status': 'prior_activity_reference' if sid else 'unknown',
+            'session_id': sid, 'skeleton': deepcopy(route)}
+
+
+def continuation(state, store, course_id, *, exercise_mode=None):
     from t2ag_next.domains.compounding import recovery
     from t2ag_next.domains.course.learning import exam_calendar
     from t2ag_next.projections.progress import course_progress
@@ -565,6 +600,9 @@ def continuation(state, store, course_id):
              and aid and row['data'].get('activity_id') == aid]
     latest = max(notes, key=lambda row: row['version'], default=None)
     ctx = {'course_contract': course_contract(store, course, state),
+            'current_course_definition': {name: course.get(name) for name in (
+                'id', 'title', 'goal', 'course_type', 'learning_mode', 'teaching_mode', 'definition_revision')},
+            'lesson_skeleton': _lesson_skeleton(state, aid, session_id),
             'presentation': presentation_full(state, course),
             'learner_profile': learner_profile(state, course),
             'student_rights': student_rights(state, course),
@@ -582,6 +620,9 @@ def continuation(state, store, course_id):
             'teaching_rules': teaching_rules(state, course),
             'versions': resume_versions(state, course_id, aid, session_id, (block_id, next_id),
                                         (q['id'] for q in opened if q['holds_gate']))}
+    if aid:
+        from t2ag_next.service.navigation import attach_exercise
+        attach_exercise(state, aid, ctx, mode=exercise_mode)
     if next_id:
         target = get(state, 'block', next_id)
         ctx['next_block'].update({key: target[key] for key in ('teacher_title', 'body_sha256', 'criterion_id')
@@ -591,14 +632,15 @@ def continuation(state, store, course_id):
     return ctx
 
 
-def resume(instance, course_id, *, session_id=None, language=None):
+def resume(instance, course_id, *, session_id=None, language=None, exercise_mode=None):
     from t2ag_next.service.context import context_from_snapshot
     from t2ag_next.service.state_queries import resume_versions
     from t2ag_next.domains.course.learning import OPEN_GATES
     store = Journal(instance)
     state = store.read_state()
     ctx = context_from_snapshot(state, entry='entry.teach', session_lane='teach', scope=course_id,
-                                session_id=session_id, level='critical', verification=getattr(store, 'last_verification', {}), language=language)
+                                session_id=session_id, level='critical', verification=getattr(store, 'last_verification', {}),
+                                language=language, exercise_mode=exercise_mode)
     course_id = ctx['course']['id']
     course = get(state, 'course', course_id)
     reader = ['read', 'continuation', course_id]
@@ -691,7 +733,7 @@ def resume(instance, course_id, *, session_id=None, language=None):
         elif current_cursor.get('judgement'):
             current_cursor['judgement'] = {k: v for k, v in current_cursor['judgement'].items()
                                           if k in ('response_id', 'verdict', 'evidence_class', 'independent')}
-        if ctx.get('saved_note'):
+        if ctx.get('saved_note') and 'status' not in ctx['saved_note']:
             note = ctx['saved_note']
             saved = note.get('saved_cursor') or {}
             current_note = all(saved.get(k) == cursor.get(k) for k in ('block_id', 'waiting_for', 'next_action'))
@@ -735,7 +777,8 @@ def resume(instance, course_id, *, session_id=None, language=None):
                 ctx['cloud_position_recovery'] = {'action': 'cloud.anchor.resolve', 'activity_id': aid,
                     'event_id': anchor['event_id'], 'event_sha256': anchor['event_sha256'],
                     'requires': ['current session source readiness', 'exact local block or exercise problem mapping', 'retain unfinished local gate']}
-        if cursor.get('legacy') and not get(state, 'block', cursor.get('block_id', '<none>'), False):
+        # Legacy imports store null when a saved position has no checkpoint.
+        if cursor.get('legacy') and (cursor_block is None or not get(state, 'block', cursor_block, False)):
             unresolved = bool(cursor.get('uncertainties') or cursor.get('migration_requires_reconciliation'))
             action = 'migration.cursor.map' if unresolved else 'migration.cursor.restate'
             requirements = ['resolve preserved cursor evidence'] if unresolved else ['prepared current sources', 'one actual current learner decision']
@@ -752,10 +795,16 @@ def resume(instance, course_id, *, session_id=None, language=None):
                 events = [(i, e) for i, e in entities(state, 'teaching_event').items()
                           if e.get('activity_id') == aid and str(e.get('sequence')) in sequences]
                 if log.get('body') and len(events) == 1 and '当前理解确认：' in cursor.get('position', ''):
-                    action = 'migration.cursor.resume_comprehension'
-                    requirements = ['verify exact preserved presentation and original pending question', 'prepare current source and original-body block']
-                    evidence = [['teaching_log', aid], ['teaching_event', events[0][0]], ['cursor', aid], ['checkpoint', cursor.get('block_id')]]
-                    meaning = 'Candidate recovery of the original unanswered interaction. The action verifies the retained body/question; it grants no next-block permission.'
+                    evidence = [['teaching_log', aid], ['teaching_event', events[0][0]], ['cursor', aid]]
+                    if cursor_block is None:
+                        action = None
+                        requirements = ['inspect the saved question and missing checkpoint identity']
+                        meaning = 'Keep the pending question for review. Recovering it requires a saved checkpoint ID.'
+                    else:
+                        action = 'migration.cursor.resume_comprehension'
+                        requirements = ['verify exact preserved presentation and original pending question', 'prepare current source and original-body block']
+                        evidence.append(['checkpoint', cursor_block])
+                        meaning = 'Candidate recovery of the original unanswered interaction. The action verifies the retained body/question; it grants no next-block permission.'
             if not unresolved and activity.get('learning_mode', course.get('learning_mode')) == 'textbook':
                 requirements.insert(1, 'current session scan')
             ctx['saved_position_recovery'] = {'action': action, 'activity_id': aid,
@@ -1348,8 +1397,7 @@ def _exercise_reading(state, activity_id):
 
 def _methods_body(state, identity, paths, page, *, as_index):
     from t2ag_next.domains.support import discover_methods
-    rows = discover_methods(state, course_id=identity) if identity else [
-        {'kind': k, 'id': i, **d} for k in ('reflection', 'pattern') for i, d in entities(state, k).items()]
+    rows = discover_methods(state, course_id=identity, include_history=True)
     uses = entities(state, 'method_use')
     if identity:
         uses = {i: d for i, d in uses.items() if d.get('course_id') == identity or
@@ -1362,7 +1410,7 @@ def _methods_body(state, identity, paths, page, *, as_index):
         index_page = paths[('course', identity)] if identity and ('course', identity) in paths else page
         return _method_index(candidates, paths, index_page)
     records = {r['kind'] + '/' + r['id']: r for r in rows}
-    return (_t('原答/想法 → 反思或方法 → 实际使用 → 新证据校准。列出或阅读不是使用记录。\n\n')
+    return (_t('原答/想法 → 反思或方法 → 实际使用 → 新证据校准。列出或阅读不是使用记录。method_state 标明当前可用、待复核或历史记录；待复核条目只给原件入口。\n\n')
             + _records(records) + _t('\n## 实际使用\n\n') + (_t('尚无实际使用记录。\n') if not uses else _records(uses))
             + ('\n## ' + ('使用后的校准证据' if _language() == 'zh' else 'Evidence after application') + '\n\n' + _records(feedback) if feedback else ''))
 
@@ -1659,7 +1707,15 @@ def render(store, state, section='memory', identity=None, *, view_paths=None, la
         if head.get('page_id') != identity:
             text += _t('历史页版本 / stale source page：不能作为当前 Scope 读源；当前页为 `') + str(head.get('page_id', 'unknown')) + _t('`。\n\n')
         if p.get('layout_critical') is not False:
-            return text + _t('此页需要完整页图；文字不能单独证明当前会话读源。\n\n') + _json({'page_id': identity, 'source_id': p['source_id'], 'image_blob_sha256': p.get('render_blob_sha256'), 'render': ['assets', 'prewarm', p['source_id'], p['pdf_page_index']]}) + _footer()
+            image = {'page_id': identity, 'source_id': p['source_id'], 'image_blob_sha256': p.get('render_blob_sha256'),
+                     'render': ['assets', 'prewarm', p['source_id'], str(p['pdf_page_index'])]}
+            if head.get('page_id') == identity:
+                from t2ag_next.service.source_preparation import source_delivery_candidate
+                try:
+                    image['delivery'] = source_delivery_candidate(state, identity)
+                except DomainError as error:
+                    image['delivery'] = {'status': 'blocked', 'code': error.code}
+            return text + _t('此页需要完整页图；文字不能单独证明当前会话读源。\n\n') + _json(image) + _footer()
         return text + p['verified_text'] + '\n' + _footer()
     require(section in {'course', 'reading', 'engagement', 'group', 'binding'}, 'VIEW_SECTION', 'Unknown reading surface.')
     if identity is None:
@@ -1924,7 +1980,8 @@ def verification(instance, course_id, anchor, goal=None):
                                                       snapshot=snapshot['basis'])}
 
 
-def read(instance, section='memory', identity=None, *, language=None, sub_ref=None, as_of=None, stream=None):
+def read(instance, section='memory', identity=None, *, language=None, sub_ref=None, as_of=None, stream=None,
+         exercise_mode=None):
     store = Journal(instance)
     governance_sections = {'memory', 'continuation', 'history', 'changelog', 'problemlog', 'issue', 'evolution', 'adr', 'suggestion', 'skills', 'rule'}
     if section == 'history' and stream is not None:
@@ -1989,6 +2046,10 @@ def read(instance, section='memory', identity=None, *, language=None, sub_ref=No
         value = token_efficiency(rows, confirmed_blocks=confirmed, sessions=sessions)
         return {'format': 'json', 'revision': state['revision'], 'section': section,
                 'body': json.dumps(value, ensure_ascii=False, sort_keys=True)}
+    if section == 'preparation-dependencies':
+        from t2ag_next.service.preparation_dependencies import prepare_dependencies
+        require(bool(identity), 'READ_IDENTITY', 'Name a lesson activity.')
+        return prepare_dependencies(state, identity)
     if section == 'slice':
         from t2ag_next.service.prepare_slice import prepare_slice
         require(isinstance(identity, str) and '/' in identity, 'READ_IDENTITY', 'Name a kind/identity anchor.')
@@ -2001,7 +2062,7 @@ def read(instance, section='memory', identity=None, *, language=None, sub_ref=No
         require(bool(identity), 'READ_IDENTITY', 'Name the course.')
         from t2ag_next.service.state_queries import resolve
         identity, _ = resolve(state, 'course', identity)
-        value = continuation(state, store, identity)
+        value = continuation(state, store, identity, exercise_mode=exercise_mode)
         return {'format': 'json', 'revision': state['revision'], 'section': section,
                 'stream_revisions': state.get('stream_revisions', {'transactions': state['revision']}),
                 'body': json.dumps(value, ensure_ascii=False, sort_keys=True)}
@@ -2011,12 +2072,17 @@ def read(instance, section='memory', identity=None, *, language=None, sub_ref=No
             from t2ag_next.projections.progress import course_progress
             value = course_progress(state, identity)
         elif section == 'learning-evidence':
-            from t2ag_next.domains.course.episode_evidence import activity_evidence, read_episode
+            from t2ag_next.domains.course.episode_evidence import activity_records
+            from t2ag_next.domains.course.exercise_continuation import decide
             from t2ag_next.domains.course.retests import credits_for_episode
             get(state, 'activity', identity)
-            value = {'activity_id': identity, 'episodes': [{**read_episode(state, row['episode']),
-                     'formal_credits': credits_for_episode(state, row['episode'])}
-                     for row in activity_evidence(state, identity)]}
+            records = list(activity_records(state, identity))
+            value = {'activity_id': identity, 'episodes': [
+                {**row, 'formal_credits': credits_for_episode(state, row['episode'], observed=row)}
+                for row in records]}
+            decision = decide(state, identity, mode=exercise_mode, records=records)
+            if decision:
+                value['exercise_continuation'] = decision
         else:
             from t2ag_next.domains.course.retests import execution_view
             get(state, 'course', identity)
@@ -2472,7 +2538,8 @@ def _child_table_cells(state, paths_rev, files, child):
                 _gov_label('已保存个人背景、表达偏好与学习条件', 'Saved learner profile, preferences, and study conditions'),
             )
         if kind == 'reading':
-            n = len(_activity_records(state, 'reading', obj_id))
+            n = sum(1 for note in _activity_records(state, 'reading', obj_id).values()
+                    if not note.get('supplements'))
             return (
                 f'`{_cell(obj_id)}` · AR',
                 _cell(human_status(data.get('status'))),

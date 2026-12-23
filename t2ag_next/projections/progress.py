@@ -31,6 +31,19 @@ def _activity(state, identity, data):
             'CLOSE_BLOCK_STORED_INVALID', 'Adopted lesson blocks must belong to this activity.')
     counts = {name: sum(block.get('coverage') == name for _, block in blocks)
               for name in ('covered', 'explicitly_deferred', 'outside_active_lesson_boundary')}
+    from t2ag_next.domains.course.lesson_segments import route_view
+    route = route_view(state, identity)
+    if route:
+        active_total = route['total'] - route['outside_boundary']
+        result = {'id': identity, 'unit': 'route_items', 'total': route['total'],
+                  'covered': route['covered'], 'deferred': route['deferred'],
+                  'outside_boundary': route['outside_boundary'],
+                  'unaccounted': route['total'] - route['covered'] - route['deferred'] - route['outside_boundary'],
+                  'unprepared': route['unprepared'],
+                  'prepared': sum(row['status'] == 'prepared' for row in route['items']),
+                  'presented': sum(row['status'] == 'presented' for row in route['items']),
+                  'percent': _percent(route['covered'], active_total), 'status': data.get('status')}
+        return result, [(bid, get(state, 'block', bid)) for bid, block in blocks if not block.get('route_item_id')]
     total = len(blocks)
     active_total = total - counts['outside_active_lesson_boundary']
     result = {'id': identity, 'unit': 'adopted_blocks', 'total': total,
@@ -44,7 +57,7 @@ def _activity(state, identity, data):
 def _task_progress(state, activity):
     cursor = get(state, 'cursor', activity['id'], False) or {}
     mapping = cursor.get('cloud_anchor', {}).get('mapping', {})
-    if activity['unit'] == 'adopted_blocks':
+    if activity['unit'] in {'adopted_blocks', 'route_items'}:
         completed = activity['covered']
         total = activity['total'] - activity['outside_boundary']
     elif activity['unit'] == 'source_problems':
@@ -177,10 +190,13 @@ def progress_markdown(progress, language='en'):
             choose('当前范围：', 'Current scope: ') + scope]
     if activity:
         task = activity.get('task_progress')
-        if activity['unit'] == 'adopted_blocks':
+        if activity['unit'] in {'adopted_blocks', 'route_items'}:
             rows.append(choose('活动覆盖：', 'Activity coverage: ') +
                         choose(f"已覆盖 {activity['covered']}；暂缓 {activity['deferred']}；范围外 {activity['outside_boundary']}；未交代 {activity['unaccounted']}",
                                f"covered {activity['covered']}; deferred {activity['deferred']}; outside boundary {activity['outside_boundary']}; unaccounted {activity['unaccounted']}"))
+            if activity['unit'] == 'route_items':
+                rows.append(choose(f"逐段准备：尚未备课 {activity['unprepared']}；已备待讲 {activity['prepared']}；已讲待确认 {activity['presented']}",
+                                   f"Segment preparation: not prepared {activity['unprepared']}; prepared {activity['prepared']}; presented, awaiting confirmation {activity['presented']}"))
         elif activity['unit'] == 'source_problems' and not task:
             rows.append(choose('活动答评：', 'Activity assessment: ') +
                         f"{activity['assessed']} / {activity['total'] if activity['total'] is not None else unknown}")

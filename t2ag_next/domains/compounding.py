@@ -17,6 +17,54 @@ def _refs(values):
             for row in values if isinstance(row, dict) and (row.get('anchor_kind') and row.get('anchor_id') or row.get('kind') and row.get('id'))]
 
 
+def running_retests(entities, course_id):
+    """A saved future or paused plan is a reminder, not an active test."""
+    for entity in entities:
+        if (entity['kind'] == 'retest_plan' and entity['data'].get('course_id') == course_id
+                and (entity['data'].get('execution') or {}).get('status') == 'running'):
+            yield entity['id']
+
+
+def _independent_state(state, course_id, touch):
+    owner = get(state, "course", course_id) if course_id else {}
+    objects = {(e["kind"], e["id"]): e for e in state["objects"].values()}
+    aid = owner.get("current_activity_id") if course_id else None
+    activity = objects.get(("activity", aid), {}).get("data", {})
+    ongoing = aid and activity.get("status") in {"ongoing", "pending_close"}
+    independent = bool(ongoing and activity.get("activity_type") in {"exercise", "exam"})
+    if ongoing and activity.get("activity_type") == "lesson" and ("exercise", aid) in objects:
+        carrier = objects["exercise", aid]["data"]
+        touch("exercise", aid)
+        reviews = []
+        for identity in carrier.get("review_ids", []):
+            touch("review", identity)
+            review = objects.get(("review", identity), {}).get("data", {})
+            if not review.get("history_only") and not review.get("migration_requires_reconciliation"):
+                reviews.append((identity, review))
+        superseded = {review.get("supersedes") for _, review in reviews}
+        completed_problems, reviewed_attempts = set(), set()
+        for identity, review in reviews:
+            if identity in superseded:
+                continue
+            attempt_id = review.get("attempt_id")
+            touch("attempt", attempt_id)
+            attempt = objects.get(("attempt", attempt_id), {}).get("data", {})
+            if attempt.get("activity_id") == aid and not attempt.get("history_only") and not attempt.get("migration_requires_reconciliation"):
+                reviewed_attempts.add(attempt_id)
+                completed_problems.update(row.get("problem_id") for row in review.get("ratings", []))
+        independent = bool(set(carrier.get("problems", {})) - completed_problems
+                           or set(carrier.get("attempt_ids", [])) - reviewed_attempts)
+    for identity in running_retests(objects.values(), course_id):
+        touch('retest_plan', identity)
+        independent = True
+    return independent
+
+
+def independent_work(state, course_id):
+    """Read only task/evidence state; never discover methods or return content."""
+    return _independent_state(state, course_id, lambda kind, identity: None)
+
+
 def recovery(state, *, course_id=None, reading_id=None, limit=DEFAULT_LIMIT):
     """Use one existing snapshot. Selection is by explicit ownership, not keywords."""
     require(bool(course_id) != bool(reading_id), "METHOD_SCOPE", "Select exactly one course or reading activity.")
@@ -45,37 +93,7 @@ def recovery(state, *, course_id=None, reading_id=None, limit=DEFAULT_LIMIT):
     retest_objects = [e for e in objects.values() if course_id and e["kind"] == "retest_plan"
                       and e["data"].get("course_id") == course_id and e["data"].get("status") in {"pending", "paused"}]
     aid = owner.get("current_activity_id") if course_id else None
-    activity = objects.get(("activity", aid), {}).get("data", {})
-    ongoing = aid and activity.get("status") in {"ongoing", "pending_close"}
-    independent = bool(ongoing and activity.get("activity_type") in {"exercise", "exam"})
-    if ongoing and activity.get("activity_type") == "lesson" and ("exercise", aid) in objects:
-        carrier = objects["exercise", aid]["data"]
-        touch("exercise", aid)
-        reviews = []
-        for identity in carrier.get("review_ids", []):
-            touch("review", identity)
-            review = objects.get(("review", identity), {}).get("data", {})
-            if not review.get("history_only") and not review.get("migration_requires_reconciliation"):
-                reviews.append((identity, review))
-        superseded = {review.get("supersedes") for _, review in reviews}
-        completed_problems, reviewed_attempts = set(), set()
-        for identity, review in reviews:
-            if identity in superseded:
-                continue
-            attempt_id = review.get("attempt_id")
-            touch("attempt", attempt_id)
-            attempt = objects.get(("attempt", attempt_id), {}).get("data", {})
-            if attempt.get("activity_id") == aid and not attempt.get("history_only") and not attempt.get("migration_requires_reconciliation"):
-                reviewed_attempts.add(attempt_id)
-                completed_problems.update(row.get("problem_id") for row in review.get("ratings", []))
-        independent = bool(set(carrier.get("problems", {})) - completed_problems
-                           or set(carrier.get("attempt_ids", [])) - reviewed_attempts)
-    # A saved future/paused plan is a reminder, not an active independent test.
-    for entity in objects.values():
-        if (entity['kind'] == 'retest_plan' and entity['data'].get('course_id') == course_id
-                and (entity['data'].get('execution') or {}).get('status') == 'running'):
-            touch('retest_plan', entity['id'])
-            independent = True
+    independent = _independent_state(state, course_id, touch)
     suppressed = independent
     if aid:
         touch("activity", aid)
@@ -170,7 +188,8 @@ def recovery(state, *, course_id=None, reading_id=None, limit=DEFAULT_LIMIT):
                 from t2ag_next.domains.planning import _method_witnesses
 
                 review = (method.get('method_reviews') or [{}])[-1]
-                summary['current_review_support'] = bool(_method_witnesses(state, method, method['method_status'], review.get('goal')))
+                summary['current_review_support'] = bool(_method_witnesses(state, method, method['method_status'], review.get('goal'),
+                                                                          identity=data.get('method_id')))
             reference_fields(summary, latest_data)
             text_fields(summary, latest_data, ("observation", "next_probe"))
             if not row["method_available_now"] and "next_probe" in summary:

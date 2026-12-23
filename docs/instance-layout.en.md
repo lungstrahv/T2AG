@@ -1,4 +1,6 @@
-# The Personal Instance: Reading Space and Internal Storage (0.3.4)
+# The Personal Instance: Reading Space and Internal Storage (0.5.0rc1)
+
+Before the first rules 10 journal write, including a governance registration, the program publishes the `t2ag.instance-layout.v3` marker under the shared lock. This blocks older writers on all three streams. Storage stays in place. The `personal` field distinguishes `enabled` from `unused`. Reads and replays leave existing markers alone. Return directly to the original pair only when neither side has new records and the old program still supports that instance. After a new write, keep the latest complete instance and recover with a program compatible with rules 10 and the v3 layout. Do not overwrite later records with an old backup or manually restore an older marker.
 
 > **What lives here**: The complete layout reference for a learner's `instance/` directory — covering the nine numbered reading domains, `exports/` handouts, `_store/` three-stream machine storage, `.notebook-manifest.json` conflict protection, and incremental session-close refresh.
 > **Who writes & reads**: Maintained in lockstep with `core/instance_layout.py` and `projections/views.py`; read by learners and maintainers to see what every directory holds, which views regenerate automatically, and which internal files must never be moved by hand.
@@ -56,15 +58,18 @@ instance/                        Logical instance root (always pass THIS directo
 ├─ memory/host-profile.md        Small regenerable personal profile mirror written on full notebook refresh
 ├─ anki-decks.json               Local Anki deck preferences (T2AG Inbox / T2AG Roots defaults; preserved on upgrade)
 ├─ instance.json                 Layout marker declaring internal storage under _store
+├─ .dialogue-auto-v1/            Optional automatic registration, consent records and local plaintext excerpts (private)
+├─ .dialogue-v1/                 Separately authorized manual imports of local plaintext excerpts and their index (private)
 ├─ .notebook-manifest.json       Managed view paths, layout language, and SHA-256 content fingerprints
 ├─ .writer.lock                  Cross-process instance writer lock
 └─ _store/                       Program-managed machine storage (never move or edit individual files by hand):
-   ├─ transactions.jsonl         Primary learning chain (Journal v4 / checker 2 / rules6)
+   ├─ transactions.jsonl         Primary learning chain (Journal v4 / checker 2 / rules10)
    ├─ state.json                 Rebuildable checkpoint for the primary learning chain
    ├─ governance.jsonl           Auxiliary governance chain (custom rules, issues & maintenance completions)
    ├─ governance.state.json      Rebuildable checkpoint for the governance chain
    ├─ telemetry.jsonl            Append-only token telemetry stream (populated via host-usage --apply or --telemetry)
    ├─ streams.json               Physical three-stream routing manifest
+   ├─ personal/                  Learner decisions, inquiries and per-item recovery copies
    ├─ blobs/                     Immutable, read-only SHA-256 originals (PDFs, page scans, answer photos)
    └─ migration.json / split-manifest.json / legacy-transactions.jsonl (present on migrated/split instances)
 ```
@@ -72,6 +77,16 @@ instance/                        Logical instance root (always pass THIS directo
 > **Path boundary**: Always pass the **logical root** (`instance/`) to `--instance`, never `instance/_store/`. Unorganized legacy flat instances remain readable (writing their notebook under `derived/notebook/` until offline `organize --write` is run).
 
 ---
+
+### Personal decisions and erasure
+
+Use `personal` for an owner review. Under current rules 10, the first personal write enables v3 protection under the instance lock and marks `personal` as `enabled`. If another rules 10 write has already enabled v3, the protection remains and that field is updated. The v2 marker was the historical protection used by rules 9 for the first personal decision. The current program can still read it, but new rules 10 writes use v3. Older programs reject unsupported layouts. Each decision has a local plaintext file. The journal retains opaque references, request fingerprints, versions and deletion facts. Submit with `personal -` over standard input to avoid leaving an external request file. Save only the authorized statement for this item. Refer to other items by identity and version to avoid copying their words into another statement or summary.
+
+Pausing retains the content. Revoking a permission ends that grant. Deletion first stops use and then removes this item's body, old versions, temporary files and managed copies. Only `erasure.status=complete` confirms removal. For `pending`, retry the identical request or run `personal-maintenance recover`. Replaying an old receipt cannot recreate the item.
+
+`personal-maintenance backup` creates a verified recovery copy within each item's directory. Refresh the copy after editing. `personal-maintenance restore` accepts only files matching the current journal identity, version and digest. This local copy supports individual file recovery and cannot protect against loss of the entire disk. External snapshots, host history, copies already delivered and original activity records remain separate. Course grades and reading positions stay intact. If the required retention or deletion terms cannot be met, keep the sensitive material out of storage.
+
+A complete instance and its backups contain private plaintext content. An ordinary copy or ZIP is not automatically encrypted. Restrict access, use protected or encrypted storage as needed, and keep backups separate from public source and commit directories. Manage external backups separately under the owner's retention and deletion requirements.
 
 ## 2. Three-Question Headers, Four Governance Pillars & Incremental Refresh
 

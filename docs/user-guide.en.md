@@ -1,4 +1,23 @@
-# Using T2AG (0.3.4 User Guide)
+# Using T2AG (0.5.0rc1 User Guide)
+
+## Owner access
+
+Ask about a paused question, a teaching agreement or the evidence for a judgment even before starting a course. Use `personal` at the owner's request and `personal -` for a specific query or decision on standard input. Reading and coursework do not require an interview or sharing. Protect terminal output and any copies you keep.
+
+You can separately choose "let me try proofs first" and "hear the editor first for fiction", sharing the practice while keeping your reasons private. A change of teacher or responsibility rechecks the actual assignment and your terms. Temporary help changes only that step. Separate, limited and deep collaboration may be chosen, narrowed or skipped; skipping adds no sharing. Existing valid permission needs no repeated prompt. Review the original words, sources, scope, terms and pending grounds, then edit, pause, end or revoke each decision separately. Permission, delivery and actual use are different; missing receipts remain unknown.
+
+Ordinary questions stay in their course, book or dialogue. You choose whether to manage an ongoing inquiry separately. The default is a timely reminder on new allowed evidence encountered in ordinary work; you may instead wait to raise it yourself or commission specific research. A position query gives only the stop, and looking back does not move your bookmark. Correcting a teacher's interpretation stops dependent old advice while separately supported agreements, reading stops and formal results retain their own grounds. Research is optional. Ordinary work can replace a redundant optional test, while formal exams and closing requirements follow their existing agreement.
+
+Stopping use, stopping sharing and erasure are different choices. Before irreversible erasure, receive one explanation of its scope and consequences, followed by what was cleared and what remains. Controlled personal bodies, content references and managed local recovery copies have a defined disposition. Independently retained activity originals, host conversations, delivered material, manual copies and third-party backups need separate checks. Only `erasure.status: complete` confirms cleanup of the controlled item. Personal bodies are local plaintext protected by local file access.
+
+Continue the task without a complete calendar. Group budgets, a one-time available window, recorded time and unknown time are separate. A shared occurrence counts once; unused budget is not free time. Compare order, protected independent opportunities and supported time only when a choice needs it.
+
+New instances use rules10. After writing new classroom records, keep the current instance and recover with software that understands all its records.
+
+### Earlier compatibility change
+
+
+> **Local revision candidate**: `0.4.0rc2` addresses read compatibility when an old record explicitly lacks a teaching-block identifier, returning the existing position and required checks. It does not resolve historical ambiguity by inference, invent historical teaching blocks, or grant permission to advance. Historical `0.4.0rc1` acceptance retains its original scope. Isolated revalidation of the revision, cross-version interpretation, and rollback preserving new records still require separate verification. This is not a declaration of full acceptance, publication, or a real-instance switch.
 
 > **What lives here**: Your learner-facing manual for T2AG—covering setup, resuming across chats, classroom modes, practice and mistake retests, clean session closing, and token tracking.
 > **Who writes & reads**: Maintained with each runtime release (and exportable as an offline HTML guide via `guide`); written for learners who want to know how sessions work and where their records live.
@@ -9,6 +28,12 @@
 T2AG brings your textbooks, explanations, worked examples, practice, honest feedback, and long-term plans together in one local folder you own. Depending on the material and your preferences, the teacher can explain directly or guide you step by step with questions. Every lesson records what was actually taught, answered, and confirmed—getting one question right counts as evidence for that moment, never as automatic proof of permanent mastery.
 
 ---
+
+## Continuing a book
+
+You can keep a place without starting a course or taking notes. Try “I stopped before section 5 on page 19 of volume two. Show me its headings next time.” In a new conversation, say “Continue reading.” If several books are active, choose one. A missing original or a different edition leaves the saved place intact.
+
+“Next time” applies at that stop. “At the start of every section in this book” changes the lasting preference. By default there are no unsolicited previews. “Don’t look ahead either” restricts retrieval too. Looking up an earlier note or seeing an outline never marks the text as read. Pause one book or the whole plan as you choose. You can save your own reaction now and supply an exact quotation later.
 
 ## 1. Getting started
 
@@ -38,7 +63,7 @@ Different goals verify progress in different ways:
 
 ### Language settings
 
-English and Chinese run on the exact same codebase and `rules6` ledger format:
+English and Chinese run on the exact same codebase and `rules10` ledger format:
 
 - Commands that read or export views accept `--language en` or `--language zh` for a temporary display override. Without it, T2AG follows `student/current.language` (falling back to Chinese on older profiles without that field, while unbound static workflow help defaults to English).
 - Display overrides **never** translate your textbooks, saved handouts, or original answers, and never rename folders already on disk.
@@ -72,6 +97,8 @@ Every new conversation on a textbook lesson must actually inspect the pages in t
 Whenever both `verified_text` and scanned page PNGs exist, the teacher runs `source-edition-check` against the PNG layout first to confirm section headings, worked-example numbers, and theorem order—so nothing gets skipped or misnumbered.
 
 ---
+
+The teacher can check existing coverage and page references together, reuse verified text and inspect changed passages. Once editions agree, independent questions and criteria can be drafted in parallel. The teacher reviews them before saving. Replacing a page preserves your earlier answers and leaves the decision to revisit a topic open. See [preparation and corrections](gates-and-flows.md#prep-inputs).
 
 ## 3. How a classroom session works
 
@@ -117,11 +144,26 @@ For full step-by-step diagrams of every gate, see the [Flow Atlas](t2ag-flow.en.
 
 ---
 
+### If a hint comes too early
+
+You can say “Let me try this part” or “I repeated that result after you showed it to me.” The teacher can pause or check which part you did before seeing the example. Feedback is welcome at any point. You do not need to rate every step.
+
+When deciding how much to show, the teacher can look up relevant work in this course. Feedback saved and permitted for similar situations can inform that decision. Your current request still governs the lesson. A comment does not automatically change a lasting preference or create a test.
+
+<a id="exercise-choice"></a>
+### Checking who suggested a particular step
+
+“I wrote down that approach before the hint. Can we check just this step?” The teacher can compare an authorized earlier draft, the current answer and the help recorded for that problem. Choosing a method, picking a value and checking it can have different contributors. A submission time alone may leave the order unknown. You can keep your turn to correct the answer without repeating the work.
+
+If `read --help` lists `--step-context`, a teacher can use `read learning-evidence ACTIVITY --step-context FILE` for one problem. Use `-` for a selection supplied on standard input. Check the instance and revision with `identity` and revisit a stale selection. See the [teacher procedure](skills/core/methods.md). This read leaves the grade, saved records and hint permissions unchanged.
+
 ## 4. Practice, interactive labs, and mistake retests
 
 ### Exercises and the Hint Gate
 
 Exercise sets keep textbook problem order separate from your teacher's sequence. Every attempt, handwritten photo, frozen rubric, and review is preserved verbatim. Multi-part problems can also freeze per-part rubrics (`criterion.subparts`) for granular feedback.
+
+After grading, you can ask for an explanation or try the problem again yourself. Once you request or agree to an explanation, the teacher may look up relevant course experience for that step of that problem. If you decide to try again, the teacher stops. Other problems and hint permissions remain unchanged. Exams and running retests keep this lookup closed.
 
 When the **Exercise Hint Gate** is active:
 
@@ -140,9 +182,15 @@ For physics and non-lab sciences, routine derivations use quick dimensional, lim
 
 ### Mistake retests and 4D comprehension maps
 
-When a course has active or aged mistakes, a class-start check runs before the first new block of the session (you choose whether checks run every class or when due, and you can skip any session transparently via `retest.skip`).
+You can review earlier work on its own, before, during or after a lesson, or on another day. A teacher can stop targeted checks once later work provides sufficient evidence. Keep explicit opening agreements. Use `retest.skip` only for an actual choice to skip. A confirmed checkpoint can support a review question, even if you made no mistake.
 
-Retests always use fresh variant problems rather than repeating exact old wording. T2AG keeps classroom execution separate from formal mistake-cycle credit:
+Daily groups set goals first and freeze each rubric before showing that problem. Exams freeze the whole group in advance. Late work, several answers in one message, additions, corrections and alternative proofs stay tied to the original questions. New work awaits its own feedback.
+
+Ask for your own saved method at any point in a daily retest. Choosing the right method, remembering a condition unaided and applying a reference are distinct achievements. Only previously agreed objectives count. Exam restrictions apply at delivery. Skipping an explanation leaves saving preferences unchanged. Keeping a reusable method requires permission.
+
+You try first by default. Assistant mode lets the teacher join directly. Say when you want to take over. Background preparation is separate and on by default. It covers at most the next problem or short segment. The teacher checks the full lesson before teaching it in stages. Unwritten topics stay in the route and progress denominator.
+
+Formal mistake retests use fresh variants. Credit depends on the original rubric, assistance, timing and prior use of the same evidence.
 
 - **Unassisted correct**: advances the mistake cycle cleanly.
 - **Assisted correct**: preserved as helpful practice without faking independent mastery.
@@ -172,6 +220,10 @@ Explicit cloud exchange is only for an isolated remote chat that cannot reach yo
 
 Saving mid-lesson (with `act` or an atomic same-stream `act --batch`) never pauses or closes your class.
 
+**How does the teacher know which steps were yours?** The teacher first follows your attempts, where you got stuck and how you returned to the problem, then checks what you had seen in the question, examples and hints. If the teacher gave you the first step and you worked out the next one, the review credits each step separately. Repeating an idea later with different symbols alone cannot show that you can apply it independently to a new problem. The program helps locate related records. The teacher checks the original words and later corrections.
+
+**What can the teacher review?** Automatic dialogue registration is off by default. You can explicitly allow the teacher to register verifiable messages from the current Codex or Antigravity teaching conversation for a course or a single activity. Excerpts stay in plaintext in your [local instance](instance-layout.en.md). You can set an expiry or withdraw consent. Manual imports require separate consent. When dialogue is unavailable or incomplete, the teacher can still review saved learning records and explain which conclusions lack evidence. Consent to use dialogue does not authorize closing the activity.
+
 Ending only this session preserves your activity and stopping point. To close the activity, the teacher follows these steps.
 
 1. The teacher runs read-only `close-prepare` (and may run coverage or score checks in parallel when your host supports subagents).
@@ -184,6 +236,29 @@ If any of these pages has conflicting edits, `readable_pages` reports `VIEW_CONF
 Exploratory questions asked after class closes are recorded as neutral `dialogue` and never alter the closed lesson.
 
 ---
+
+<a id="original-check"></a>
+### Checking a quotation against the original
+
+Select the source and intended range before drafting. Use the instance ID from `identity`, confirm permission for this purpose and keep the selection separate from the draft. For example, replace the illustrative values in this UTF-8 selection file with actual identifiers.
+
+```json
+{
+  "authorized": true, "instance_id": "DEMO-INSTANCE",
+  "course_id": "C", "activity_id": "C/lesson",
+  "items": [{"key": "T", "original": {
+    "kind": "question", "id": "Q", "version": 4, "role": "student"
+  }}]
+}
+```
+
+Run `python -m t2ag_next.service.original_check --instance DIR selection.json` for direct extraction. A selection covers the whole original unless it specifies both `start` and `end` as zero-based Unicode code-point offsets, excluding the end. Whitespace and punctuation count. Select a teacher's reply with `role=teacher` and a zero-based `answer_index`. Use `attempt` with `problem_id`, `block` with `response_id`, or a single formal `dialogue_id` scope with `kind=dialogue` and `entry_id`.
+
+- For a first student question or unanchored inquiry, use `--message message.json --record request.json` only with separate permission to retain the selected words. Supply one independently obtained message with the same scope, ID, integer version, role and full text. Select `kind=message` and include the SHA-256 of the complete UTF-8 text in `sha256`. Set the slot key to the new question or entry ID. Never use private registration copies or raw host logs here.
+- For an earlier formal source, use `--record request.json` with one ordinary `thought.record` request, the matching slot key as its ID, the same scope and current versions. Leave the body and attributed text out to extract them directly. Supplied text is checked exactly. The normal `act` path also checks a declared `payload.original`. A candidate match from an evidence clue is advisory.
+- Use `--output new.html` to create and reread a new file outside the instance. Recheck an edited copy with `--verify existing.html`. To compare a saved thought as well, include its `record` pointer (kind, ID and version) in the slot. An old unbound note cannot earn retrospective verification. A changed draft requires a new check of that draft. Reconsider actual `needs` dependencies when their original becomes doubtful. Keep `via` and `trial` leads separate.
+
+The check covers these selected sources and the controlled file. The operator remains responsible for the source's authenticity and authorization. The tool cannot intercept ordinary chat messages or certify an interpretation.
 
 ## 7. Updating plans, building methods, and checking token usage
 
@@ -210,7 +285,9 @@ See [Token estimates and actual usage](token-estimation.en.md) for the full brea
 
 ## 8. Storage, upgrades, and privacy boundaries
 
-Under `_store/`, T2AG reads ordered `v1–v4` journal histories (keeping older `v1–v3` prefixes intact byte for byte) and writes every new entry in `Journal v4 / checker 2 / rules6` across three separate plain-text streams plus read-only `blobs/`:
+This version preserves rules 1–9. Rule set 10 adds staged lessons, per-question retests and course methods. Older software cannot read new rules10 entries. Back up the program and the complete instance together before switching, and preserve any later work.
+
+Under `_store/`, T2AG reads ordered `v1–v4` journal histories (keeping older `v1–v3` prefixes intact byte for byte) and uses the following format for new instances, `Journal v4 / checker 2 / rules10` across three separate plain-text streams plus read-only `blobs/`:
 
 - `transactions.jsonl` — lessons, blocks, original answers, judgments, retests, plans, and methods.
 - `governance.jsonl` — issues, custom rules, and maintenance records.

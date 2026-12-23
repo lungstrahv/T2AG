@@ -5,7 +5,7 @@ from t2ag_next.core.instance_layout import effect_stream, registered_stream_path
 from t2ag_next.core.journal import Journal, _canonical
 from t2ag_next.core.model import DomainError, key, require
 
-from .execute import _saved_result, dispatch, error_response
+from .execute import _apply_for_receipt, _saved_result, dispatch, error_response
 from .registry import ACTION_OWNERS
 
 
@@ -55,6 +55,15 @@ def _plan_batch(store, state, request):
         child = {**step, "expected": {**request["expected"], **staged_versions}}
         try:
             store._validate_request(child)
+            if child["action"] == "attempt.submit" and child["payload"].get("message_id"):
+                # Fragment attribution must survive a rejected sibling. Only the
+                # parent snapshot can establish that the original was committed.
+                payload = child["payload"]
+                name = key("exercise", payload.get("activity_id"))
+                initial = state["objects"].get(name, {}).get("data", {})
+                require(isinstance(payload["message_id"], str)
+                        and payload["message_id"] in initial.get("received", {}),
+                        "SUBMISSION_RECEIPT", "Commit the original message before submitting its fragments.")
             if child["action"] == "bridge.configure":
                 require(child["payload"].get("instance_id") == store.current_apply_basis()["instance_id"],
                         "BRIDGE_INSTANCE_IDENTITY", "Bridge identity must be this actual local instance.")
@@ -107,7 +116,8 @@ def execute_batch(instance, batch, *, telemetry=None):
             require(stream in registered_stream_paths(instance, include_missing=True), "LEGACY_READ_ONLY",
                     "Explicitly split this legacy journal offline before writing to the governance stream.")
         store = Journal(instance, stream=stream)
-        result = store.apply(request, lambda state, submitted: _plan_batch(store, state, submitted))
+        result, snapshot = _apply_for_receipt(store, request,
+                                             lambda state, submitted: _plan_batch(store, state, submitted))
     except DomainError as error:
         error.response = error_response(error, request=request)
         if stream is not None:
@@ -126,7 +136,8 @@ def execute_batch(instance, batch, *, telemetry=None):
     if not result["replayed"]:
         post_commit = next((step for step in steps if step["action"] == "gov.maintenance.complete"), request)
     try:
-        return _saved_result(instance, post_commit, result, batch_steps=steps if not result["replayed"] else ())
+        return _saved_result(instance, post_commit, result, snapshot=snapshot,
+                             batch_steps=steps if not result["replayed"] else ())
     except DomainError as error:
         error.response = {**error_response(error, request=request, write_status="committed"),
                           "stream": stream, "learner": {"saved": True},

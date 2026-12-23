@@ -13,6 +13,7 @@ from t2ag_next.domains.student import teachers
 from t2ag_next.core.model import DomainError, fields, get, key, put, require, require_student, require_student_decision, version
 from t2ag_next.core.digests import digest
 from t2ag_next.domains.common import _read, _new, _all, _provenance
+from t2ag_next.domains.reflection_links import relation_marker
 
 
 SECTIONS = ("goal", "conditions", "route", "schedule", "materials_tools", "outputs", "feedback", "assumptions", "open_questions")
@@ -324,22 +325,24 @@ def plan(s, r):
         course["teacher_overlay_id"] = identity
         return rows + [put("teacher_overlay", identity, {"course_id": p["course_id"], "preferences": deepcopy(p["preferences"]), "reason": p["reason"], "student": actor, "authority": "presentation_preferences"}), put("course", p["course_id"], course)]
     if action in {"reading.note.record", "reading.resources.append"}:
+        from t2ag_next.domains.reading_notes import note_data, validate_materials
+        from t2ag_next.domains.reading_sources import validate_resources
         fields(p, "reading_id"); reading = _read(s, r, "reading", p["reading_id"])
         require(reading["status"] == "recording", "READING_STATE", "Paused, archived or upgraded reading does not take new progress; explicitly resume or use its course.")
         if action.endswith("record"):
-            fields(p, "body", "evidence"); _text(p["body"], "reading note")
-            require(bool(p["evidence"]), "EVIDENCE_REQUIRED", "Retain the note's real source.")
-            if actor["role"] == "student": require_student(r, p["body"])
-            note = _new(s, "reading_note", identity, {"reading_id": p["reading_id"], "body": p["body"], "evidence": deepcopy(p["evidence"]), "attribution": actor})
-            reading.setdefault("note_ids", []).append(identity)
+            data = note_data(s, r, reading)
+            note = _new(s, "reading_note", identity, data)
+            links = "supplement_ids" if data.get("supplements") else "note_ids"
+            reading.setdefault(links, []).append(identity)
             return [note, put("reading", p["reading_id"], reading)]
         fields(p, "resources")
         require(isinstance(p["resources"], list) and bool(p["resources"]), "READING_RESOURCES", "Append actual resources under this same reading intent.")
         existing = reading.setdefault("resources", [])
         for resource in p["resources"]:
             fields(resource, "identity", "title", "locator")
-            require(not any(isinstance(x, dict) and x.get("identity") == resource["identity"] for x in existing), "RESOURCE_EXISTS", "An existing resource identity is not replaced.")
-            existing.append(deepcopy(resource))
+        validate_resources(existing, p["resources"])
+        existing.extend(deepcopy(p["resources"]))
+        validate_materials(reading, p["resources"])
         return [put("reading", p["reading_id"], reading)]
     if action == "engagement.transition":
         d = _read(s, r, "engagement", identity); fields(p, "status", "reason")
@@ -351,9 +354,14 @@ def plan(s, r):
         d["status"] = p["status"]
         return [put("engagement", identity, d)]
     if action == "reflection.review":
+        require("experience" not in p and "reviews" not in p, "REFLECTION_HISTORY",
+                "Use reflection.research to append a structured review.")
         d = _read(s, r, "reflection", identity); fields(p, "observation", "source_refs")
         _text(p["observation"], "review observation")
         row = {"observation": p["observation"], "source_refs": _refs(s, r, p["source_refs"]), "reviewer": actor}
+        if relation_marker(row["observation"]):
+            require(all(ref["version"] <= s["revision"] for ref in row["source_refs"]),
+                    "R5I_SOURCE_PENDING", "Commit the original sources first, then cite their saved versions in reflection.review.")
         if p.get("student_statement"):
             row["student_statement"] = require_student({"actor": p["student_statement"]})
         d.setdefault("reviews", []).append(row)
@@ -432,7 +440,7 @@ def plan(s, r):
         require(target in {"candidate", "reinforced", "automatic", "superseded"}, "METHOD_STATE", "Unknown replacement-method state.")
         witnesses = None
         if evidence.rules5() and target in {'reinforced', 'automatic'}:
-            witnesses = _method_witnesses(s, d, target, p.get('verification_goal'))
+            witnesses = _method_witnesses(s, d, target, p.get('verification_goal'), identity=identity)
             require(bool(witnesses), 'METHOD_TRANSFER', 'Current evidence must satisfy the requested method review.')
         elif not evidence.rules5():
             superseded_reviews = {review.get("supersedes") for _, review in _all(s, "review") if review.get("supersedes")}
@@ -529,9 +537,13 @@ def _observe_episode(state, request, payload, identity, actor):
     return [put('pattern', identity, pattern)]
 
 
-def _method_witnesses(state, pattern, target, goal):
+def _method_witnesses(state, pattern, target, goal, *, identity=None):
     from t2ag_next.domains.course.knowledge_verification import _goal
 
+    if identity is not None:
+        from t2ag_next.domains.reflection_links import method_assessment
+        if not method_assessment(state, 'pattern', identity)['usable']:
+            return []
     good = []
     for row in pattern.get('observations', []):
         episode = row.get('episode')

@@ -50,6 +50,8 @@ def key(kind: str, object_id: str) -> str:
 
 
 def get(state: dict, kind: str, object_id: str, required: bool = True) -> dict | None:
+    # Ordinary domain references and aliases cannot adopt a private pointer.
+    require(kind != "personal", "PERSONAL_ACCESS", "Use the personal decision boundary.")
     item = state.get("objects", {}).get(key(kind, object_id))
     if item is None:
         if required:
@@ -59,6 +61,7 @@ def get(state: dict, kind: str, object_id: str, required: bool = True) -> dict |
 
 
 def version(state: dict, kind: str, object_id: str) -> int | None:
+    require(kind != "personal", "PERSONAL_ACCESS", "Use the personal decision boundary.")
     item = state.get("objects", {}).get(key(kind, object_id))
     return item["version"] if item is not None else None
 

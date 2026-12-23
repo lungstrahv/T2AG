@@ -6,11 +6,12 @@ internal direct writes in `INTERNAL` (pinned by tests/test_journal_v4.py). A set
 released is never edited in place: a changed registry is a new rules version with its own set.
 """
 
-CURRENT = 6
+CURRENT = 10
 
 # Written straight through Journal (not service.dispatch): genesis, built-in teacher defaults, asset rebind,
 # migration install/issue recovery and cloud receipt prepare/finalize.
 INTERNAL = frozenset({
+    "personal.change",
     "__builtin_teacher_defaults__",
     "__journal_initialize__",
     "__journal_batch__",
@@ -280,3 +281,32 @@ ALLOWED_DIGEST = {
 # 6: single-stream batches, neutral dialogues and retained learning facts.
 ALLOWED[6] = ALLOWED[5] | {'inquiry.append', 'retest.plan.cancel', 'session.learning_day.record', 'praxis.feedback.record', 'journal.record', 'exam.reinforcement.correct', 'dialogue.bind', 'after_class.append', '__journal_batch__'}
 ALLOWED_DIGEST[6] = '48f846e58dbaf5c73b08d1cce8d128e57dbd55ab49f35aa1ea431383543f82fc'
+
+# 7: per-edition reading stops and preferences on the existing learning stream.
+ALLOWED[7] = ALLOWED[6] | {"reading.preferences.set", "reading.progress.record"}
+ALLOWED_DIGEST[7] = "dd0c7fa197c358246255f726f3964de9a63679ed596212f5d56c0db616c68ad5"
+
+# 8: course-scoped extensions to the vocabulary and sourced revisions to a teacher's reflection.
+ALLOWED[8] = ALLOWED[7] | {"experience.term", "reflection.research"}
+ALLOWED_DIGEST[8] = "f68f638f3f4dd24f016d6616476d718983d9a7bcaeba67d7ad4f79721956d43b"
+
+# 9: deletable personal decisions use their own write boundary, never a batch step.
+ALLOWED[9] = ALLOWED[8] | {"personal.change"}
+ALLOWED_DIGEST[9] = "2ef3062cc925547c9886deb2b58d857e5d81b2caf322ec2b0c54cfe2ed189bab"
+
+# 10: Per-question commitments, course methods and staged lessons.
+ALLOWED[10] = ALLOWED[9] | {
+    'attempt.receive',
+    'classroom.handoff',
+    'classroom.intent',
+    'classroom.preferences',
+    'course_method.revise',
+    'course_method.save',
+    'course_method.withdraw',
+    'method_use.apply',
+    'method_use.record',
+    'retest.decide',
+    'retest.problem.prepare',
+    'retest.problem.present',
+}
+ALLOWED_DIGEST[10] = "61badf7a202fb2c500c4454d68af108e09c1c743b1f55f4cc226e1ba37ff8b3b"

@@ -1,13 +1,14 @@
 """Static reading-surface copy, workflow mechanism guides, and layout names; never translate saved prose."""
 from collections.abc import Mapping
 from contextvars import ContextVar
-from functools import wraps
+from functools import lru_cache, wraps
 import inspect
 import json
 import os
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 import re
 
+import t2ag_next
 from t2ag_next.core.localization import resolve_language
 from t2ag_next.core.model import DomainError, require
 
@@ -1139,12 +1140,12 @@ _GUIDES = {
     '50_技能与规则/全景流程图谱': {
         'intro': {
             'zh': (
-                '本学习实例内置的全景字符流程图谱（继承并升级自 Fable `t2ag_flow.md` + `gate_index.md` + `pattern_retire_loop.md`），一页看清 T2AG 从首次建档到多复利闭环的 7 张核心运转图。',
+                '本学习实例内置的全景字符流程图谱（继承并升级自 Fable `t2ag_flow.md` + `gate_index.md` + `pattern_retire_loop.md`），一页看清 T2AG 从首次建档到多复利闭环的 9 张核心运转图。',
                 '由投影层随 `notebook` 自动派生（零个人隐私硬编码，中英双语对等）；供学生、教师与维护代理随时白盒对照。',
                 '想直观理解两种课堂模式下如何从一块过渡到下一块、四线门控怎么拦错、两条复利回路怎么分工、或停课局部刷新与 Token 采集怎么配合时。',
             ),
             'en': (
-                'The instance\'s built-in panoramic character flow atlas, presenting all 7 core runtime flows in one place.',
+                'The instance\'s built-in panoramic character flow atlas, presenting all 9 core runtime flows in one place.',
                 'Derived automatically during `notebook` generation with full Chinese/English parity; read by learners, teachers, and maintenance agents as a white-box map.',
                 'When visualizing how dual classroom modes, four-line gates, dual compounding loops, session-close refresh, and passive token telemetry fit together.',
             ),
@@ -1650,213 +1651,6 @@ _GUIDES = {
 }
 
 
-_FLOW_ATLAS = {
-    'zh': (
-        '## 图例约定（继承自 Fable `t2ag_flow.md`）\n\n'
-        '- `●` 流程起点 · `▼` 确定性动作 · `◇` 门控与条件分支 · `├─ / └─` 分支路径 · `◉` 落盘终点或稳态出口\n\n'
-        '---\n\n'
-        '## 图 1：首次启动、条件采集与学习方案确认（`builtin/first-plan`）\n\n'
-        '```text\n'
-        '● 首次进入学习实例（尚无已确认方案，或学生要求重做方案）\n'
-        '▼ 采集学生自愿提供的目标与可用时间（planning.conditions.record，未知条件留空不猜）\n'
-        '▼ 起草并完整展示可修改方案及显式假设（planning.propose + planning.present）\n'
-        '◇ 学生审阅决定？\n'
-        '├─ 提出修改意见 ──→ 更新方案并重新展示当前版（planning.revise → 回到审阅门，严禁套用旧同意）\n'
-        '├─ 明确否决本案 ──→ 记录否决留痕（planning.reject）并停在规划态重新探讨\n'
-        '└─ 明确确认采用 ──→ 锁定方案哈希（planning.confirm）→ 若含 Mastery 课询问开课错题抽查偏好（retest.policy.set）\n'
-        '◉ 方案正式生效，各课程独立建档待启动\n'
-        '```\n\n'
-        '## 图 2：冷热恢复与教材原文 + 整页 PNG 双源核对（`resume-source` + `source-ocr`）\n\n'
-        '```text\n'
-        '● 进入或恢复指定课程（views.resume 同源构建精简恢复包）\n'
-        '▼ 置顶加载不可裁切底线（teaching_floor：表达禁忌 · 核心人设 · 当前停点 · 讲法模式 · 抽查开关）\n'
-        '◇ 是否同一会话且当前 Scope 已核验（same_session & scope_is_current）？\n'
-        '├─ 是（热续讲） ──→ 直接沿用本会话已核验读源范围继续当前块\n'
-        '└─ 否（新会话冷启动，绝不继承旧会话扫描或旧票）\n'
-        '   ▼ 定位当前 Scope 页面清单（source_plan 检查最新 page_head）\n'
-        '   ◇ 页面是否含公式 / 配图 / 排版敏感内容（layout_critical）？\n'
-        '   ├─ 是 ──→ 强制预热并实读整页 PNG（whole_page_image）+ 核验文本双源对照\n'
-        '   └─ 否 ──→ 核对经原件 SHA-256 锚定的 verified_text\n'
-        '   ▼ 写入本会话读源回执（scan.record）\n'
-        '◉ 读源门放行，进入备块或到期错题抽查\n'
-        '```\n\n'
-        '## 图 3：双课堂模式、块间过渡三步与「我思考一下」静默分支（`feedback-save`）\n\n'
-        '```text\n'
-        '● 备妥当前小节（block.create + criterion.create 冻结判据）并签发单步票（ticket.issue）\n'
-        '◇ 课程讲授模式？\n'
-        '├─ handout_guided（讲义精读） ──→ 完整讲义落盘文件 + 聊天窗仅发「三行指路短卡」（可点击行号链接 / 一句路标 / 末尾单句确认短问）\n'
-        '└─ stepwise_qa（微步问答）    ──→ 聊天窗呈现单步讲解与一个清晰理解探测题（block.present）\n'
-        '▼ 等待学生回应\n'
-        '◇ 学生说「我思考一下 / 等我想想」？\n'
-        '├─ 是（静默思考分支） ──→ 立即简短应答并彻底静默等待；严禁追问催促、严禁偷塞提示、严禁推进状态\n'
-        '└─ 否（给出实质原答）\n'
-        '   ▼ ① 按冻结判据评价最新作答（comprehension.assess），说明判断依据\n'
-        '   ▼ ② 判对后必问感受与疑问。三项都满足时本块确认门自动闭合\n'
-        '   ├─ 实际疑问先记 question.open，解答后经学生确认已解决才记 question.close\n'
-        '   ├─ 未表达项或未解疑问 ──→ 老师可写明理由用 block.confirm outcome="proceed" 闭合本块，未解疑问随块携带并保持开放\n'
-        '   └─ ③ 本块闭合后，点名下一块，取得学生一次性授权后才签发新 ticket\n'
-        '◉ 单步扎实过门，彻底杜绝 AI 连讲几千字走飞\n'
-        '```\n\n'
-        '## 图 4：开课错题抽查与独立习题分级提示闸门（`retest` + `practice-hint`）\n\n'
-        '```text\n'
-        '● 独立解题或开课错题抽查（复利线索自动切为 pointers_only 防剧透模式）\n'
-        '◇ 学生卡壳请求帮助？\n'
-        '├─ 未请求 ──→ 独立提交原答（attempt.submit，标记 autonomous + not_seen 干净证据）\n'
-        '└─ 主动请求提示（提示闸门由学生掌控；一般概念提问只讲概念本身，不自动桥接当前题）\n'
-        '   ▼ 按三级分级提示逐级单独授权：方向提示 → 指定资料 → 完整解答（严禁擅自升级）\n'
-        '   ▼ 如实登记本次帮助等级（assisted 证据不冒充独立清债）\n'
-        '▼ 对照冻结习题判据批改（review.record；多小问支持 criterion.subparts 拆步给分；变式复测强检合法题号与原题干防重）\n'
-        '├─ 失分 / 概念性错误 ──→ 登记或重激活错题（mistake.record，定位自身归因层）\n'
-        '└─ 独立复测连续 3 次正确 ──→ 错题转入 maintenance 维护期（若超过 6 轮未过则标 aged 重点提示）\n'
-        '◉ 掌握度由干净独立证据说话\n'
-        '```\n\n'
-        '## 图 5：过程管理三类对象与四线门控有向图（`gate_index` + `R-GATE`）\n\n'
-        '> **三类过程对象**：**门（Gate，卡住不可跳过的检查点）** · **流程（Flow，带返工回路的步骤链）** · **有向图（Graph，门与流程的全局拓扑）**——索引只存指针，正文单点维护防漂移。\n\n'
-        '```text\n'
-        '● 全局过程治理有向图\n'
-        '├─ 【A 线 · 教学门】 ①确认理解 → ②同一门内必问感受与疑问 → ③下一块另需一次性授权\n'
-        '│                    + ④习题提示闸门（学生开关）+ ⑤门留痕（GT- 账本可查）\n'
-        '├─ 【B 线 · 施工门】 冻结契约 → 独占写面隔离 → 非作者独立复审（G2）\n'
-        '├─ 【C 线 · 机器门】 Doctor 确定性硬检查 + R-GATE 规则准入门：\n'
-        '│   ├─ Q0 失败可见性拒收线：无失败可观测差异与负例测试的品性口号一律拒收（「假保障比无保障更毒」）\n'
-        '│   └─ 两振出局（Two-Strikes-Out）：问题首次登记后同根因复发满两次 → doctor 报待落实机器防线，须凭真实检查/工具与负例证据结案\n'
-        '├─ 【D 线 · 跨边界门】 公开发行四道零隐私防线（P1～P4）+ 云交换 CH 不变量 + 跨仓 T1 引用合同门\n'
-        '└─ 【横切 ⑥ 取证纪律 & 危险格警示】\n'
-        '    └─ 「学生精熟 × 模型数据薄」负相关危险格：学生越熟回答越短，模型可见数据越薄——严禁脑补未测边界已会！\n'
-        '◉ 口号不入库，复发必落锁\n'
-        '```\n\n'
-        '## 图 6：多复利回路与思维方法四态接替（`pattern_retire_loop` + `method_distillation`）\n\n'
-        '```text\n'
-        '● 课堂 / 习题 / 阅读 / 实践产生每轮真实流量\n'
-        '◇ 恢复力（纠偏机制）落在何处？\n'
-        '├─ 纠错衰减型（平衡回路 · 六要素：对象/时机/禁外因归因/唯一消费方/退出/再入）\n'
-        '│   └─ 课程错题库 & 事前纪律 EG ──→ 复测清债后退出活跃池，维护期复发再入\n'
-        '├─ 积累增强型（校准回路 · 五要素：流量/唯一存量/人机分工/有界压缩/校准信号）\n'
-        '│   └─ 思维方法九步提炼（范式：「快速压缩，但延迟承诺」）\n'
-        '│      candidate（初提）→ reinforced（变式 method_use 命中）→ automatic（间隔无提示内化）→ superseded（新法接替）\n'
-        '│      * 永不退出，靠 method_feedback 正反信号持续校准，防止存量「自信地错下去」\n'
-        '└─ 回路部件：流量台账（恢复力在外部回路）\n'
-        '    ├─ 课堂 question 疑问单 ──→ 答疑消除阻塞并结算进理解确认或思维方法\n'
-        '    └─ 治理问题日志 ─→ 根因修复并结算进代码/Doctor/现役规则\n'
-        '◉ 错题越学越少，方法越炼越精\n'
-        '```\n\n'
-        '## 图 7：停课按需局部刷新、三链分储与三宿主被动 Token 采集（`save-close`）\n\n'
-        '```text\n'
-        '● 学生决定下课或切换任务（session.close）\n'
-        '▼ 先把本节停点游标、未闭疑问与时间质量稳妥写入 transactions.jsonl\n'
-        '├─ 课后可按需运行 host-usage 只读预览 Codex / Antigravity / Claude Code 日志归因（加 --apply 幂等写入 telemetry.jsonl）\n'
-        '▼ 随后触发 refresh_on_session_close 局部刷新（先比对 .notebook-manifest.json 指纹防覆盖手改）：\n'
-        '├─ 刷新 README.md（学习空间首页）\n'
-        '├─ 刷新 memory.md（全局当前记忆与停点表）\n'
-        '└─ 若关联具体课程，一并刷新课程总目录和当前课程主页\n'
-        '◉ 若任一目标页有手改，整批跳过，readable_pages 报 VIEW_CONFLICT。已保存的停点不受影响。\n'
-        '```\n\n'
-    ),
-    'en': (
-        '## Diagram Legend\n\n'
-        '- `●` Entry point · `▼` Deterministic action · `◇` Gate / branch decision · `├─ / └─` Branch path · `◉` Committed state / exit\n\n'
-        '---\n\n'
-        '## Diagram 1: First-Run Onboarding & Study Plan Confirmation (`builtin/first-plan`)\n\n'
-        '```text\n'
-        '● First launch (no confirmed plan yet, or learner requests a fresh plan)\n'
-        '▼ Record learner-supplied goals & weekly conditions (planning.conditions.record; unknowns stay blank)\n'
-        '▼ Propose and display full editable plan with explicit assumptions (planning.propose + planning.present)\n'
-        '◇ Learner decision?\n'
-        '├─ Requests edits ──→ update & re-present current plan (planning.revise → re-enter gate; old consent never carries over)\n'
-        '├─ Rejects plan   ──→ log rejection (planning.reject) and remain in planning mode\n'
-        '└─ Confirms plan  ──→ lock proposal hash (planning.confirm) → ask Mastery retest policy (retest.policy.set)\n'
-        '◉ Plan confirmed. Each course has its own home page.\n'
-        '```\n\n'
-        '## Diagram 2: Cold/Warm Recovery & Dual-Source OCR + Whole-Page PNG Check (`resume-source` + `source-ocr`)\n\n'
-        '```text\n'
-        '● Enter or resume a target course (views.resume builds compact recovery packet)\n'
-        '▼ Pin non-droppable teaching_floor (boundaries · persona · exact stop · delivery mode · retest switch)\n'
-        '◇ Same session with verified current Scope (same_session & scope_is_current)?\n'
-        '├─ Yes (warm continuation) ──→ continue directly on the active block\n'
-        '└─ No  (cold session start; scans and tickets never carry across sessions)\n'
-        '   ▼ Inspect active Scope page heads via source_plan\n'
-        '   ◇ Page marked layout_critical (formulas, diagrams, tables)?\n'
-        '   ├─ Yes ──→ require rendered whole-page PNG (whole_page_image) + verified text dual check\n'
-        '   └─ No  ──→ check SHA-256 anchored verified_text\n'
-        '   ▼ Commit current-session scan receipt (scan.record)\n'
-        '◉ Source gate cleared; proceed to due mistake spot-check or block preparation\n'
-        '```\n\n'
-        '## Diagram 3: Dual Classroom Modes, Three Transition Steps & "Let Me Think" Silent Branch (`feedback-save`)\n\n'
-        '```text\n'
-        '● Prepare block (block.create + frozen criterion.create) & issue one-shot ticket (ticket.issue)\n'
-        '◇ Classroom delivery mode?\n'
-        '├─ handout_guided ──→ write complete handout file + send 3-line pointer card (clickable line link / one-line signpost / single check question)\n'
-        '└─ stepwise_qa    ──→ present one concise block and check question directly in chat (block.present)\n'
-        '▼ Wait for learner response\n'
-        '◇ Learner says "Let me think / hold on"?\n'
-        '├─ Yes (silent thinking branch) ──→ acknowledge briefly and wait in silence; zero hints, zero rushing, zero state mutation\n'
-        '└─ No  (substantive learner answer)\n'
-        '   ▼ ① Assess the latest answer against the frozen rubric (comprehension.assess) and explain the judgment\n'
-        '   ▼ ② After a correct judgment, always ask about feelings and questions. The gate closes automatically when all three requests are met\n'
-        '   ├─ Record questions with question.open. After answering, use question.close only when the learner confirms resolution\n'
-        '   ├─ For unstated feedback or unresolved questions, the teacher may give a reason and use block.confirm outcome="proceed"\n'
-        '   │  to close the current gate. Carried questions stay open\n'
-        '   └─ ③ Once the gate closes, name the next block and get one-time learner permission before issuing its ticket\n'
-        '◉ Single-block progression with zero runaway lecturing\n'
-        '```\n\n'
-        '## Diagram 4: Mistake Spot-Checks & Tiered Exercise Hint Gate (`retest` + `practice-hint`)\n\n'
-        '```text\n'
-        '● Independent exercise or class-start mistake retest (compounding cues switch to pointers_only)\n'
-        '◇ Learner requests a hint?\n'
-        '├─ No  ──→ submit unassisted attempt (attempt.submit with autonomous + not_seen clean evidence)\n'
-        '└─ Yes (student-controlled hint gate; general concept questions never bridge the active problem)\n'
-        '   ▼ Authorize one tier at a time per problem: directional hint → named reference → full solution (never escalate unasked)\n'
-        '   ▼ Record assistance level honestly (assisted solves never count as independent mistake clearance)\n'
-        '▼ Grade against frozen exercise rubric (review.record; supports criterion.subparts; retests guard valid IDs & duplicate probes)\n'
-        '├─ Miss / conceptual slip ──→ record or re-activate mistake (mistake.record with controllable attribution)\n'
-        '└─ 3 consecutive clean independent passes ──→ transition mistake to maintenance (6 unpassed rounds → aged)\n'
-        '◉ Mastery grounded strictly in unassisted evidence\n'
-        '```\n\n'
-        '## Diagram 5: Process Governance Objects & Four-Line Gate Graph (`gate_index` + `R-GATE`)\n\n'
-        '> **Three Process Object Classes**: **Gates** (non-skippable checkpoints) · **Flows** (step chains with `on_failure` rewinds) · **Directed Graph** (global topology)—linked by pointers without duplicating canonical prose.\n\n'
-        '```text\n'
-        '● Global Process Governance Graph\n'
-        '├─ [Line A · Teaching Gates] ① Check understanding → ② Ask about feelings and questions within the same gate → ③ Get one-time permission for the next block\n'
-        '│                            + ④ Student-toggleable hint gate + ⑤ Gate ledger trace\n'
-        '├─ [Line B · Maintenance Gates] Frozen contract → exclusive write surface → independent non-author review\n'
-        '├─ [Line C · Machine Gates] Deterministic Doctor checks + R-GATE rule admission:\n'
-        '│   ├─ Q0 Failure-Visibility Rejection Line: reject unobservable virtue slogans lacking negative_test_ref ("false assurance is more toxic than no assurance")\n'
-        '│   └─ Two-Strikes-Out: once the same root cause recurs twice after the original issue, doctor flags due machine enforcement; close with a real check/tool & negative test\n'
-        '├─ [Line D · Cross-Boundary Gates] Four-gate zero-PII release check + cloud CH invariants + cross-repo T1 contracts\n'
-        '└─ [Cross-Cutting ⑥ Evidence Discipline & Danger Cell]\n'
-        '    └─ "Learner Mastery × Thin Model Data" negative-correlation danger cell: fluent learners write terser replies, leaving thinner context—never infer untested edge conditions!\n'
-        '◉ Verifiable gates over unobservable slogans\n'
-        '```\n\n'
-        '## Diagram 6: Multi-Compounding Loops & Four-State Method Takeover (`pattern_retire_loop` + `method_distillation`)\n\n'
-        '```text\n'
-        '● Per-session study flows across courses, exercises, reading, and engagements\n'
-        '◇ Where does the restoring force live?\n'
-        '├─ Error-Correcting Decay (Balancing Loop · 6 elements: target / timing / no-external-blame attribution / sole consumer / exit / re-entry)\n'
-        '│   └─ Course mistake bank & pre-committed EG discipline ──→ exits active pool once debt clears; re-enters on relapse\n'
-        '├─ Accumulating Reinforcement (Calibrating Loop · 5 elements: flow / sole stock / human-AI split / bounded compression / calibration signal)\n'
-        '│   └─ 9-step method distillation (paradigm: "Compress fast, commit late")\n'
-        '│      candidate → reinforced (variant method_use hit) → automatic (spaced unprompted use) → superseded (replaced by sharper method)\n'
-        '│      * Never exits; calibrated via method_feedback so stock never "goes on being confidently wrong"\n'
-        '└─ Loop Component: Flow Ledger (restoring force lives in downstream loop)\n'
-        '    ├─ Classroom question bank ──→ settles into comprehension clarity or reusable methods\n'
-        '    └─ Governance problem log ─→ settles into verified fixes, Doctor checks, or active rules\n'
-        '◉ Mistakes decay toward zero while methods compound in precision\n'
-        '```\n\n'
-        '## Diagram 7: Session-Close Partial Refresh, Three-Stream Ledger & Passive Tri-Host Telemetry (`save-close`)\n\n'
-        '```text\n'
-        '● Learner closes session or switches tasks (session.close)\n'
-        '▼ Commit exact cursor stop, open questions & time quality to transactions.jsonl first\n'
-        '├─ After class, optionally run host-usage to preview Codex / Antigravity / Claude Code log attribution (--apply appends to telemetry.jsonl)\n'
-        '▼ Run refresh_on_session_close partial refresh (checking .notebook-manifest.json hashes to protect hand edits):\n'
-        '├─ Refresh README.md (instance home)\n'
-        '├─ Refresh memory.md (global current memory & stop table)\n'
-        '└─ When the course is known, also refresh the course index and the current course home page\n'
-        '◉ A hand edit to any target skips the whole refresh (VIEW_CONFLICT in readable_pages). The saved stop is safe.\n'
-        '```\n\n'
-    ),
-}
-
-
 def guide_intro(domain_key):
     """Return the localized blockquote Three-Question Intro for any directory or entity README."""
     entry = _GUIDES.get(domain_key)
@@ -1896,9 +1690,44 @@ def dynamic_directory_intro(dir_title):
     ), 'zh')
 
 
+def _flow_atlas_header(lang: str) -> str:
+    if lang == 'en':
+        return '## Character figure notation\n`●` start · `▼` action · `◇` decision · `├─ / └─` branch · `◉` end\n'
+    return '## 字符图记号\n`●` 起点 · `▼` 动作 · `◇` 判断 · `├─ / └─` 分支 · `◉` 终点\n'
+
+
+def _flow_atlas_placeholder(lang: str) -> str:
+    message = ('Flow atlas diagrams are not included in this source.' if lang == 'en'
+               else '当前来源未包含流程图。')
+    return _flow_atlas_header(lang) + '\n' + message + '\n'
+
+
+@lru_cache(maxsize=8)
+def _parse_flow_atlas(resolved_path: str, mtime_ns: int, size: int, lang: str) -> str:
+    """Read only marked text figures; stat metadata invalidates cached source copy."""
+    source = Path(resolved_path).read_text(encoding='utf-8')
+    headings = list(re.finditer(r'(?m)^##[ \t]+[^\n]+', source))
+    figures = []
+    for marked in re.finditer(r'<!-- FLOW:([^>]+) -->(.*?)<!-- /FLOW:\1 -->', source, re.S):
+        fence = re.search(r'(?m)^```text[ \t]*\n.*?^```[ \t]*$', marked.group(2), re.S)
+        title = next((heading.group(0) for heading in reversed(headings)
+                      if heading.start() < marked.start()), None)
+        if title is not None and fence is not None:
+            figures.append(title + '\n\n' + fence.group(0))
+    if not figures:
+        return _flow_atlas_placeholder(lang)
+    return _flow_atlas_header(lang) + '\n' + '\n\n'.join(figures) + '\n'
+
+
 def flow_atlas_body():
-    """Return the localized 7-diagram panoramic flow atlas body."""
-    return _FLOW_ATLAS['en'] if language() == 'en' else _FLOW_ATLAS['zh']
+    """Return the localized 9-diagram atlas from the current package's source docs."""
+    lang = 'en' if language() == 'en' else 'zh'
+    source = (t2ag_next.PACKAGE_ROOT.parent / f'docs/t2ag-flow.{lang}.md').resolve()
+    try:
+        metadata = source.stat()
+    except OSError:
+        return _flow_atlas_placeholder(lang)
+    return _parse_flow_atlas(str(source), metadata.st_mtime_ns, metadata.st_size, lang)
 
 
 class LocalizedMap(Mapping):
@@ -2003,6 +1832,7 @@ COPY = {
     '入口：': 'Commands: ', '完成：': 'Done: ', '停止：': 'Stop: ', '检查：': 'Checks: ', '返工位置：': 'On failure:',
     '复利：方法与实际使用': 'Compounding: methods and actual use',
     '原答/想法 → 反思或方法 → 实际使用 → 新证据校准。列出或阅读不是使用记录。': 'Original answers/thoughts → reflection or method → actual use → calibration with new evidence. Listing or reading does not record use.',
+    '原答/想法 → 反思或方法 → 实际使用 → 新证据校准。列出或阅读不是使用记录。method_state 标明当前可用、待复核或历史记录；待复核条目只给原件入口。': 'Original answers/thoughts → reflection or method → actual use → calibration with new evidence. Listing or reading does not record use. method_state identifies current, pending-review, or historical records; pending records provide only the original-record entry.',
     '尚无实际使用记录。': 'No actual use recorded yet.', '参考培养方案': 'Reference curricula',
     '参考方案不自动建课或改变计划；培养方案、课程组与课程不是父子进度链。': 'Reference curricula do not create courses or change plans automatically. Curricula, groups and courses do not form a parent-child progress hierarchy.',
     '各系统保有自己的事实和写入权；候选、消费、回执各不相同。手机默认连接同一实例；独立云交换只在明确启用时使用。合同存在不等于对端已经连通。': 'Each system owns its facts and write authority. Candidates, consumption and receipts are distinct. Phones connect to the same instance by default; independent cloud exchange requires explicit activation. A contract does not prove connectivity.',

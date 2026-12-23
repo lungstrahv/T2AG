@@ -61,12 +61,14 @@ def _course_activity(state, request, ident):
 def _textbook(course, activity):
     return course.get("course_type") == "mastery" and activity.get("learning_mode", course.get("learning_mode")) == "textbook" and activity.get("activity_type") == "lesson"
 
-def _context(state, request, session_id, ready=True, *, allow_pending_cloud=False):
+def _context(state, request, session_id, ready=True, *, allow_pending_cloud=False, allow_pending_close=False):
     session = _read(state, request, "session", session_id)
     require(session.get("status") == "active", "SESSION_CLOSED", "A current active session is required.")
     activity, course = _course_activity(state, request, session["activity_id"])
     require(course.get("status") == "ongoing" and not course.get("paused") and not course.get("retired"), "COURSE_NOT_ONGOING", "Resume an ongoing course explicitly before teaching.")
-    require(activity.get("status") == "ongoing", "ACTIVITY_NOT_ONGOING", "The activity must be ongoing.")
+    require(activity.get("status") == "ongoing" or (allow_pending_close and
+            activity.get("activity_type") in ("exercise", "lesson") and activity.get("status") == "pending_close"),
+            "ACTIVITY_NOT_ONGOING", "The activity must be ongoing.")
     if ready:
         require(session.get("readiness") == "ready", "SOURCE_SCAN_REQUIRED", "Current-session source delivery is incomplete.")
         # Opening is a prerequisite of legacy cursor recovery. Read the cursor
@@ -82,7 +84,8 @@ def _context(state, request, session_id, ready=True, *, allow_pending_cloud=Fals
             require(activity.get("scope_id") == session.get("scope_id") and activity.get("preparation_id") == session.get("preparation_id"), "SOURCE_CHANGED", "Preparation or Scope changed after session start.")
             scan = get(state, "scan", session.get("scan_id", "missing"))
             require(scan["session_id"] == session_id and scan["scope_id"] == session["scope_id"], "SCAN_SESSION_MISMATCH", "Historical scans cannot authorize this session.")
-            for page_id in get(state, "scope", session["scope_id"])["page_ids"]:
+            from .lesson_segments import context_page_ids
+            for page_id in context_page_ids(state, request, session):
                 _page_current(state, request, page_id)
     return session, activity, course
 

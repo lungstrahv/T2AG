@@ -238,6 +238,9 @@ def _render(state, blocks, prefix, suffix, language, plan=None, *, after_class=F
     if after_class:
         from t2ag_next.projections.dialogue_export import after_class_link
         text += after_class_link(language)
+    if resolved_aid:
+        from t2ag_next.domains.course.lesson_segments import route_markdown
+        text += route_markdown(state, resolved_aid, language)
     for item in (plan or {}).get("legacy_readings", []):
         if item.get("block_id") is None:
             text += "## " + item["title"] + "\n\n" + excerpts(item).strip() + "\n\n"

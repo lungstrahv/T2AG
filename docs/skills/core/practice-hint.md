@@ -30,6 +30,8 @@
 
 先回应实际问题；方向/资料/完整解答按请求等级一次授权并记帮助，不能偷偷升级。物理等非实验学科的日常题可用轻量量纲、极限情形或双路径快检自核；遇到主碑或反直觉卡点时，必须走「先盲猜落字（保留学生原话）→ Python 守恒/不变量校验 → `lab-export` 导出双栏离线 `.html` 图谱」，绝不允许未盲猜先出仿真图。
 
+先保住学生想亲自完成的那一步。说等就等；沉默、绕路或重复算式不证明卡住。比较最近可见尝试是否多了区别、排除了可能或说清了疑问；不知道意图就保留未知，不设固定次数或时限。只有原约允许且有可靠迹象和具体代价时才考虑介入，合看此前提示与这次话语的作用。有可比独立表现时，下次少一句可选提醒，不撤掉约好的核对。临时求助只改这一步，长期约定和额外历史查阅仍按原边界。
+
 ### step/review
 
 保留原答后按冻结判据评分（已冻结 `criterion.subparts` 时逐小问给出分项 verdict、分数与依据）；帮助与污染随结果保留，有效错误才入错题。
@@ -71,6 +73,8 @@ Keep source question order and freeze criteria before answers; for multi-part pr
 ### step/help
 
 Answer the actual question; authorize direction/reference/solution once at the requested level and record help without upgrading it. For routine problems in physics or other non-experimental sciences, use lightweight dimensional, limiting-case, or dual-path checks; for keystones or counter-intuitive bottlenecks, follow "written blind prediction first -> Python conservation/invariant check -> `lab-export` dual-pane offline `.html`", and never generate lab HTML before a recorded student prediction.
+
+Preserve the step the learner intends to do. Wait when asked. Silence, a detour or repeated calculations do not prove a block. Compare visible attempts for a new distinction, excluded possibility or clearer question; retain unknown intent, without fixed retry counts or deadlines. Intervene only under the agreement, with reliable evidence and a concrete cost, considering prior help together with the proposed words. Comparable independent evidence can justify one fewer optional reminder next time, while keeping promised checks. A temporary request changes only that step; standing decisions and additional history retain their limits.
 
 <!-- t2ag-pointers -->
 <a id="step-help"></a>

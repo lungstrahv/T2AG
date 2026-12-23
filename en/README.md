@@ -1,9 +1,9 @@
-# T2AG 0.3.4 English Guide
+# T2AG 0.5.0rc1 English Guide
 
 > Back to Overview: [`../README.md`](../README.md) · Install & Upgrade: [`../INSTALL.en.md`](../INSTALL.en.md) · 中文导览: [`../zh/README.md`](../zh/README.md)
 > Flow Maps: [`../docs/t2ag-flow.en.md`](../docs/t2ag-flow.en.md) · Complete User Manual: [`../docs/user-guide.en.md`](../docs/user-guide.en.md)
 
-This guide walks through what lives inside a **T2AG 0.3.4** setup once it is installed: where your study files sit, how a typical lesson flows, how your progress is saved in plain text, and the commands used day to day.
+This guide walks through what lives inside a **T2AG 0.5.0rc1** setup once it is installed: where your study files sit, how a typical lesson flows, how your progress is saved in plain text, and the commands used day to day.
 
 ---
 
@@ -71,6 +71,8 @@ A few practical habits are built into daily sessions so the agent stays helpful 
 - **Edition check before slicing pages**: When a textbook page has both verified text and a scanned image, `source-edition-check` compares section titles, example numbers, and theorem order across both before drafting blocks so nothing gets skipped or misnumbered.
 - **"Let me think" means pause**: When you ask for time to think, the agent actually stops—no hints, no extra questions, and no rushing ahead in the ledger.
 
+Outside class, ask your agent to record reading, long-term practice, actual attempts, and reflections. Use your notebook to revisit methods and their recorded outcomes, then decide whether they fit today's task. Once a method feels natural, ask for fewer reminders and leave the next attempt to yourself. If you decide to retire the method, ask your agent to do so. You can still revisit its earlier records.
+
 ---
 
 ## 4. Plain-Text Ledgers Under the Hood
@@ -83,9 +85,9 @@ Inside `_store/`, T2AG keeps three separate append-only JSONL files so day-to-da
 
 ---
 
-## 5. Helpful Tools Added in 0.3.4
+## 5. Tools for Long-Term Self-Study
 
-Alongside daily textbook study and spaced retests, 0.3.4 adds a few practical tools for long-term self-learners:
+Alongside daily textbook study and spaced retests, T2AG has offered a few practical tools for long-term self-learners:
 
 - **Passive token tracking (`host-usage`)**: Instead of estimating usage by hand, scan local transcripts from Codex, Antigravity, and Claude Code in read-only mode to see how many tokens each lesson or block actually used. Preview first, then add `--apply` whenever you want to save the summary to `telemetry.jsonl`.
 - **Offline interactive labs (`lab-export`)**: For milestone explorations where hands-on experimentation helps, record your own prediction first, check conservation/invariant residuals, and export a self-contained offline dual-pane HTML lab you can explore in any browser.
@@ -117,6 +119,7 @@ python -B -m t2ag_next act <request.json>
 python -B -m t2ag_next close-prepare <activity_id>
 python -B -m t2ag_next notebook --language en
 python -B -m t2ag_next comprehension-atlas <course_id>
+python -B -m t2ag_next state --write
 python -B -m t2ag_next doctor --full
 python -B -m t2ag_next doctor --semantics --language en
 

@@ -44,6 +44,8 @@ def plan(state, request):
         dialogue["promoted_to"].append(target)
         return [put("dialogue", dialogue_id, dialogue)]
 
+    require(not {"original", "original_check"}.intersection(payload), "ORIGINAL_RESERVED",
+            "Use a separate authorized message selection for original checks.")
     fields(payload, "entry_id", "body")
     entry_id, body = payload["entry_id"], payload["body"]
     after_class = action == "after_class.append"

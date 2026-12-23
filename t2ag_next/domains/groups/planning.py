@@ -11,6 +11,7 @@ from t2ag_next.core.model import DomainError, fields, get, put, require, require
 from t2ag_next.core.digests import digest
 from t2ag_next.domains.common import _read, _new, _all, student_learning_day
 from t2ag_next.domains.course.episode_evidence import rules6, scope_anchor
+from t2ag_next.domains.activity_time import effective_timespans, native_time_conflicts, session_time_gaps
 
 ACTIONS = {"group.plan.revise", "group.thresholds.configure", "group.observation.record", "group.assess", "group.triage", "group.scope.change", "group.keystone.enter",
            "group.time_plan.configure", "group.frequency.configure", "group.closure.configure", "group.condition.record"}
@@ -222,10 +223,8 @@ def _span_course(span, activities):
 
 def _member_spans(state, group):
     activities = {i: a for i, a in _all(state, "activity") if a.get("course_id") in group["members"]}
-    all_spans = dict(_all(state, "timespan"))
-    corrected = {span.get("corrects") for span in all_spans.values() if span.get("corrects")}
-    return activities, {i: span for i, span in all_spans.items()
-                        if i not in corrected and _span_course(span, activities) in group["members"]}
+    return activities, {i: span for i, span in effective_timespans(state).items()
+                        if _span_course(span, activities) in group["members"]}
 
 
 def _cycle_ledger(state, group_id, group, as_of):
@@ -376,13 +375,17 @@ def _revise_plan(state, request, group, payload):
     return [put("group", payload["group_id"], group)]
 
 
-def _time_budget(group, activities, spans, as_of):
+def _time_budget(group, activities, spans, as_of, session_gaps=None, conflicting=None):
+    session_gaps = session_gaps or {}
+    conflicting = conflicting or set()
     plan, plan_revision = _time_for_day(group, as_of)
     if not plan:
         return {"status": "not_configured", "reason": "Member capacity is not a time budget."}
     known, unknown = [], []
     for identity, span in spans.items():
         if span.get("learning_day") and span["learning_day"] > as_of:
+            continue
+        if identity in conflicting:
             continue
         if span.get("quality") not in ("exact", "estimated") or not span.get("learning_day"):
             unknown.append(identity)
@@ -397,30 +400,67 @@ def _time_budget(group, activities, spans, as_of):
         days.setdefault(day, {})[course] = days.get(day, {}).get(course, 0) + span["seconds"]
         weeks.setdefault(week, {})[course] = weeks.get(week, {}).get(course, 0) + span["seconds"]
 
-    def course_rows(actual, budget):
-        return [{"course_id": cid, "actual_seconds": actual.get(cid, 0), "budget_seconds": seconds,
-                 "difference_seconds": actual.get(cid, 0) - seconds} for cid, seconds in budget.items()]
+    def missing_courses(period, weekly=False):
+        missing = set()
+        rows = [spans[identity] for identity in [*unknown, *conflicting]] + list(session_gaps.values())
+        for row in rows:
+            day = row.get("learning_day")
+            if weekly and day:
+                dt = calendar_date.fromisoformat(day)
+                day = (dt - timedelta(days=(dt.weekday() - plan["week_starts_on"]) % 7)).isoformat()
+            if day is None or day == period:
+                missing.add(_span_course(row, activities))
+        return missing
+
+    def course_rows(actual, budget, missing):
+        rows = []
+        for cid, seconds in budget.items():
+            known = cid in actual and cid not in missing
+            row = {"course_id": cid, "actual_seconds": actual[cid] if known else None,
+                   "budget_seconds": seconds,
+                   "difference_seconds": actual[cid] - seconds if known else None}
+            if not known:
+                row["reported_seconds"] = actual.get(cid, 0)
+            rows.append(row)
+        return rows
 
     def week_row(week, actual):
         budget, revision = _time_for_day(group, week)
-        return {"week_start": week, "courses": course_rows(actual, budget["course_weekly_seconds"]) if budget else [],
+        return {"week_start": week, "courses": course_rows(actual, budget["course_weekly_seconds"], missing_courses(week, True)) if budget else [],
                 "plan_revision": revision, "time_plan": budget}
 
     def day_row(day, actual):
         budget, revision = _time_for_day(group, day)
-        return {"learning_day": day, "courses": course_rows(actual, budget["course_daily_seconds"]) if budget else [],
-                "course_actual_seconds": sum(actual.values()), "total_max_seconds": budget["daily_total_max_seconds"] if budget else None,
+        missing = missing_courses(day)
+        total = None if missing else sum(actual.values())
+        return {"learning_day": day, "courses": course_rows(actual, budget["course_daily_seconds"], missing) if budget else [],
+                "course_actual_seconds": total, "reported_course_seconds": sum(actual.values()),
+                "total_max_seconds": budget["daily_total_max_seconds"] if budget else None,
                 "other_allocations_seconds": deepcopy(budget["other_daily_seconds"]) if budget else None,
-                "other_actual_seconds": None, "total_actual_seconds": sum(actual.values()) if budget and not budget["other_daily_seconds"] else None,
-                "course_time_exceeds_total_max": sum(actual.values()) > budget["daily_total_max_seconds"] if budget else None,
+                "other_actual_seconds": None, "total_actual_seconds": total if budget and not budget["other_daily_seconds"] else None,
+                "course_time_exceeds_total_max": total > budget["daily_total_max_seconds"] if total is not None and budget else None,
                 "plan_revision": revision, "time_plan": budget}
 
-    return {"status": "partial_unknown_time" if unknown else "observed", "unit": "seconds", "plan_revision": plan_revision,
+    # An explicitly dated unknown session is visible even when it produced no
+    # timespan. Undated gaps stay undated; no date is borrowed from a budget.
+    for gap in [*session_gaps.values(), *(spans[identity] for identity in conflicting)]:
+        day = gap.get("learning_day")
+        if day:
+            dt = calendar_date.fromisoformat(day)
+            week = (dt - timedelta(days=(dt.weekday() - plan["week_starts_on"]) % 7)).isoformat()
+            days.setdefault(day, {})
+            weeks.setdefault(week, {})
+    return {"status": "partial_unknown_time" if unknown or session_gaps or conflicting else "observed" if known else "unreported", "unit": "seconds", "plan_revision": plan_revision,
             "period": "calendar_week", "week_starts_on": plan["week_starts_on"],
             "unknown_span_ids": unknown, "source_span_ids": [identity for identity, _ in known],
+            "conflicting_span_ids": sorted(conflicting),
+            "unknown_session_ids": sorted(identity for identity, gap in session_gaps.items() if gap["quality"] == "unknown"),
+            "unreported_session_ids": sorted(identity for identity, gap in session_gaps.items() if gap["quality"] == "unreported"),
+            "reported_seconds": sum(span["seconds"] for _, span in known),
+            "actual_seconds": None if unknown or session_gaps or conflicting or not known else sum(span["seconds"] for _, span in known),
             "weeks": [week_row(week, actual) for week, actual in sorted(weeks.items())],
             "days": [day_row(day, actual) for day, actual in sorted(days.items())],
-            "interpretation": "Observed dates only; a partial week is not a failed week. Unknown time and unrecorded non-course review are not zero. Budgets do not alter mastery or block saving."}
+            "interpretation": "Reported time and missing session reports are separate. Overlapping reports within one native responsibility are not added. Course allocations are not a cross-course personal total; use authorized work_time for that. Only explicitly known learning dates are located. Unknown time is not zero. Budgets neither establish available windows nor alter mastery or block saving."}
 
 
 def _evidence_course(state, kind, item):
@@ -557,7 +597,7 @@ def _with_closing_observations(process, closing):
         return process
     # Closing criteria do not replace independent operating observations.
     closing.update(process_status=process["status"], process_unresolved=process["unresolved"])
-    for name in ("frequency", "frequency_plan", "stagnation", "threshold_results", "learning_dates", "source_span_ids", "complete_cycles", "stagnation_scope", "parameter_snapshot", "cycle_ledger"):
+    for name in ("frequency", "frequency_plan", "stagnation", "threshold_results", "learning_dates", "source_span_ids", "complete_cycles", "stagnation_scope", "parameter_snapshot", "cycle_ledger", "time_reporting"):
         if name in process:
             closing[name] = process[name]
     return closing
@@ -601,25 +641,34 @@ def _assessment(state, group_id, group, as_of):
     if not frequency:
         unresolved.append("frequency_minima_not_agreed")
     activities, spans = _member_spans(state, group)
+    session_gaps = session_time_gaps(state, activities, as_of=date)
+    conflicting = native_time_conflicts(state, {i: span for i, span in spans.items()
+                                               if not span.get("learning_day") or span["learning_day"] <= date})
     known = {i: span for i, span in spans.items() if span.get("learning_day") and span["learning_day"] <= date and span.get("quality") in ("exact", "estimated")}
     if any(span.get("quality") == "unknown" for span in spans.values()):
         unresolved.append("unknown_time_spans_not_counted_as_zero")
+    if session_gaps:
+        unresolved.append("missing_session_time_not_counted_as_zero")
+    if conflicting:
+        unresolved.append("overlapping_time_reports_not_added")
     if anchor and anchor != "TBD":
         known = {i: span for i, span in known.items() if span["learning_day"] >= anchor}
     days = sorted({span["learning_day"] for span in known.values()})
     observations = {i: obs for i, obs in _all(state, "group_observation") if obs.get("group_id") == group_id and obs["learning_day"] <= date and (not anchor or anchor == "TBD" or obs["learning_day"] >= anchor)}
     courses = {course_id: get(state, "course", course_id) for course_id in group["members"]}
     entries = {i: entry for i, entry in _all(state, "group_keystone_entry") if entry.get("group_id") == group_id}
-    basis = {"group": group, "courses": courses, "activities": activities, "timespans": spans, "observations": observations, "milestone_entries": entries}
+    basis = {"group": group, "courses": courses, "activities": activities, "timespans": spans, "session_time_gaps": session_gaps, "observations": observations, "milestone_entries": entries}
     # Completion records are progress evidence, not a substitute for frequency.
     all_progress = {i: obj for i, obj in _all(state, "group_progress") if obj.get("group_id") == group_id}
     progress = {i: obj for i, obj in all_progress.items() if obj["learning_day"] <= date}
     basis["progress"] = all_progress
-    time_budget = _time_budget(group, activities, spans, date)
+    time_budget = _time_budget(group, activities, spans, date, session_gaps, conflicting)
     closing = _closure_assessment(state, group_id, group, as_of, basis, time_budget) if group.get("closure_conditions") else None
     ledger = _cycle_ledger(state, group_id, group, as_of)
     result = {"group_id": group_id, "as_of": as_of, "basis_sha256": digest(basis), "unresolved": unresolved,
               "learning_dates": days, "source_span_ids": sorted(known), "frequency": [], "stagnation": [], "threshold_results": {}, "status": "unknown", "time_budget": time_budget,
+              "time_reporting": {"session_gaps": session_gaps, "conflicting_span_ids": sorted(conflicting),
+                                 "interpretation": "Closed member sessions only. Unknown dates remain unlocated; no gap is inferred from a budget. Native overlaps are not added; course budgets are not a personal total."},
               "frequency_plan": {name: deepcopy(frequency[name]) for name in ("count_unit", "minimum_per_cycle") if name in frequency},
               "parameter_snapshot": {**plan_view(group, as_of, state=state), "calendar": deepcopy(calendar), "cycle_ledger": deepcopy(ledger)}, "cycle_ledger": ledger}
     if "cycle_anchor_or_length_not_agreed" in unresolved:
@@ -664,12 +713,13 @@ def _assessment(state, group_id, group, as_of):
     tests = {}
     if limits:
         total_seconds = sum(span["seconds"] for span in known.values())
-        deviation = abs(total_seconds - limits["time_budget_seconds"]) / limits["time_budget_seconds"]
+        time_unknown = conflicting or session_gaps or any(span.get("quality") == "unknown" for span in spans.values())
+        deviation = None if time_unknown else abs(total_seconds - limits["time_budget_seconds"]) / limits["time_budget_seconds"]
         failed_dates = {obs["learning_day"] for obs in observations.values() if obs["kind"] == "start_failure"}
         adjustments = [obs for obs in observations.values() if obs["kind"] == "major_adjustment"]
         values = {"frequency_attainment": attainment, "time_budget_deviation": deviation, "start_failure_days": len(failed_dates), "major_adjustments": len(adjustments)}
         tests = {"frequency_attainment": attainment is not None and attainment >= limits["minimum_frequency_attainment"],
-                 "time_budget_deviation": deviation <= limits["maximum_time_deviation"],
+                 "time_budget_deviation": None if deviation is None else deviation <= limits["maximum_time_deviation"],
                  "start_failure_days": len(failed_dates) <= limits["maximum_start_failure_days"],
                  "major_adjustments": len(adjustments) >= limits["minimum_major_adjustments"]}
         result["threshold_results"] = {name: {"actual": values[name], "met": met} for name, met in tests.items()}

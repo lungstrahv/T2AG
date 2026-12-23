@@ -278,7 +278,7 @@ def _host_integration_snippets(language):
                 "host": "Codex",
                 "config_file": "AGENTS.md",
                 "snippet": (
-                    "处理已授权的 T2AG 任务时，若 `<instance>/memory/host-profile.md` 存在，"
+                    "独立阅读只用 `read reading-resume` 获取本书偏好，跳过共享画像。其他已授权 T2AG 任务中，若 `<instance>/memory/host-profile.md` 存在，"
                     "可将其作为跨宿主共享只读速览（<= 2,500 B）读取；不要把对该页的修改当作账本事实，"
                     "所有正式学习与规则写入仍须经具名 `t2ag_next` CLI 动作（如 `student.update`、`act`）落账。"
                 ),
@@ -287,7 +287,7 @@ def _host_integration_snippets(language):
                 "host": "Claude Code",
                 "config_file": "CLAUDE.md",
                 "snippet": (
-                    "处理已授权的 T2AG 任务时，若 `<instance>/memory/host-profile.md` 存在，"
+                    "独立阅读只用 `read reading-resume` 获取本书偏好，跳过共享画像。其他已授权 T2AG 任务中，若 `<instance>/memory/host-profile.md` 存在，"
                     "可将其作为跨宿主共享只读速览（<= 2,500 B）读取；宿主自身 memory 仅记任务协作事项，"
                     "所有正式学习与偏好写入仍须经具名 `t2ag_next` CLI 动作落账。"
                 ),
@@ -296,7 +296,7 @@ def _host_integration_snippets(language):
                 "host": "Antigravity",
                 "config_file": "AGENTS.md",
                 "snippet": (
-                    "开启已授权的 T2AG 任务时，若 `<instance>/memory/host-profile.md` 存在，"
+                    "独立阅读只用 `read reading-resume` 获取本书偏好，跳过共享画像。其他已授权 T2AG 任务中，若 `<instance>/memory/host-profile.md` 存在，"
                     "可将其作为跨宿主共享只读速览（<= 2,500 B）读取；仅通过 `notebook` 刷新该镜像，"
                     "所有正式学习与规则写入仍须经具名 `t2ag_next` CLI 动作落账。"
                 ),
@@ -307,7 +307,7 @@ def _host_integration_snippets(language):
             "host": "Codex",
             "config_file": "AGENTS.md",
             "snippet": (
-                "For an authorized T2AG task, read `<instance>/memory/host-profile.md` (if present) "
+                "For standalone reading, skip the shared profile and use `read reading-resume`. For other authorized T2AG work, read `<instance>/memory/host-profile.md` (if present) "
                 "as a shared read-only overview (<= 2,500 B); never treat edits to that mirror as ledger facts, "
                 "and commit all formal learning or rule updates only via named `t2ag_next` CLI actions "
                 "(such as `student.update` or `act`)."
@@ -317,7 +317,7 @@ def _host_integration_snippets(language):
             "host": "Claude Code",
             "config_file": "CLAUDE.md",
             "snippet": (
-                "For an authorized T2AG task, read `<instance>/memory/host-profile.md` (if present) "
+                "For standalone reading, skip the shared profile and use `read reading-resume`. For other authorized T2AG work, read `<instance>/memory/host-profile.md` (if present) "
                 "as a shared read-only overview (<= 2,500 B); keep host memory for task notes only, "
                 "and commit all formal learning or preference updates via named `t2ag_next` CLI actions."
             ),
@@ -326,7 +326,7 @@ def _host_integration_snippets(language):
             "host": "Antigravity",
             "config_file": "AGENTS.md",
             "snippet": (
-                "For an authorized T2AG session, read `<instance>/memory/host-profile.md` (if present) "
+                "For standalone reading, skip the shared profile and use `read reading-resume`. For other authorized T2AG work, read `<instance>/memory/host-profile.md` (if present) "
                 "as a shared read-only overview (<= 2,500 B); refresh that mirror only with `notebook`, "
                 "and commit all formal learning or rule updates exclusively through named `t2ag_next` CLI actions."
             ),

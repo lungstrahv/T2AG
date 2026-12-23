@@ -1,4 +1,4 @@
-# T2AG：功能、记录与执行结构（0.3.4）
+# T2AG：功能、记录与执行结构（0.5.0rc1）
 
 > **这里放什么**：T2AG 内部各领域对象（课程、组、AR 阅读、EG 实践、两条复利链、三链账本与跨系统接口）之间的结构关系图，以及开发仓、运行时与个人实例三层目录全景。
 > **谁写・谁读**：随产品架构演进同步维护；供希望从全局理解「学习记录怎么连成网络、源码五子包与实例九大域怎么对位」的学习者与开发者阅读。
@@ -88,7 +88,7 @@ T2AG 是个人可审计学习与治理系统。外部工程工单与跨项目治
 ├─ development/                   完整开发与公开发行源根（详见 ../README.md）
 │  ├─ t2ag_next/                  五层白盒实现子包：
 │  │  ├─ core/                    三链 Journal、写锁、只读 blobs/ 与存储布局（../t2ag_next/core/README.md）
-│  │  ├─ domains/                 235 个公开动作纯函数规划与 rules6 门控（../t2ag_next/domains/README.md）
+│  │  ├─ domains/                 251 个公开动作纯函数规划与 rules10 门控（../t2ag_next/domains/README.md）
 │  │  ├─ service/                 执行调度、--batch、恢复切片、34 项诊断语义与三宿主 Token 采集（../t2ag_next/service/README.md）
 │  │  ├─ projections/             九大域视图、停课局部刷新、讲义导出、Fold Atlas、四维标尺与 AR 旁路（../t2ag_next/projections/README.md）
 │  │  └─ guides/                  14 项内建技能、动作目录示例与离线估算（../t2ag_next/guides/README.md）

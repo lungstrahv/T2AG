@@ -17,8 +17,8 @@ def _sha(text):
 SOURCE_TEXT = "Average speed is total distance divided by total elapsed time. A car travels 60 km in 2 hours, including a stop: its average speed is 30 km/h."
 BODY = "Use the complete interval: 60 km divided by 2 hours is 30 km/h. A stop is part of elapsed time. Explain which time belongs in the denominator."
 ANSWER = "Divide the total 60 km by the full 2 hours, including the stop, so the average is 30 km/h."
-PLAN_BODY = "## Your goal\nExplain average speed using total distance and elapsed time.\n\n## Current conditions\nAvailable time and prior background are unknown.\n\n## Suggested route\nRegister one source page, prepare its definition, explain and check understanding.\n\n## Schedule\nOne short lesson; timing remains editable.\n\n## Materials and tools\nA synthetic one-page text source about average speed.\n\n## Stage outputs\nAn original answer, teacher feedback, the learner's feeling and a saved stop.\n\n## Feedback\nCompare the answer with a frozen criterion; preserve questions.\n\n## Assumptions\nThe proposed one-page route is an editable assumption.\n\n## Open questions\nThe learner may revise any part before accepting.\n\nSources of conditions:\nLearning route: Explicit assumption, editable — One editable synthetic textbook lesson.\nAvailable time: Not provided — Not provided\n\nCourses and progression:\n\nSynthetic average speed — Textbook progression with comprehension-based completion\nFollow source order and establish understanding from actual answers.\nExplain average speed using total distance and elapsed time.\nTeacher: T001: the relaxed, widely-read older-sister type (PPE master's + strengthened mathematics)\nTeacher overlay: shared (current)\n"
-PLAN_SHA = '29eecc8dc417c1b797de735f8b181be415588066401ff86a587aac62a3254635'
+PLAN_BODY = "## Your goal\nExplain average speed using total distance and elapsed time.\n\n## Current conditions\nAvailable time and prior background are unknown.\n\n## Suggested route\nRegister one source page, prepare its definition, explain and check understanding.\n\n## Schedule\nOne short lesson; timing remains editable.\n\n## Materials and tools\nA synthetic one-page text source about average speed.\n\n## Stage outputs\nAn original answer, teacher feedback, the learner's feeling and a saved stop.\n\n## Feedback\nCompare the answer with a frozen criterion; preserve questions.\n\n## Assumptions\nThe proposed one-page route is an editable assumption.\n\n## Open questions\nThe learner may revise any part before accepting.\n\nSources of conditions:\nLearning route: Explicit assumption, editable — One editable synthetic textbook lesson.\nAvailable time: Not provided — Not provided\n\nCourses and progression:\n\nSynthetic average speed — Textbook progression with comprehension-based completion\nFollow source order and establish understanding from actual answers.\nExplain average speed using total distance and elapsed time.\nTeacher: T001: Warm PPE & Mathematics Tutor\nTeacher overlay: shared (current)\n"
+PLAN_SHA = '9e82c2f0e9986736fc80df38ed178259ac045b43149aa8c55d8c29111961ab3e'
 
 CONDITIONS = {"time": {"status": "not_provided"}, "route": {"status": "public_assumption", "value": "One editable synthetic textbook lesson."}}
 SECTIONS = {
@@ -38,13 +38,24 @@ COURSE = {"id": "DEMO", "title": "Synthetic average speed", "course_type": "mast
 GUIDES = {}
 
 
+def _version_read(action, target):
+    kind, identity = target.split("/", 1)
+    if kind == "reading" and action.startswith("reading."):
+        return ["read", "reading-resume", identity]
+    if kind in ("classroom_preferences", "classroom_intent", "classroom_handoff"):
+        return ["read", "classroom-cooperation", "<scoped-request.json>"]
+    if kind in ("course_method", "course_method_use"):
+        return ["read", "course-method", "<scoped-request.json>"]
+    return ["inspect", kind, identity]
+
+
 def _add(name, payload, expected, prerequisite, *, actor_text=None, student=False, step=None, copy_from=None):
     source = f"synthetic-guide/{name}"
     GUIDES[name] = {
         "summary": prerequisite,
         "example_scope": "Synthetic first lesson only; not a complete schema. All sample actors, references, IDs and versions must be replaced for real use.",
         "prerequisites": prerequisite,
-        "existing_dependencies": [{"object": k, "read": ["inspect", *k.split("/", 1)]} for k in expected],
+        "existing_dependencies": [{"object": k, "read": _version_read(name, k)} for k in expected],
         "copy_from": copy_from or {},
         "example_request": {"request_id": f"synthetic-guide-{name}", "action": name, "payload": payload,
             "actor": {"role": "student" if student else "teacher", "source": source,
@@ -118,7 +129,12 @@ SESSION_DEPS = {"session/session-demo": 16, "activity/DEMO/L1": 15, "course/DEMO
 _add("scan.record", {"scan_id": "scan-demo", "session_id": "session-demo", "scope_id": "scope-demo", "deliveries": [{"page_id": "page-demo", "form": "verified_text", "host_reference": "synthetic-guide/current-session-complete-page", "session_id": "session-demo", "source_document_sha256": _sha(SOURCE_TEXT), "printed_page_label": "1", "content": SOURCE_TEXT}]},
      SESSION_DEPS, "Actually consume every full Scope page in this session, then retain its host reference. read source-page <page> provides the preserved page body; metadata or a preparation receipt cannot substitute. verified_text is allowed only when layout_critical is false; blob-backed originals also require evidence <sha256> in the current host session.", step=16)
 _add("session.opening", {"session_id": "session-demo", "overview": "Explain the definition, check the denominator, then retain any questions.", "knowledge_tree": "Total distance / total elapsed time -> include stopped time"},
-     {**SESSION_DEPS, "session/session-demo": 17, "scan/scan-demo": 17, "cursor/DEMO/L1": 16}, "Current-session scanning is complete. Show this overview and knowledge tree before the first block.", step=17)
+     {**SESSION_DEPS, "session/session-demo": 17, "scan/scan-demo": 17, "cursor/DEMO/L1": 16},
+     "Current-session scanning is complete. Show this overview and knowledge tree before the first block. "
+     'After display, include an optional skeleton such as {"selected_route":"Check the denominator first.",'
+     '"origins":[{"source":"Source page 1","detail":"The trip includes a stop."}]}. '
+     "Keep rationale and deferred items public. Keep knobs, if_shifted and teacher_notes private. "
+     "Omission preserves the saved skeleton. Replace it in full only after displaying an actual route change.", step=17)
 BLOCK_DEPS = {**SESSION_DEPS, "session/session-demo": 18, "block/DEMO/L1/b1": 11, "cursor/DEMO/L1": 16, "scan/scan-demo": 17}
 _add("ticket.issue", {"ticket_id": "ticket-demo", "session_id": "session-demo", "block_id": "DEMO/L1/b1", "body_sha256": _sha(BODY)}, {**BLOCK_DEPS, "student/current": 0, "preparation/prep-demo": 14, "lessonmap/map-demo": 13, "criterion/criterion-demo": 11},
      "Offer this exact next block and obtain the actual learner decision after the opening. The previous block's confirmation gate must be closed. This ticket authorizes one exact body only.",
@@ -151,8 +167,18 @@ _add("question.close", {"question_id": "question-demo"},
      actor_text="Understood: the start-to-finish interval includes parking. My question is resolved.", student=True, step=25)
 
 # Optional everyday examples continue the same isolated fixture after resolution.
-_add("reading.create", {"id": "AR0001", "intent": "Read the source and retain observations.", "resources": [{"identity": "source-demo", "title": "Synthetic average speed page", "locator": "source/source-demo"}]}, {},
-     "Use the next monotonic AR number (inspect reading lists existing IDs). A reading activity need not become a course.", step=26)
+_add("reading.create", {"id": "AR0001", "intent": "Read the source and retain observations.", "resources": [
+     {"identity": "source-demo", "title": "Synthetic average speed", "locator": "source/source-demo",
+      "role": "book", "edition": "1", "medium": "pdf",
+      "documents": [{"identity": "volume-1", "title": "First volume", "locator": "source/v1.pdf"}]}]}, {},
+     "Use next_reading_id from read reading-resume. Add a measured document sha256 and page_count when known. No course is needed.", step=26)
+_add("reading.progress.record", {"id": "AR0001", "book_id": "source-demo", "document_id": "volume-1",
+     "stop": {"page": 19, "section": 5, "edge": "before_heading"}, "next": "headings"},
+     {"reading/AR0001": 27}, "After reading.create in the sample, before the optional note. Report only the stated stop. Omit next to clear an old one at a new stop. Ranges use separate start/end positions. A status alone changes just this book.",
+     actor_text="I stopped just before section 5 on page 19. Show the headings next time.", student=True)
+_add("reading.preferences.set", {"id": "AR0001", "book_id": "source-demo", "mode": "ask", "preview": "off"},
+     {"reading/AR0001": 27}, "Independent example after reading.create. Set only enduring choices. Use ask, continue or headings and off or on_demand. One-off requests stay in the current answer.",
+     actor_text="For this book always tell me the stop and wait for questions. No previews.", student=True)
 _add("reading.note.record", {"id": "reading-note-demo", "reading_id": "AR0001", "body": "The source defines elapsed time over the full interval.", "evidence": ["source/source-demo"]},
      {"reading/AR0001": 27}, "The reading is recording. Retain actual content and evidence; a student actor's text must equal body.", step=27)
 _add("reading.transition", {"id": "AR0001", "status": "upgraded", "course_id": "DEMO", "scope": "Average-speed understanding now belongs to the existing course."},
@@ -192,6 +218,39 @@ _add("reflection.record", {"id": "reflection-demo", "course_id": "DEMO",
     "body": "Keep the full observation interval visible before choosing a denominator.",
     "evidence": ["synthetic-guide/actual-answer-and-question"]}, {"course/DEMO": 15},
     "Separate scenario after question.close: retain the actual reflection and its origin; do not invent a student trait. Reading uses reading_id instead of course_id; explicit cross-course reflections use scope=global.")
+_add("reflection.research", {
+    "id": "reflection-demo",
+    "observation": "Rechecked who first identified the interval in the presented example.",
+    "source_refs": [{"kind": "block", "id": "DEMO/L1/b1"}],
+    "experience": {
+        "status": "provisional",
+        "question": "When should the teacher name the observation interval?",
+        "claim": "The interval is visible in the supplied example.",
+        "limits": "This example cannot show who could choose an interval without help.",
+        "alternative": "The learner may want the reason for the choice.",
+        "revisit": "When planning to give a bound or select a denominator.",
+        "conditions": [{"actor": "teacher", "status": "planned", "all": ["A12"], "prefer": ["H06"]}],
+        "help_order": "The example preceded the response.",
+        "evidence_for": [0]
+    }},
+    {"reflection/reflection-demo": 27, "course/DEMO": 15, "activity/DEMO/L1": 20, "block/DEMO/L1/b1": 26},
+    "A separate branch after reflection.record. Append a teacher's complete, scoped judgment and its earlier, "
+    "committed sources. Use read experience-terms DEMO for vocabulary. Each condition matches within one "
+    "frame. Use only attributed student thoughts approved for reuse as feedback. A research revision does "
+    "not record use, permission or mastery.")
+_add("experience.term", {
+    "id": "Xinterval", "course_id": "DEMO", "name": "Choose an interval",
+    "definition": "Select the time interval over which a quantity is measured.",
+    "example": "Choose the elapsed time between two observations.",
+    "boundary": "Computing with an already supplied interval is a separate action.",
+    "status": "active",
+    "relations": [{"kind": "is_a", "target": "A12", "reason": "Select one time interval."}],
+    "source_refs": [{"kind": "reflection", "id": "reflection-demo"}],
+    "reason": "The choice of interval and the later calculation need distinct evidence."},
+    {"course/DEMO": 15, "reflection/reflection-demo": 27},
+    "A separate branch after reflection.record. Define or revise a course term with actual sources. "
+    "For a revision bind the current experience_term version and any custom relation targets. "
+    "Keep earlier uses for review when the definition or its dependencies change.")
 _add("method.consume", {"id": "use-demo", "method_kind": "reflection", "method_id": "reflection-demo", "activity_id": "DEMO/L1",
     "effect": "The explanation now marks the whole interval before asking which duration to divide by.",
     "evidence": ["synthetic-guide/actual-teaching-change"], "source_refs": [{"kind": "block", "id": "DEMO/L1/b1"}],
@@ -250,7 +309,7 @@ _add("comprehension.correct", {"session_id": "session-demo", "block_id": "DEMO/L
       "page_head/source-demo/1": 7, "page/page-demo": 7, "scope/scope-demo": 12, "source/source-demo": 6, "scan/scan-demo": 17, "criterion/criterion-demo": 11},
      "Teacher actor. The block's gate is open and the learner's latest answer already has a judgment that was wrong. Re-judge under the same frozen criterion; the earlier judgment stays. Give student with the learner's exact words when they raised it; omit it when correcting on your own reading, and tell the learner in the same reply. Refused when a formal mistake cites the answer. A correction to correct meets the comprehension request only; a feeling given before it does not count.")
 
-for _name in ("planning.reject", "block.supplement.record", "lesson.prepare_next", "reflection.record", "method.consume", "method.feedback.record",
+for _name in ("reading.progress.record", "reading.preferences.set", "planning.reject", "block.supplement.record", "lesson.prepare_next", "reflection.record", "reflection.research", "experience.term", "method.consume", "method.feedback.record",
               "knowledge.link", "knowledge.tag", "block.defer", "block.confirm", "exercise.closure.set", "comprehension.correct"):
     GUIDES[_name]["scenario_fixture_required"] = True
     GUIDES[_name]["example_scope"] = "Separate synthetic scenario with the stated prerequisites, not a continuation of the numbered first-lesson fixture. Read actual dependencies and versions before submitting."
@@ -287,7 +346,8 @@ _EXAM_EXAMPLES = {'aged_review.authorize': {'actor_text': 'authorize review',
                                  'Replace identities and read actual versions before submitting.',
                         'student': False},
  'aged_review.window': {'actor_text': None,
-                        'expected': {'course/C': 11, 'student/current': 1},
+                        'expected': {'activity/C/exercise': 11, 'attempt/wrong': 13, 'course/C': 11,
+                                     'criterion/rubric-v1': 10, 'review/review-wrong': 14, 'student/current': 1},
                         'payload': {'as_of': '2026-02-01T12:00:00Z', 'course_id': 'C', 'window_id': 'W1'},
                         'prerequisites': 'Teacher. Opens a window for aged mistakes related to a completed named segment; eligibility is '
                                          'computed, not chosen.',
@@ -1578,11 +1638,14 @@ _EXAM_EXAMPLES = {'aged_review.authorize': {'actor_text': 'authorize review',
                    'student': False},
  'mistake.retest': {'actor_text': None,
                     'expected': {'activity/C/exercise': 10,
+                                 'attempt/first': 76,
                                  'attempt/retest-answer-1': 173,
                                  'course/C': 99,
+                                 'criterion/rubric-v1': 9,
                                  'criterion/retest-rubric-1': 172,
                                  'cursor/C/exercise': 170,
                                  'mistake/M1': 78,
+                                 'review/review-first': 77,
                                  'review/retest-review-1': 174,
                                  'session/retest-session-1': 170,
                                  'student/current': 75,
@@ -1703,8 +1766,11 @@ _EXAM_EXAMPLES = {'aged_review.authorize': {'actor_text': 'authorize review',
                   'student': True},
  'retest.plan': {'actor_text': None,
                  'expected': {'activity/C/exercise': 11,
+                              'attempt/wrong': 13,
                               'course/C': 11,
+                              'criterion/rubric-v1': 10,
                               'cursor/C/exercise': 17,
+                              'review/review-wrong': 14,
                               'session/checks': 17,
                               'student/current': 1},
                  'payload': {'as_of': '2026-01-05T00:00:00Z', 'plan_id': 'P', 'seed': 'visible', 'session_id': 'checks'},
@@ -1801,9 +1867,12 @@ _EXAM_EXAMPLES = {'aged_review.authorize': {'actor_text': 'authorize review',
                    'student': False},
  'variant.create': {'actor_text': None,
                     'expected': {'activity/C/exercise': 10,
+                                 'attempt/first': 76,
                                  'course/C': 99,
+                                 'criterion/rubric-v1': 9,
                                  'exercise/C/exercise': 167,
-                                 'mistake/M1': 78},
+                                 'mistake/M1': 78,
+                                 'review/review-first': 77},
                     'payload': {'activity_id': 'C/exercise',
                                 'body': 'Distinct synthetic surface question 1.',
                                 'formal_retest': True,
@@ -1834,6 +1903,17 @@ for _name, _example in _EXAM_EXAMPLES.items():
 
 
 _RECOVERY_CAUTIONS = {
+    "activity.save": (
+        "For a standalone exercise, keep each confirmed agreement on its exact attempt_id and problem_id. "
+        "Use exercise_steps for wait_review, self_correct, discussion or teacher_check. "
+        "Use [] when saving wording alone. A new note does not cancel earlier agreements. "
+        "See docs/entry-save.md for attribution, dependencies and how to end a step."
+    ),
+    "reflection.review": (
+        "For [r5i:via], [r5i:needs] and [r5i:trial] cite independently committed source versions. "
+        "If a source is new or changed earlier in this batch, commit it first and use its receipt. "
+        "When rebinding needs, cite the full set. Plain commentary cannot update a dependency."
+    ),
     "migration.reconcile": (
         "Imported records only. Bind the preserved source or the learner's actual resolution of the ambiguity. "
         "Preserve original evidence and leave unverified facts unresolved. Reconciliation does not grant teaching "
@@ -1888,10 +1968,11 @@ _RECOVERY_CAUTIONS = {
 
 def get_guide(name=None):
     """Read public help without opening or modifying an instance."""
+    from t2ag_next.action_registry import CURRENT
     common = {
         "authority": "read_only_guidance_not_permission_or_complete_schema",
         "documentation": "docs/gates-and-flows.md",
-        "rules_version": 6,
+        "rules_version": CURRENT,
         "request_contract": "UTF-8 JSON: request_id, action, payload, actor {role,source,text}, expected {kind/id:version}; submit once with act <file>.",
         "versions": "For each existing_dependencies object, inspect <kind> <id> returns kind, id, version at top level: expected[kind + '/' + id] = version. During teaching reuse current resume <course> [--session <id>].versions for listed objects; inspect only missing ones. Refresh changed dependencies after writes, or update affected versions from the committed receipt. Never substitute global revision or a guessed version. state is a derived-snapshot status command, not a full-state export. New objects have no expected entry.",
         "attribution": "Replace synthetic actor.source/text with actual conversation or evidence references and exact statements. A role string is attribution, not authentication. Never manufacture learner permission or execute these student examples against a real instance.",
@@ -1908,6 +1989,18 @@ def get_guide(name=None):
                                      + sorted(ACTION_OWNERS.keys() - GUIDES.keys()),
                 "next": "action <name>"}
     require(name in ACTION_OWNERS, "UNKNOWN_ACTION", "Use actions to list registered actions.")
+    if name.startswith("reading.") or name == "time.record":
+        from t2ag_next.projections.reading_resume import READING_FIELDS
+        common["reading_scope"] = "For reading, take versions from read reading-resume. Use the original parent ID to look up a batch. Reserve unfiltered inspection for explicit audit."
+        if name.startswith("reading."):
+            common["versions"] = "Read reading-resume [AR] for versions[reading/AR]. Use the named dependencies for other objects. New objects have no expected entry."
+        if name in READING_FIELDS:
+            common["supported_fields"] = sorted(READING_FIELDS[name])
+            if name == "time.record":
+                common["reading_scope_fields"] = sorted(READING_FIELDS[name])
+                common["supported_fields"] = sorted(READING_FIELDS[name] | {"course_id", "activity_id", "session_id"})
+                common["reading_anchor_fields"] = ["anchor_kind", "anchor_id", "book_id", "document_id"]
+                common["versions"] = "For reading time use read reading-resume with the chosen book's AR and the returned versions, including the student profile version when present. The activity example is only for course time."
     if name in _RECOVERY_CAUTIONS:
         common["caution"] = _RECOVERY_CAUTIONS[name]
     owner = ACTION_OWNERS[name]
@@ -1919,13 +2012,13 @@ def get_guide(name=None):
             return {**common, "action": name, "covered": False, "implementation": owner,
                     "message": "No curated payload example for this action yet. Read its named branch/handler in the implementation; no fields or completeness are inferred."}
         request = scenario["request"]
-        dependencies = [{"object": key, "read": ["inspect", *key.split("/", 1)],
+        dependencies = [{"object": key, "read": _version_read(name, key),
                          "fixture_state": details} for key, details in scenario["dependencies"].items()]
         bindings = {"payload.instance_id": "Use the current instance identity from its installation receipt."} if name == "bridge.configure" else {}
         return deepcopy({**common, "action": name, "covered": True, "registered": True, "executable": True, "implementation": owner,
                          "summary": f"Synthetic {name} scenario",
                          "example_scope": "Independent synthetic branch, outside the numbered lesson sequence. The request was checked on its own fixture; obtain current evidence and versions before submitting anything.",
-                         "prerequisites": scenario.get("prerequisites", "Recreate the branch context and inspect the named dependencies. Where shown, preserve the fixture's status, ownership and evidence relationships; replace fixture IDs and versions with the current ones."),
+                         "prerequisites": scenario.get("prerequisites", "Recreate the branch context and use each named dependency's read command. Preserve the stated status, ownership and evidence relationships. Replace sample IDs and versions with current ones."),
                          "scenario_fixture_required": True, "scenario_fixture": scenario["fixture"],
                          "existing_dependencies": dependencies, "copy_from": bindings, "example_request": request})
     return {**common, "action": name, "covered": True, "registered": True, "executable": True, "implementation": owner, **deepcopy(GUIDES[name])}

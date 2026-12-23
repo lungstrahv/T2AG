@@ -1,4 +1,4 @@
-# T2AG 0.3.4 — Talk to AI and Grow
+# T2AG 0.5.0rc1 — Talk to AI and Grow
 
 > **给长期自学者的本地 AI 伴学工具 / A local AI study companion for long-term self-learners**
 >
@@ -17,7 +17,7 @@ T2AG 想把自学重新变回一件**每天都能迈出一小步、并且留得�
 
 - **先等你开口，再给反馈**：按原书内容切小块往前走，遇到例题先停下来听你的思路；你说“我思考一下”，它就安静等着，不剧透也不催促。
 - **错题和卡点不会被聊天记录冲走**：哪道题卡过、当时怎么想的、之后什么时候再抽查，都会按时间顺序记在本地账本里，隔一段时间再换个角度考回你。
-- **记录归你自己，跨宿主带走**：宿主的记忆为任务服务，T2AG 给你另建一份记录。讲义、笔记、原答和学习轨迹都存在你自己的纯文本文件夹里——人可以直接读，换一个模型或工具，一条 `resume` 就能从上次停下的那一行接着学。
+- **记录归你自己，跨宿主带走**：宿主的记忆为任务服务，T2AG 给你另建一份记录。讲义、笔记、原答和学习轨迹都存在你自己的纯文本文件夹里——人和模型都能读取和维护，换一个模型或工具，一条 `resume` 就能从上次停下的那一行接着学。
 
 ---
 
@@ -29,7 +29,11 @@ T2AG turns long-term self-study into **small daily steps that leave an honest re
 
 - **Space to think first**: You move through primary sources in manageable pieces. At examples, the agent pauses for your approach; when you say "let me think," it actually stops and waits.
 - **Mistakes stay with you instead of vanishing in chat history**: What you wrote, where you got stuck, and when to revisit a problem are recorded chronologically and brought back later for spaced retests.
-- **A record that belongs to you**: Host memory serves tasks; T2AG builds a record for the person. Handouts, notebooks, original answers, and study history live in plain text in your own folder—readable in any editor, portable across models and hosts, and ready to pick up from your exact stopping point with `resume`.
+- **A record that belongs to you**: Host memory serves tasks; T2AG builds a record for the person. Handouts, notebooks, original answers, and study history live in plain text in your own folder—readable and maintainable by you and your agent, portable across models and hosts, and ready to pick up from your exact stopping point with `resume`.
+
+阅读和长期实践也可以留下记录。你可以请 Agent 记下读书所得、实际尝试、反思和方法，注明当时的情境与结果，日后再翻出有用的做法。累的时候可以从已经熟悉的小动作开始，碰到卡点再请它提醒。等你觉得某种做法已经顺手，可以告诉 Agent 少提醒，留给自己一次独立尝试的机会。如果你决定不再使用某个方法，可以要求将它撤下，原记录与使用经历仍能查回。今天想继续、停下来、换学法，或只读几页，由你决定。
+
+Reading on your own and long-term practice can leave a record, too. Ask your agent to record what you read, what you actually tried, and your reflections or methods, with their context and outcomes. Revisit useful methods when needed. On a tired day, start with a familiar small step and ask for a reminder if you get stuck. Once a practice feels natural to you, tell your agent to ease off so the next attempt gives you a chance to try it independently. If you decide to retire a method, ask the agent to retire it and keep its original record and usage history available. You decide whether to continue, stop, change your approach, or simply read a few pages today.
 
 ---
 
@@ -73,6 +77,10 @@ Everyday study uses only the **Python 3.11+ standard library**. PDF rendering an
    └─ 10_学生 .. 90_治理记录/   九大 Markdown 笔记本目录 / Nine Markdown notebook folders (10_student .. 90_governance_records)
 ```
 
+当前版本使用 Journal v4、checker 2、rules10。首次规则 10 写入（包括治理登记）前会启用 `t2ag.instance-layout.v3` 保护，旧程序不能接手后续写入。只有双方均无新增记录且旧程序与原实例仍兼容时才可直接回退。已有增量时保全最新完整实例，用兼容规则 10 的程序恢复，勿以旧备份覆盖。个人实例及备份含明文私有数据，请限制访问并与公开源码分开管理。详见安装指南的[升级与备份](INSTALL.md#upgrade-backup)。
+
+This version uses Journal v4, checker 2 and rules10. Before the first rules 10 write, including a governance registration, it enables `t2ag.instance-layout.v3` protection. Older programs cannot take over subsequent writes. Return directly to the original pair only when neither side has new records and the old program still supports that instance. After any new records, preserve the latest complete instance and recover with a rules 10 compatible program, without overwriting it with an old backup. Restrict access to instances and backups because they contain private data in plain text. Keep them separate from the public source tree. See [upgrade and backup guidance](INSTALL.en.md#upgrade-backup).
+
 ---
 
 ## 快速体验 / Quick Start
@@ -83,9 +91,9 @@ Requires **Python 3.11+**. Choose `zh` or `en` explicitly during installation an
 
 ```console
 # 1. Build, verify, and install into a fresh runtime directory (use --language en or --language zh)
-python -B -m t2ag_next package . ../t2ag-0.3.4.zip
-python -B -m t2ag_next package-verify ../t2ag-0.3.4.zip
-python -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language en
+python -B -m t2ag_next package . ../t2ag-0.5.0rc1.zip
+python -B -m t2ag_next package-verify ../t2ag-0.5.0rc1.zip
+python -B -m t2ag_next install ../t2ag-0.5.0rc1.zip ../t2ag-runtime --language en
 ```
 
 进入装好的 `../t2ag-runtime`，生成可读笔记本并查看首页状态 / Enter `../t2ag-runtime`, build your readable notebook, and verify the instance:
@@ -94,6 +102,7 @@ python -B -m t2ag_next install ../t2ag-0.3.4.zip ../t2ag-runtime --language en
 cd ../t2ag-runtime
 python -B -m t2ag_next home
 python -B -m t2ag_next notebook
+python -B -m t2ag_next state --write
 python -B -m t2ag_next doctor --full
 ```
 
@@ -123,7 +132,7 @@ Then open your AI agent (Codex, Claude Code, or Antigravity) inside `../t2ag-run
 五个源码子包各自都有中英双语导读（Each of the five subpackages has its own bilingual white-box guide）：
 
 - [`t2ag_next/core/README.md`](t2ag_next/core/README.md) — 追加式账本、检查点、文件锁与三链存储 / Append-only three-stream ledger, checkpoints & writer locks
-- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则校验 / Pure planners and `rules6` gates for courses, retests, plans & rules
+- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则 10 校验 / Pure planners and `rules10` gates for courses, retests, plans & rules
 - [`t2ag_next/service/README.md`](t2ag_next/service/README.md) — 事务提交、会话恢复、`doctor` 自检与三宿主 Token 归因 / Transaction execution, recovery, `doctor` & tri-host token attribution
 - [`t2ag_next/projections/README.md`](t2ag_next/projections/README.md) — 可读 Markdown 笔记本、讲义同步、理解图谱与离线实验导出 / Readable notebooks, handout sync, comprehension atlas & offline labs
 - [`t2ag_next/guides/README.md`](t2ag_next/guides/README.md) — 14 项内建学习技能、工作流与动作目录 / 14 built-in skills, workflows & action request catalog

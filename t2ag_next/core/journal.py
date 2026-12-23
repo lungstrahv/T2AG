@@ -65,7 +65,7 @@ import uuid
 
 from t2ag_next import action_registry
 from t2ag_next.core.model import DomainError, key, require
-from t2ag_next.core.instance_layout import resolve, effect_stream, request_stream
+from t2ag_next.core.instance_layout import resolve, effect_stream, protect_rules10_layout, request_stream
 
 _SHA = re.compile(r"[0-9a-f]{64}\Z")
 _FORMAT = "t2ag.journal.v4"
@@ -296,6 +296,66 @@ class _ReadObjects(dict):
         if super().__contains__(name):
             self.read_keys.add(name)
         return result
+
+
+class _Snapshot(dict):
+    """JSON state plus a private lookup bound to this read, never to the live file."""
+    __slots__ = ("_append_lookup",)
+
+
+def _snapshot(state, raw, spans, *, batch_expected=None):
+    """Share only immutable read bytes and offsets across deep copies, not parsed history.
+
+    Complete puts carry their previous version in expected. Follow just that
+    object's chain, matching append positions even when equal items repeat.
+    Report only first-write versions with independently verified dependencies.
+    """
+    def origins(read, name, version, items, dependencies):
+        if version == len(spans) and batch_expected is not None:
+            # Earlier steps of this planner have not yet produced a journal line.
+            expected = batch_expected
+        elif 0 < version < len(spans):
+            saved, expected = read(name, version)
+            if saved != items:
+                return {}
+        else:
+            return {}
+        result = {}
+        first = min(dependencies)
+        while len(items) > first:
+            prior = expected.get(name)
+            previous, earlier = read(name, prior) if prior is not None else ([], {})
+            if not isinstance(previous, list) or items[:len(previous)] != previous:
+                break
+            for index in range(len(previous), len(items)):
+                refs = dependencies.get(index)
+                if refs and all(expected.get(k) == v for k, v in refs.items()):
+                    result[index] = version
+            items, version, expected = previous, prior, earlier
+        return result
+
+    def lookup(field):
+        # Different object chains can meet at a multi-put transaction. Keep
+        # only its requested field and versions, for this traversal alone.
+        shared = {}
+
+        def read(name, number):
+            if number in shared:
+                values, expected = shared[number]
+            else:
+                start, stop = spans[number]
+                entry = _parse_line(memoryview(raw)[start:stop], number)
+                values = {key(e["kind"], e["id"]): e["data"].get(field, []) for e in entry["effects"]}
+                expected = entry["request"]["expected"]
+                if len(values) > 1:
+                    shared[number] = values, expected
+            return values.get(name), expected
+
+        return lambda name, version, items, refs: origins(read, name, version, items, refs)
+
+    snapshot = _Snapshot(state)
+    snapshot._append_lookup = lookup
+    return snapshot
 
 
 class Journal:
@@ -839,6 +899,13 @@ class Journal:
             parsed[sequence] = entry
         entries = _Entries(raw, spans, parsed, ctx.previous, ctx.identity)
         requests = _Requests(ctx.index, entries)
+        require(ctx.rules_floor < 10 or self.layout.rules10, "INSTANCE_LAYOUT_INVALID",
+                "Rules10 history requires its protected instance layout.")
+        if self.stream == "transactions":
+            ctx.state = _snapshot(ctx.state, raw, spans)
+            if not self.layout.personal and ctx.rules_floor >= 9:
+                require(not any(name.startswith("personal/") for name in ctx.state["objects"]),
+                        "INSTANCE_LAYOUT_INVALID", "Personal decisions require a protected layout.")
         verified = self._inspect_assets(ctx.requirements, full_assets, verified_snapshots)
         self.last_verification.update(instance_id=ctx.identity, revision=ctx.state["revision"],
                                       log_chain_method=method, checkpoint_status=status,
@@ -872,6 +939,13 @@ class Journal:
             entry["checker"] = _checker()
             if self._legacy_import_build():
                 entry["checker"]["rules"] = 5
+            elif (action_registry.CURRENT == 9 and entries and not self.layout.personal
+                  and self._commit_basis is not None and self._commit_basis["rules_floor"] == 8
+                  and request["action"] in action_registry.ALLOWED[8]):
+                # Continue an existing rules8 stream for unchanged operations.
+                # Never use this for genesis, new meanings or after the v2
+                # marker fences older binaries out of all three streams.
+                entry["checker"]["rules"] = 8
         entry["hash"] = _sha(entry)
         return entry
 
@@ -919,6 +993,8 @@ class Journal:
                      "previous": None, "identity": None, "format_floor": 1, "rules_floor": 0}
         try:
             self._fault("before_append")
+            if entry.get("checker", {}).get("rules", 0) >= 10:
+                protect_rules10_layout(self)
         except OSError as exc:
             raise DomainError("COMMIT_NOT_PUBLISHED", "Transaction append was not started.",
                               {"request_id": entry["request"]["request_id"]}) from exc
@@ -1064,6 +1140,9 @@ class Journal:
                     "UNSAFE_STORE", "Installation requires a regular instance lock file.")
         locks.enter_context(self._lock())
         state, entries, _, _ = self._read_locked(full_assets=True)
+        if self.layout.personal and self.stream == "transactions":
+            from .continuity_store import verify_private
+            verify_private(self, state, entries.instance_id)
         basis = self._commit_basis
         active_sessions = []
         language = None
@@ -1102,6 +1181,10 @@ class Journal:
     @_storage_errors
     def apply(self, request, planner):
         self._validate_request(request)
+        require(request["action"] != "personal.change", "PERSONAL_WRITE_REQUIRED",
+                "Use the personal change boundary for deletable records.")
+        require(not any(name.startswith("personal/") for name in request["expected"]),
+                "PERSONAL_ACCESS", "Use the owner entry for personal versions.")
         request = deepcopy(request)
         with self._lock():
             state, entries, requests, _ = self._read_locked()
@@ -1114,6 +1197,9 @@ class Journal:
             self._check_write_stream(entries, request)
             self._check_expected(state, request)
             planned_state = deepcopy(state)
+            if self.stream == "transactions" and request["action"] == "__journal_batch__":
+                planned_state = _snapshot(planned_state, entries._raw, entries._spans,
+                                          batch_expected=request["expected"])
             tracked = _ReadObjects(planned_state["objects"])
             planned_state["objects"] = tracked
             step_assets = {} if request["action"] == "__journal_batch__" else None
@@ -1124,6 +1210,8 @@ class Journal:
                 self._step_assets = None
             require(_canonical(planned_state) == _canonical(state), "PLANNER_MUTATED_STATE", "Planner must return effects without changing input state.")
             names = self._validate_effects(effects)
+            require(all(effect["kind"] != "personal" for effect in effects), "PERSONAL_WRITE_REQUIRED",
+                    "Personal records cannot be put by ordinary actions.")
             self._check_write_stream(entries, request, effects)
             self._check_expected(state, request, names | tracked.read_keys)
             verified_assets = self._check_assets(effects, step_assets)
@@ -1252,6 +1340,9 @@ class Journal:
     def validate(self):
         with self._lock():
             state, entries, _, verified = self._read_locked(full_assets=True)
+            if self.layout.personal and self.stream == "transactions":
+                from .continuity_store import verify_private
+                verify_private(self, state, entries.instance_id)
             installed = {path.name for path in self.blob_path.iterdir() if path.is_file() and _SHA.fullmatch(path.name)} if self.blob_path.exists() else set()
             pending = sorted(path.name for path in self.blob_path.glob(".pending-*")) if self.blob_path.exists() else []
             return {"ok": True, "instance_id": entries[0]["instance_id"], "revision": state["revision"],

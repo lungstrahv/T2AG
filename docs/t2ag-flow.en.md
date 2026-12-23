@@ -1,4 +1,4 @@
-# T2AG 0.3.4 Functional & White-Box Flow Atlas
+# T2AG 0.5.0rc1 Functional & White-Box Flow Atlas
 
 > **What lives here**: The complete end-to-end visual atlas of T2AG — mapping first-run onboarding, cold/warm session recovery, dual-mode single-step teaching, class-start mistake retests, incremental session-close refresh, three-stream tri-host passive token attribution, **multi-chain compounding loops with method supersession, the four-line gate graph with three-tier skill governance**, and **`0.3.4` verifiable science Fold Atlas labs, 4D comprehension ruler, protected AR sidecars, and 34-check Doctor semantics** in nine uniform character diagrams (a learner instance also renders its companion atlas at `50_skills_and_rules/flow-atlas.md` via `notebook`).
 > **Who writes & reads**: Maintained alongside the runtime source; written primarily for learners who want full transparency over their own learning system, and used by developers and agents to trace what the program does under the hood.
@@ -37,7 +37,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  └─ Confirm ─→ proceed to atomic setup (no third confirmation pause)
 │
 ▼ Commit courses, opening activities & active group · e.g. course MATH101 + group G01 on transactions.jsonl
-▼ Run notebook to render the nine domains           · root README.md, memory.md, and 10_student..90_governance_records
+▼ Run notebook to render the nine domains           · root README.md, memory.md, and all nine domains (following the instance’s saved directory layout)
 │
 ◇ Does doctor report 0 FAIL?
 │  └─ No ─→ repair state first; open no new classroom content
@@ -82,9 +82,11 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
       ▼ Execute the in-session LessonScope page-evidence gate (prepared snapshot != current scan != taught coverage)
       ├─ Layout-critical or unflagged page ─→ must consume the full-page rendered image (PNG)
       ├─ Learner-confirmed plain-text page ─→ consume verified_text
+      ├─ Missing block versions or coverage → read preparation-dependencies ACTIVITY → inspect changed pages
       └─ Source-slicing hard check: whenever verified_text and a full-page scan PNG coexist, run source-edition-check RECEIPT
          before drafting blocks to verify section headings, worked-example numbers, and theorem order (enforced on new preparation.create;
          unchanged same-Scope work reuses saved receipts)
+         Check pages together → draft independent questions in parallel → teacher review → act --batch → update versions from receipt
 │
 ◉ Classroom is learning-ready · Proceed to Diagram 3 (classroom loop) or Diagram 4 (class-start retest gate)
 ```
@@ -116,7 +118,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  ├─ 2. If turning a page: first announce the previous page's coverage checklist, "Page turn: PDF N / in-book M",
 │  │     and the new page's classroom tree in chat, then include those exact facts in page_turn (or --page-turn for lesson-stage)
 │  ├─ 3. Run classroom-reply FILE (with the issued ticket_id, one signpost, and one question): safely stage the block into
-│  │     fixed exports/<course>/<lesson>/teaching_log.md (preserving existing bytes and manual notes) and generate the 3-line card
+│  │     fixed exports/<course>/<lesson>/teaching_log.md (preserving existing bytes and manual notes) and generate the 3-line pointer card
 │  │     (other handout delivery modes or spent-ticket historical receipt recovery still use lesson-stage <ticket>)
 │  ├─ 4. Host sends the "Three-Line Pointer Card" to the learner in chat:
 │  │     ├─ Line 1: standalone clickable link to the real staged line in teaching_log.md
@@ -147,7 +149,8 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 └─ Learner submits an answer to the confirmation check
    ▼ Judge against the frozen criterion (preserve exact original wording and initial judgment; ask for working if
    │ only a bare final value was given)
-   ▼ Commit answer & judgment (single act or atomic same-stream act --batch; say "saved" ONLY after a durable receipt)
+   ▼ Commit the original answer & judgment atomically with comprehension.assess (preserving student and teacher attribution;
+   │ same-stream multi-action writes may use act --batch; say "saved" ONLY after a durable receipt)
    │
    ◇ Is comprehension confirmed (the sole hard requirement for proceeding)?
    ├─ No  ─→ guide on the specific gap or advance the hint ladder; stay on the current block
@@ -174,9 +177,9 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │
 ├─ [Entry 1: Sibling Exercise Activity]
 │  ├─ Keep textbook problem order distinct from teaching order; show only the problem statement first
-│  ├─ When the Exercise Hint Gate is enabled:
+│  ├─ When the Tiered Exercise Hint Gate is enabled:
 │  │  ├─ Conceptual question ─→ answer only the concept asked; never auto-bridge to solve the active problem
-│  │  └─ Directional hint / named reference / full solution ─→ require explicit level- and problem-bound consent
+│  │  └─ directional hint / named reference / full solution ─→ require explicit level- and problem-bound consent
 │  └─ Record authentic submission (text or handwritten images stored read-only in blobs/) → grade per frozen rubric:
 │     ├─ Independent correct ─→ retain full episode evidence
 │     └─ Partial / incorrect ─→ register mistake + root cause; unresolved doubts enter the question bank
@@ -231,7 +234,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │
 ▼ Once the stop and study time are safely committed, projections/views.refresh_on_session_close refreshes key pages in place:
 │  ├─ 1. Load existing .notebook-manifest.json and target ONLY the minimal subset:
-│  │     instance home README.md + memory.md (plus the course catalog and course README.md when the course is known)
+│  │     instance home README.md + memory.md (plus the course index and current course home page when the course is known)
 │  ├─ 2. Hand-edit conflict guard against manifest SHA-256 fingerprints (status recorded under readable_pages):
 │  │     ├─ Target page was manually edited ─→ report VIEW_CONFLICT in readable_pages to protect your manual edits,
 │  │     │                                      without ever rolling back the committed session.close transaction
@@ -254,13 +257,13 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ```text
 ● T2AG internal storage (instance/_store/) and passive host-log telemetry pipeline
 │
-├─ [Upper Half: 1 Primary + 2 Auxiliary Streams (Journal v4 / checker 2 / rules6)]
+├─ [Upper Half: 1 Primary + 2 Auxiliary Streams (Journal v4 / checker 2 / rules10)]
 │  │
 │  ├─ Learning stream transactions.jsonl ◄── lessons, blocks, answers, judgments, retests, AR, EG, plans (atomic act --batch)
 │  │     └─ Checkpoint state.json        ──► drives resume, teaching_log.md, learning_record.md, and nine-domain views
 │  │
 │  ├─ Governance stream governance.jsonl ◄── custom rules (gov.rule.*), issues, reconciliations, maintenance-complete
-│  │     └─ Checkpoint governance.state.json ──► drives 90_governance_records/ (changelog & problemlog); zero learning-rev noise
+│  │     └─ Checkpoint governance.state.json ──► drives the governance records domain (changelog & problemlog); zero learning-rev noise
 │  │
 │  ├─ Read-only store blobs/<sha256>     ◄── textbook PDFs, rendered scans, handwritten answer photos, legacy originals
 │  │
@@ -326,8 +329,10 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ├─ [Subtype 2: Accumulating reinforcement · Calibrating Loop (5 elements: per-round flow / single stock / human-system split / bounded settling / calibration signal)]
 │  ├─ Metaphor: holding a compounding asset — precision has no ceiling on a non-stationary learner, so it NEVER exits;
 │  │  #1 failure mode = accumulating without calibrating, so the stock goes on being CONFIDENTLY WRONG
-│  ├─ Instances: 60_methods reasoning patterns & keystones, plus sustained EG vocabulary/taste stocks (domains/compounding.py + domains/support.py)
+│  ├─ Instances: reasoning patterns & keystones in the methods domain, plus sustained EG vocabulary/taste stocks (domains/compounding.py + domains/support.py)
 │  ├─ Bounded settling: milestone distillation updates the single stock while raw entries retire with pointers (anti-append-only bloat)
+│  ├─ Teacher describes the decision → find course evidence → check help and corrections → use or set aside
+│  │  Learners can pause or give feedback at any time. Only approved feedback can inform later decisions.
 │  └─ Mandatory calibration loop (method_use → method_feedback):
 │     ▼ Record method.consume (method_use) ONLY after real application shapes teaching or problem solving (browsing != use)
 │     ▼ Link later variant outcomes via method.feedback.record (method_feedback):
@@ -337,8 +342,8 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │
 └─ [Loop Component: Flow Ledger (NOT a third subtype — driver and stock live outside; "closing" = settlement, not decay)]
    ├─ Course question ledger: learner doubt opens → classroom answer settles to answered/closed; re-asking reopens for review
-   │  └─ Cross-course question patterns feed the 60_methods profile; any underlying knowledge error routes to the mistake decay loop
-   └─ Governance problemlog / issue ledger: system/process cases settle into 50_skills_and_rules or machine checks; recurrence reopens
+   │  └─ Cross-course question patterns feed the methods profile; any underlying knowledge error routes to the mistake decay loop
+   └─ Governance problemlog / issue ledger: system/process cases settle into the skills-and-rules domain or machine checks; recurrence reopens
 │
 ▼ Second-order accumulation track: Nine-Step Method Distillation & Four-State Takeover (builtin/methods · "compress fast, but defer commitment")
 │  ├─ Admission threshold: ≥2 problems with the same path / learner-identified old path / high-transfer error / profile upgrade
@@ -409,7 +414,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │        In niche or private domains (like T2AG itself), they hit the negative-correlation danger cell [expert learner × thin model data] —
 │        human vigilance drops right where model hallucination risk peaks, so evidence discipline stays unconditional
 │
-└─ [Three-Tier Procedural Memory Governance: 50_skills_and_rules]
+└─ [Three-Tier Procedural Memory Governance: skills-and-rules domain (follow the saved layout)]
    ▼ Separate PROCEDURAL MEMORY (how to run a verified process) from facts & raw cases (kept in memory.md / problemlog.md)
    │
    ◇ Adding, revising, or reviewing a procedural skill or custom rule?
@@ -459,7 +464,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │  ├─ Four independent axes: [unpack_premise · boundary_counterexample · refute_specious · delayed_retention]
 │  ├─ Strict evidence standard: only unassisted passes (independent) mark verified; assisted solves stay distinct
 │  └─ Blind-spot detector: independent correct answer with unprobed boundary/refutation ─→ flags fluent_terse_unprobed_boundary
-│  ▼ Render matrix into 40_courses/<course>/README.md and emit offline exports/<course>/comprehension_atlas.html
+│  ▼ Render matrix into the current course home page (follow the saved layout) and emit offline exports/<course>/comprehension_atlas.html
 │
 ├─ [Branch C: Legal AR Long-Form Sidecar (projections/ar_sidecar.py · ar-annotation <reading_id> <file>)]
 │  ▼ Verify registered reading/<AR-NNNN>, strict AR-NNNN.annotation.md naming, and zero symlinks/traversal
@@ -468,7 +473,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 │
 └─ [Branch D: 34-Check Doctor Semantics & Shared Host Profile (service/doctor_registry.py + projections/host_memory_bridge.py)]
    ├─ doctor --semantics [CODE] / read doctor-semantics ─→ 4-question registry across all 34 checks / 13 families (owner / guards / retirement / blindness if deleted)
-   │  └─ Embedded as a collapsible <details> table in 90_governance_records/README.md; guarded by unit tests against orphan checks
+   │  └─ Embedded as a collapsible <details> table in the governance records domain home page; guarded by unit tests against orphan checks
    └─ Full notebook regenerates bounded memory/host-profile.md (<= 2,500 B): read-only cross-host mirror that never writes back to _store
 ◉ Falsifiable science labs, uncollapsed 4D comprehension depth, safe reading sidecars, and auditable checks
 ```

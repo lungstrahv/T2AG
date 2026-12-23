@@ -19,6 +19,59 @@ RETEST_POLICIES = ("every_class", "when_due")
 LEGACY_CYCLE_BASELINE_VERSION = 1
 
 
+def mistake_basis(state, mistake):
+    """A superseded cause cannot schedule practice. Independent recurrences can."""
+    valid, invalid = [], []
+    for row in [mistake, *mistake.get('recurrences', [])]:
+        rid, pid = row.get('review_id'), row.get('problem_id')
+        if not rid:
+            # Old imports and lesson mistakes have no review identity. The
+            # separate lesson correction rule already protects cited answers.
+            continue
+        review = get(state, 'review', rid, False) or {}
+        episode = {'kind': 'attempt', 'id': review.get('attempt_id'), 'problem_id': pid}
+        ref = {'kind': 'review', 'id': rid, 'member': {'problem_id': pid}}
+        current = evidence.effective_judgment(state, episode)
+        source = {'episode': episode, 'judgment_ref': ref,
+                  'current_ref': current['judgment_ref'], 'root_cause': row.get('root_cause')}
+        if (current['effective'] and current['verdict'] in ('incorrect', 'partial')
+                and ref in [current['judgment_ref'], *current['equivalent_refs']]):
+            valid.append(source)
+        else:
+            invalid.append(source)
+    return {'active': bool(valid) or not mistake.get('review_id'), 'valid': valid, 'invalid': invalid}
+
+
+def _active_cause(state, mistake):
+    return not evidence.rules10() or mistake_basis(state, mistake)['active']
+
+
+def _require_cause(state, mistake):
+    require(_active_cause(state, mistake), 'RETEST_CAUSE_CHANGED',
+            'The original judgment no longer supports this target. Recheck the affected slot.')
+
+
+def targeted(state, mistake, *, opening=False, explicit=False):
+    """Only an unchanged, supported teacher decision affects future practice."""
+    if not _active_cause(state, mistake):
+        return False
+    decisions = mistake.get('teaching_decisions', [])
+    if not evidence.rules10() or not decisions:
+        return True
+    last = decisions[-1]
+    current = evidence.effective_judgment(state, last['episode'])
+    still_current = (last['recurrences'] == len(mistake.get('recurrences', []))
+                     and last['credits'] == len(mistake.get('retests', []))
+                     and current['effective'] and last['judgment_ref'] in
+                     [current['judgment_ref'], *current['equivalent_refs']]
+                     and (last['disposition'] != 'sufficient' or current['independent'] == 'verified'))
+    if not still_current:
+        return True
+    if opening and explicit and last['disposition'] != 'sufficient':
+        return True
+    return last['disposition'] == 'special' and (not opening or last.get('timing') == 'opening')
+
+
 def settle_session(state, request, session_id):
     """Plan the formal mistake-cycle effects of closing this actual session."""
     effects = []
@@ -29,6 +82,9 @@ def settle_session(state, request, session_id):
             if pending.get('credit_id'):
                 result = next(row for row in mistake['retests'] if row.get('credit_id') == pending['credit_id'])
                 current = credit_status(state, result)
+                if not _active_cause(state, mistake):
+                    current.update(current_eligibility='ineligible', current_result=None,
+                                   reasons=[*current['reasons'], 'cause_changed'])
                 result['final_basis'] = deepcopy(current)
                 if current['current_eligibility'] == 'eligible':
                     result['result'] = current['current_result']
@@ -62,6 +118,13 @@ def class_start_retest(state, course):
 def _class_check_handled(state, request, session_id, session):
     read = (lambda kind, ident: get(state, kind, ident)) if request is None else (lambda kind, ident: _read(state, request, kind, ident))
     anchor = _class_anchor(session_id, session)
+    if session.get('same_class_as'):
+        for identity, plan in _objects(state, 'retest_plan'):
+            if (plan.get('course_id') == session['course_id'] and plan.get('group_id')
+                    and plan.get('class_session_id') == session['same_class_as']
+                    and (plan.get('execution') or {}).get('status') in ('paused', 'ended')):
+                read('retest_plan', identity)
+                return True
     root = session if anchor == session_id else read("session", anchor)
     candidates = [session, root]
     previous_id = session.get("class_continuation", {}).get("previous_session_id")
@@ -308,7 +371,10 @@ def _credit_episode(state, row):
 
 
 def _credit_result(state, episode):
-    observed = evidence.read_episode(state, episode)
+    return _observed_credit(evidence.read_episode(state, episode))
+
+
+def _observed_credit(observed):
     vector = observed['effective_vector']
     assessment = observed['assessment'] or {}
     pending = []
@@ -342,12 +408,15 @@ def _credit_result(state, episode):
 
 def credit_status(state, row):
     episode = _credit_episode(state, row)
-    current = _credit_result(state, episode)
+    return _with_settlement(row, _credit_result(state, episode))
+
+
+def _with_settlement(row, current):
     return {**current, 'recorded_result': row.get('recorded_result', row.get('result')),
             'settlement_status': row.get('settlement_status', 'settled' if row.get('settled') else 'pending')}
 
 
-def credit_view(state, mistake_id, credit_id_or_legacy_index):
+def credit_view(state, mistake_id, credit_id_or_legacy_index, *, observed=None):
     """Expose retained credit and current evidence without changing formal counts."""
     mistake = get(state, 'mistake', mistake_id, False)
     if not mistake:
@@ -363,16 +432,24 @@ def credit_view(state, mistake_id, credit_id_or_legacy_index):
     basis = evidence.answer_basis(state, linked_episode)
     if basis is not None and basis['course_id'] != mistake.get('course_id'):
         return None
+    if basis and observed is not None and observed.get('episode') == linked_episode:
+        status = _with_settlement(row, _observed_credit(observed))
+    else:
+        status = credit_status(state, row)
+    if not _active_cause(state, mistake):
+        status.update(current_eligibility='ineligible', current_result=None,
+                      reasons=[*status['reasons'], 'cause_changed'])
     return {'mistake_id': mistake_id, 'credit_id': row.get('credit_id'), 'legacy_index': rows.index(row) if not row.get('credit_id') else None,
             'episode': linked_episode, 'source': row.get('source', 'legacy'),
-            'original_session_id': row.get('session_id'), 'happened_at': row.get('happened_at'), **credit_status(state, row)}
+            'original_session_id': row.get('session_id'), 'happened_at': row.get('happened_at'), **status}
 
 
-def credits_for_episode(state, episode):
+def credits_for_episode(state, episode, *, observed=None):
+    """An evidence page may supply its own read_episode result from this snapshot."""
     basis = evidence.answer_basis(state, episode)
     if not basis or not basis['course_id']:
         return ()
-    return tuple(credit_view(state, identity, row.get('credit_id') or index)
+    return tuple(credit_view(state, identity, row.get('credit_id') or index, observed=observed)
                  for identity, mistake in sorted(_objects(state, 'mistake')) if mistake.get('course_id') == basis['course_id']
                  for index, row in enumerate(mistake.get('retests', [])) if _credit_episode(state, row) == episode)
 
@@ -382,6 +459,7 @@ def _formal_credit(state, request, p):
     teacher = _teacher(request)
     mid = p['mistake_id']
     mistake = _read(state, request, 'mistake', mid)
+    _require_cause(state, mistake)
     cid = mistake['course_id']
     source = p.get('source', 'session_formal')
     require(source in {'session_formal', 'in_class'}, 'RETEST_EVIDENCE', 'Name an actual formal-session or in-class source.')
@@ -400,9 +478,25 @@ def _formal_credit(state, request, p):
     first = ({'kind': 'attempt', 'id': mistake.get('original_attempt_id'), 'problem_id': mistake.get('problem_id')}
              if mistake.get('original_attempt_id') else {'kind': 'block', 'id': mistake.get('block_id'), 'response_id': mistake.get('response_id')})
     require(episode != first, 'RETEST_ORIGINAL_ANSWER', 'The original error is not its own retest.')
+    shared = set()
+    for _, submitted in evidence.submission_chain(state, episode, basis['parent']):
+        link = submitted.get('submission') or {}
+        shared.update((link['message_id'], fragment) for fragment in link.get('shared_fragments', ()))
     for _, owner in _objects(state, 'mistake'):
         require(not any(_credit_episode(state, row) == episode for row in owner['retests']), 'RETEST_DUPLICATE',
                 'The same original answer already has formal attribution.')
+        if shared:
+            for row in owner['retests']:
+                prior = _credit_episode(state, row)
+                if not prior or prior.get('kind') != 'attempt':
+                    continue
+                earlier = get(state, 'attempt', prior['id'], False) or {}
+                if earlier.get('activity_id') != basis['activity_id']:
+                    continue
+                for _, draft in evidence.submission_chain(state, prior, earlier):
+                    previous_link = draft.get('submission') or {}
+                    require((previous_link.get('message_id'), previous_link.get('fragment_id')) not in shared,
+                            'RETEST_SHARED_REASONING', 'A shared argument cannot supply two independent credits.')
     require(not mistake.get('pending_settlement'), 'RETEST_PENDING_SETTLEMENT', 'Close or settle the preceding provisional result.')
     current = evidence.read_episode(state, episode)
     require(current['assessment'] and current['assessment']['effective'] and current['assessment']['judgment_ref'] == ref,
@@ -493,6 +587,7 @@ def _variant(state, request, p, action):
             require(isinstance(p["problem_id"], str) and bool(p["problem_id"].strip()), "INVALID_PROBLEM_ID", "Use a nonempty string for problem_id.")
         fields(p, "mistake_id", "activity_id", "problem_id", "probe", "body", "self_solution", "judgment_basis", "transformation", "safety")
         _new(state, "variant", p["variant_id"]); mistake = _read(state, request, "mistake", p["mistake_id"])
+        _require_cause(state, mistake)
         activity, _ = _course_activity(state, request, p["activity_id"])
         require(activity["course_id"] == mistake["course_id"], "VARIANT_COURSE", "A controlled variant probes the original course knowledge point.")
         if evidence.rules5() and p.get('block_id'):
@@ -603,7 +698,7 @@ def _aged_window(state, request, p):
     segments = [(i, s) for i, s in _objects(state, "learning_segment") if s["course_id"] == p["course_id"] and _timestamp(s["completed_at"]) <= cutoff]
     for ident, _ in segments: _read(state, request, "learning_segment", ident)
     new_segments = {i for i, _ in segments} - set(calendar.get("last_sheet_segment_ids", []))
-    aged = [(i, m) for i, m in _objects(state, "mistake") if m.get("course_id") == p["course_id"] and m.get("status") == "aged" and not m.get("migration_requires_reconciliation")]
+    aged = [(i, m) for i, m in _objects(state, "mistake") if m.get("course_id") == p["course_id"] and m.get("status") == "aged" and not m.get("migration_requires_reconciliation") and _active_cause(state, m)]
     related = next((s for i, s in segments if i == p.get("related_segment_id")), None)
     eligible = [i for i, m in aged if related and m["knowledge_key"] in related["knowledge_keys"]]
     cutoff_day = student_learning_day(state, cutoff)
@@ -667,6 +762,8 @@ def due_mistakes(state, course_id, now):
     for ident, mistake in _objects(state, "mistake"):
         if mistake.get("course_id") != course_id or mistake.get("migration_requires_reconciliation") or mistake.get("status") not in ("active", "aged"):
             continue
+        if not targeted(state, mistake):
+            continue
         if not _legacy_retest_due(state, mistake, day):
             continue
         last = mistake.get("retests", [])[-1] if mistake.get("retests") else None
@@ -691,8 +788,10 @@ def class_start_gate(state, course):
     return "required"
 
 def _course_has_open_mistakes(state, course_id):
+    course = get(state, 'course', course_id, False) or {}
+    explicit = course.get('class_start_retest') == 'every_class'
     return any(m.get("course_id") == course_id and m.get("status") in ("active", "aged") and not m.get("migration_requires_reconciliation")
-               for _, m in _objects(state, "mistake"))
+               and targeted(state, m, opening=True, explicit=explicit) for _, m in _objects(state, "mistake"))
 
 def _retest_policy(state, request, p):
     """The learner chooses the class-start check for themselves or for one course (DEV13b-2)."""
@@ -721,6 +820,9 @@ def _retest_skip(state, request, p):
     return [put("session", p["session_id"], session)]
 
 def _retest_plan(state, request, p):
+    if 'goals' in p or 'group_id' in p:
+        from .daily_retest import plan_course
+        return plan_course(state, request, p)
     fields(p, "plan_id", "session_id", "as_of", "seed")
     _teacher(request); _new(state, "retest_plan", p["plan_id"])
     session, activity, course = _execution_context(state, request, p["session_id"]) if evidence.rules5() else _context(state, request, p["session_id"])
@@ -747,9 +849,16 @@ def _retest_plan(state, request, p):
         plans, key=lambda row: version(state, "retest_plan", row[0])) if x.get("session_id") == p["session_id"] and x.get("as_of")), None)
     require(anchor is None or student_learning_day(state, as_of) == anchor, "RETEST_AS_OF_DAY",
             "as_of must be the actual current time on this session's learning day (learner's zone and cutoff).")
+    if evidence.rules10():
+        for identity, existing in plans:
+            if (existing.get("course_id") == session["course_id"] and existing.get("status") != "invalidated"
+                    and existing.get("session_id") == p["session_id"] and not existing.get('group_id')):
+                raise DomainError("RETEST_CLASS_ALREADY_PLANNED", "Reuse the existing opening-check plan.",
+                                  {"plan_id": identity, "status": existing.get("status")})
     due = []; aged = []
     for ident, mistake in _objects(state, "mistake"):
         if mistake.get("course_id") != activity["course_id"] or mistake.get("migration_requires_reconciliation"): continue
+        if not targeted(state, mistake, opening=True, explicit=course.get('class_start_retest') == 'every_class'): continue
         last = mistake.get("retests", [])[-1] if mistake.get("retests") else None
         if not _legacy_retest_due(state, mistake, student_learning_day(state, as_of)): continue
         if last and (last["session_id"] == p["session_id"] or (as_of-_timestamp(last["happened_at"])).total_seconds() < 3*86400): continue
@@ -781,6 +890,20 @@ def claim_pending(state, request, *, session_id, session):
     """Take the unhandled slots of an explicitly selected closed-session plan."""
     plan_id = request["payload"]["retest_plan_id"]
     plan = _read(state, request, "retest_plan", plan_id)
+    if plan.get('group_id'):
+        execution = plan.get('execution') or {}
+        require(plan['course_id'] == session['course_id'] and execution.get('activity_id') == session['activity_id']
+                and execution.get('status') == 'paused', 'RETEST_EXECUTION_STATE',
+                'Resume the existing paused group in its actual exercise.')
+        previous = _read(state, request, 'session', execution['current_session_id'])
+        require(previous.get('status') == 'closed', 'RETEST_SESSION', 'The last participating session is still open.')
+        decision = require_student(request)
+        execution.update(current_session_id=session_id, status='running')
+        execution['transitions'].append({'action': 'retest.resume', 'session_id': session_id,
+                                         'class_session_id': _class_anchor(session_id, session), 'decision': decision})
+        plan['session_ids'].append(session_id)
+        plan['status'] = 'pending'
+        return [put('retest_plan', plan_id, plan)]
     require(plan["status"] == "pending", "RETEST_STATE", "Select a pending opening-check plan.")
     require(plan["course_id"] == session["course_id"], "RETEST_COURSE", "The selected plan belongs to a different course.")
     previous_id = plan.get("claimed_session_id", plan["session_id"])
@@ -896,13 +1019,13 @@ def _retest_progress(state, request, p, action):
     return [put("retest_plan", p["plan_id"], plan)]
 
 
-def _execution_context(state, request, session_id):
-    session, activity, course = _context(state, request, session_id, ready=False)
+def _execution_context(state, request, session_id, *, allow_pending_close=False):
+    session, activity, course = _context(state, request, session_id, ready=False, allow_pending_close=allow_pending_close)
     cursor = _read(state, request, 'cursor', session['activity_id'], False) or {}
     require(cursor.get('cloud_anchor', {}).get('status') != 'pending_mapping', 'CLOUD_ANCHOR_PENDING',
             'Map the pending position before opening a check.')
     if session.get('readiness') == 'ready':
-        return _context(state, request, session_id)
+        return _context(state, request, session_id, allow_pending_close=allow_pending_close)
     return session, activity, course
 
 
@@ -992,13 +1115,26 @@ def _opening_problem_context(state, request, plan_id, session_id, problem_ids, a
 def submission_context(state, request, p, session_id, answers):
     """Permit explicit old-source check answers without opening new-page teaching."""
     if not evidence.rules5() or not p.get('retest_plan_id'):
-        return _context(state, request, session_id)
+        return _context(state, request, session_id, allow_pending_close=evidence.rules10())
     return _opening_problem_context(state, request, p['retest_plan_id'], session_id,
                                     [a['problem_id'] for a in answers], p['activity_id'])
 
 
 def help_context(state, request, p):
     """Keep ordinary help gates; only explicitly scoped old checks bypass scanning."""
+    if evidence.rules10():
+        session = _read(state, request, 'session', p['session_id'])
+        exercise = _read(state, request, 'exercise', session['activity_id'], False) or {}
+        binding = exercise.get('presentations', {}).get(p['problem_id'])
+        if binding:
+            from .daily_retest import method_context
+            require(p.get('retest_plan_id', binding['plan_id']) == binding['plan_id']
+                    and method_context(state, session['course_id'], session_id=p['session_id'],
+                                       problem_id=p['problem_id'])['allowed'],
+                    'RETEST_BINDING', 'Help must concern this displayed problem in its original daily group.')
+            return _execution_context(state, request, p['session_id'])
+        require(p['problem_id'] not in exercise.get('prepared_retests', {}) and exercise.get('purpose') != 'retest',
+                'RETEST_NOT_PRESENTED', 'A draft is not the learner’s current problem.')
     if not evidence.rules5() or not p.get('retest_plan_id'):
         return _context(state, request, p['session_id'])
     return _opening_problem_context(state, request, p['retest_plan_id'], p['session_id'], [p['problem_id']])
@@ -1012,8 +1148,12 @@ def _consume_execution_result(state, request, p, plan):
     require(execution['status'] == 'running', 'RETEST_EXECUTION_STATE', 'Record formal consumption during the actual running check.')
     row = next((item for item in execution['items'] if item['slot_index'] == p['slot_index']), None)
     require(row is not None, 'RETEST_NOT_RECORDED', 'Link the actual execution answer before formal consumption.')
-    _execution_context(state, request, row['session_id'])
-    observed = evidence.read_episode(state, row['episode'])
+    _execution_context(state, request, execution['current_session_id'] if plan.get('group_id') else row['session_id'])
+    if plan.get('group_id'):
+        require(p['slot_index'] in _assessed_slots(state, execution), 'FEEDBACK_PENDING',
+                'The latest drafts need feedback before formal consumption.')
+    scored_episode = row.get('score_episode', row['episode'])
+    observed = evidence.read_episode(state, scored_episode)
     assessment = observed['assessment'] or {}
     require(assessment.get('effective'), 'RETEST_EVIDENCE', 'Use a current reproducible judgment.')
     ref = assessment['judgment_ref']
@@ -1021,11 +1161,11 @@ def _consume_execution_result(state, request, p, plan):
         require(ref['kind'] == 'review' and ref['id'] == p['review_id'] and ref['member']['problem_id'] == p.get('problem_id'),
                 'RETEST_EVIDENCE', 'Use the current review for this same slot.')
     require(not any(item.get('slot_index') == p['slot_index'] for item in plan['results']), 'RETEST_SLOT_OCCUPIED', 'The slot already has a result.')
-    _check_slot_consumption(state, row['episode'])
-    result = {'slot_index': p['slot_index'], 'episode': deepcopy(row['episode']), 'judgment_ref': ref}
+    _check_slot_consumption(state, scored_episode)
+    result = {'slot_index': p['slot_index'], 'episode': deepcopy(scored_episode), 'judgment_ref': ref}
     if slot['kind'] in {'active_mistake', 'aged'}:
         mistake = _read(state, request, 'mistake', slot['mistake_id'])
-        credit = next((item for item in mistake['retests'] if _credit_episode(state, item) == row['episode'] and
+        credit = next((item for item in mistake['retests'] if _credit_episode(state, item) == scored_episode and
                        item.get('settlement_status') != 'voided_before_settlement'), None)
         require(credit is not None, 'RETEST_NOT_RECORDED', 'Formal mistake validation precedes slot consumption.')
         if credit.get('credit_id'):
@@ -1059,6 +1199,9 @@ def _execution_transition(state, request, p, plan, action):
     session_id = p.get('session_id') or execution['current_session_id']
     session, _, _ = _execution_context(state, request, session_id)
     require(session['course_id'] == plan['course_id'], 'RETEST_COURSE', 'The resumed check belongs to this course.')
+    if plan.get('group_id'):
+        require(execution['activity_id'] == session['activity_id'], 'RETEST_EXECUTION_STATE',
+                'Resume the original retest without moving its questions or attempts.')
     actual_class = _class_anchor(session_id, session)
     if actual_class != session_id:
         anchor = _read(state, request, 'session', actual_class)
@@ -1089,6 +1232,9 @@ def plan_execution(state, request, p):
     execution = plan.get('execution')
     require(plan["status"] != "invalidated", "RETEST_STATE", "This plan has been invalidated.")
     if action == 'retest.execution.start':
+        if plan.get('group_id'):
+            from .daily_retest import start
+            return start(state, request, p, plan)
         fields(p, 'session_id', 'purpose', 'scope_refs', 'presentation_ref', 'occurred')
         teacher = _teacher(request)
         require(execution is None and (plan['status'] == 'pending' or not plan['slots'] and plan['status'] == 'complete'),
@@ -1116,6 +1262,10 @@ def plan_execution(state, request, p):
                                          'occurred': evidence._checked_occurrence(state, p['occurred'], cid), 'actor': teacher}}
     else:
         require(execution is not None, 'RETEST_EXECUTION_STATE', 'Start the actual execution before recording it.')
+        if action == 'retest.execution.record' and plan.get('group_id'):
+            require(any(row['slot_index'] == p.get('slot_index') and row['episode'] == p.get('episode')
+                        for row in execution['items']), 'RETEST_BINDING',
+                    'Daily slots are assigned only by submitting an answer to an actual displayed problem.')
         if action == 'retest.execution.exception.resolve':
             _resolve_execution_exception(state, request, p, plan, execution)
         elif action == 'retest.execution.record':
@@ -1179,6 +1329,14 @@ def _execution_end(state, request, p, plan, execution):
     if p['mode'] == 'all_done':
         _teacher(request)
         require(not remaining, 'RETEST_EXECUTION_STATE', 'Every slot must have an actual answer and current judgment.')
+        if plan.get('group_id'):
+            from .feedback import obligations
+            facts = obligations(state, execution['activity_id'])
+            issued = {slot['binding']['problem_id'] for slot in plan['slots']}
+            require(not any(row['problem_id'] in issued for row in facts['pending'] + facts['unresolved']),
+                    'FEEDBACK_PENDING', 'Review all submissions for these goals before finishing the group.')
+            plan['status'] = 'complete'
+            plan['pending_slots'] = []
     else:
         decision = require_student({**request, 'actor': p.get('student', request.get('actor'))})
     next_position = p.get('next_position')
@@ -1193,8 +1351,14 @@ def _execution_end(state, request, p, plan, execution):
 
 
 def _assessed_slots(state, execution):
+    pending = set()
+    if execution.get('schema_version') == 2:
+        from .feedback import obligations
+        facts = obligations(state, execution['activity_id'])
+        pending = {row['problem_id'] for row in facts['pending'] + facts['unresolved']}
     return {row['slot_index'] for row in execution.get('items', [])
-            if (evidence.read_episode(state, row['episode']).get('assessment') or {}).get('effective')}
+            if row['episode'].get('problem_id') not in pending and
+            (evidence.read_episode(state, row.get('current_episode', row['episode'])).get('assessment') or {}).get('effective')}
 
 
 def _resolve_execution_exception(state, request, p, plan, execution):
@@ -1239,8 +1403,9 @@ def execution_view(state, plan_id):
               'answered_count': None, 'assessed_count': None, 'pending_slots': _pending_slots(plan),
               'credit_counts': {'consumed': len(used)}, 'open_exceptions': [], 'next_position': None}
     if execution:
-        credits = [credit for row in execution['items'] for credit in credits_for_episode(state, row['episode'])]
-        current = [evidence.read_episode(state, row['episode']) for row in execution['items']]
+        scored = [item.get('score_episode', item['episode']) for item in execution['items']]
+        credits = [credit for episode in scored for credit in credits_for_episode(state, episode)]
+        current = [evidence.read_episode(state, episode) for episode in scored]
         successes = [record for record in current if (record['assessment'] or {}).get('effective') and
                      record['effective_vector']['result']['verdict'] == 'correct']
         result['credit_counts'].update(registered=sum(row['settlement_status'] in {'pending', 'settled'} for row in credits),
@@ -1251,6 +1416,31 @@ def execution_view(state, plan_id):
                       answered_count=len(execution['items']), assessed_count=len(_assessed_slots(state, execution)),
                       open_exceptions=[deepcopy(row) for row in execution['exceptions'] if row['status'] == 'open'],
                       next_position=deepcopy((execution.get('ended') or {}).get('next_position')))
+        if plan.get('group_id'):
+            result['pending_slots'] = [i for i in range(len(plan['slots'])) if i not in _assessed_slots(state, execution)]
+            result['unissued_slots'] = [i for i, slot in enumerate(plan['slots']) if not slot.get('presented_at')]
+            result['group_id'] = plan['group_id']
+            scores = {}
+            for item in execution['items']:
+                index = item['slot_index']
+                scored = evidence.read_episode(state, item.get('score_episode', item['episode']))
+                if (scored.get('assessment') or {}).get('effective'):
+                    scores[str(index)] = scored['effective_vector']['result']['score']
+            complete = not result['pending_slots'] and len(scores) == len(plan['slots'])
+            earned = sum(scores.values()) if complete else None
+            result['score'] = {'max_score': plan['total_score'], 'pass_score': plan.get('pass_score'),
+                               'earned': earned, 'slot_scores': scores,
+                               'passed': earned >= plan['pass_score'] if complete and plan.get('pass_score') is not None else None}
+    if evidence.rules10():
+        affected = []
+        for index, slot in enumerate(plan['slots']):
+            mid = slot.get('mistake_id')
+            mistake = get(state, 'mistake', mid, False) if mid else None
+            if mistake and not _active_cause(state, mistake):
+                affected.append(index)
+        if affected:
+            result['changed_cause_slots'] = affected
+            result['pending_slots'] = [i for i in result['pending_slots'] if i not in affected]
     if plan['status'] == 'invalidated':
         result['status'] = 'invalidated'
     return result

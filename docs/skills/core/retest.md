@@ -32,7 +32,9 @@
 
 ### step/plan
 
-every_class 按实际课次处理抽查；技术session切换先绑定原课次并复用计划。pending计划不放行，须实际完成、暂停或明确跳过；算法无可用题时不造题。
+先看同课有效评阅、实际帮助和后来的应用。教师可用 `retest.decide` 记录取舍。已经充分掌握的项目保留依据，避免为补次数出题。仅复测时沿用本课实际习题活动，不必先备下一讲。暂停整堂课时停在原处。只推迟复测时保留未做项。
+
+有明确约定的 every_class 按实际课次处理抽查；技术session切换先绑定原课次并复用计划。pending计划不放行，须实际完成、暂停或明确跳过；算法无可用题时不造题。
 
 使用 `retest.execution.start`、`retest.execution.record` 和 `retest.execution.end` 留存实际开场、原答及结束。全题已答评即可结束。保留计次异常，查实后通过 `retest.execution.exception.resolve` 记录处置。
 
@@ -42,6 +44,8 @@ every_class 按实际课次处理抽查；技术session切换先绑定原课次�
 正式复测在展示前用 `variant.create(formal_retest=true)` 筛掉连续同 `probe` 和复用题面；当课程存在未结案 `retest_plan` 且同 `mistake_id` 槽位仍未出结果时，未显式声明 `practice_only=true` 的 `variant.create` 也会在创建前拦截重复 `probe` 或复用题面（`RETEST_REPETITION`）。`problem_id` 必须为非空字符串（`INVALID_PROBLEM_ID`）。变式须自解且判据清楚；非复测普通练习需显式传 `practice_only=true` 或另按用途准备。
 
 ### step/retest
+
+日常组先定目标。可直接从已确认的旧检查点出回顾题。逐题用 `retest.problem.prepare` 核准题面、原判据、版本和分值，实际展示后用 `retest.problem.present` 登记。只滚动准备下一题，先回应当前交答。一条混交用 `attempt.receive` 留一次原件，各片段沿展示时的判据提交。旧题可迟交、补充、另解和订正。答后帮助与教师改判保留原答，已占题位不重复计次。考试和已冻结的整组保留原约定。
 
 在课内 `lesson_probes` 载体上冻结唯一 `criterion` 时，须先为当前活跃抽查计划内所有未跳过、未完成错题槽位备齐变式探针并一并纳入 `criterion.create` 的 `problem_ids`（缺位将被 `RETEST_SLOTS_INCOMPLETE` 拦截，确需拆批或跳过才显式传 `allow_partial_retest_slots=true`）。
 
@@ -98,6 +102,8 @@ Record only eligible errors as mistakes, naming the block or problem, the origin
 
 ### step/plan
 
+Check effective reviews, actual help and later applications. Use `retest.decide` to retain the teacher's decision when it changes follow-up. Sufficient evidence can end targeted practice without inventing credit. Use an actual exercise activity for a standalone group. Keep postponed goals open. A whole-class pause ends the turn.
+
 With every_class, handle the check for the actual class. Bind technical continuations and reuse its plan. A pending plan does not open the gate; complete or actually pause/skip it. Do not invent questions when none are eligible.
 
 Use `retest.execution.start`, `retest.execution.record`, and `retest.execution.end` to retain the opening, actual answers, and close of the check. The check can end once all questions are answered and assessed. Keep open credit exceptions and use `retest.execution.exception.resolve` when the outcome is established.
@@ -115,6 +121,8 @@ Before display, use `variant.create` with `formal_retest=true` to reject the pre
 [CL-RETEST-02](../../gates-and-flows.md#cl-retest-02) · [g-retest-credit](../../gates-and-flows.md#g-retest-credit)
 
 ### step/retest
+
+Fix group goals first. A confirmed prior checkpoint can support a review question. Approve one daily problem at a time with `retest.problem.prepare` and record actual display with `retest.problem.present`. Prepare at most the next item. Respond to the current answer first. Use `attempt.receive` once for a mixed original, then submit each fragment under the rubric shown for that problem. Keep late work, supplements, alternatives and corrections. Preserve the original after help or regrading, without occupying a second slot. Keep exams and previously frozen groups intact.
 
 Before freezing a `lesson_probes` exercise `criterion` with `criterion.create`, ensure every unsettled, non-skipped mistake slot in the active `retest_plan` has its variant probe included in `problem_ids` (`RETEST_SLOTS_INCOMPLETE` rejects premature freezing unless `allow_partial_retest_slots=true` is explicitly set).
 
