@@ -1,9 +1,17 @@
-# T2AG 0.5.0rc1 English Guide
+# T2AG 0.5.0 English Guide
 
 > Back to Overview: [`../README.md`](../README.md) · Install & Upgrade: [`../INSTALL.en.md`](../INSTALL.en.md) · 中文导览: [`../zh/README.md`](../zh/README.md)
 > Flow Maps: [`../docs/t2ag-flow.en.md`](../docs/t2ag-flow.en.md) · Complete User Manual: [`../docs/user-guide.en.md`](../docs/user-guide.en.md)
 
-This guide walks through what lives inside a **T2AG 0.5.0rc1** setup once it is installed: where your study files sit, how a typical lesson flows, how your progress is saved in plain text, and the commands used day to day.
+**Return to the book you put down or the problem you left half solved.** T2AG keeps your place, original answers and hints in a local study folder. Give a new AI agent access to the same folder to continue in a fresh chat.
+
+Say you started listing the possible outcomes of two dice in a table yesterday. Ask the agent to bring back what you wrote and give you time to finish it. If you're unsure whether you missed a case, ask it to check just one row. On a different problem, you can pull up the method you saved and decide for yourself whether a table fits.
+
+- **While reading**, follow a handout section by section or switch to a dialogue. Keep a separate bookmark for each book you read on your own.
+- **When submitting work**, send a correction and an answer to a new question together. Each response stays tied to its original question and requirements.
+- **During everyday review**, choosing a method, recalling a condition without help and applying the method can be assessed separately. Formal exams follow their own rules for reference materials.
+
+Start with the [installation guide](../INSTALL.en.md). Before upgrading, back up the old program and the complete study folder. Records and backups can contain plain text. Keep them outside public repositories.
 
 ---
 

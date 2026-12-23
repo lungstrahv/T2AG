@@ -1,4 +1,4 @@
-# Install, Initialize & Upgrade T2AG 0.5.0rc1
+# Install, Initialize & Upgrade T2AG 0.5.0
 
 > Overview: [`README.md`](README.md) · English Guide: [`en/README.md`](en/README.md) · 中文安装指南: [`INSTALL.md`](INSTALL.md)
 
@@ -39,11 +39,11 @@ Run from the root of this repository (swap `en` for `zh` for the Chinese edition
 
 ```powershell
 # 1. Build and verify the runtime archive from the release source
-python -B -m t2ag_next package . ..\t2ag-0.5.0rc1.zip
-python -B -m t2ag_next package-verify ..\t2ag-0.5.0rc1.zip
+python -B -m t2ag_next package . ..\t2ag-0.5.0.zip
+python -B -m t2ag_next package-verify ..\t2ag-0.5.0.zip
 
 # 2. Install into a brand-new runtime directory (initializes the bound instance, default teacher T001, and Anki decks)
-python -B -m t2ag_next install ..\t2ag-0.5.0rc1.zip ..\t2ag-runtime --language en
+python -B -m t2ag_next install ..\t2ag-0.5.0.zip ..\t2ag-runtime --language en
 
 # 3. Enter the installed runtime, build readable notebook pages, and verify with Doctor
 Set-Location ..\t2ag-runtime
@@ -59,11 +59,11 @@ Run from the root of this repository (swap `en` for `zh` for the Chinese edition
 
 ```bash
 # 1. Build and verify the runtime archive from the release source
-python3 -B -m t2ag_next package . ../t2ag-0.5.0rc1.zip
-python3 -B -m t2ag_next package-verify ../t2ag-0.5.0rc1.zip
+python3 -B -m t2ag_next package . ../t2ag-0.5.0.zip
+python3 -B -m t2ag_next package-verify ../t2ag-0.5.0.zip
 
 # 2. Install into a brand-new runtime directory (explicitly choosing en or zh)
-python3 -B -m t2ag_next install ../t2ag-0.5.0rc1.zip ../t2ag-runtime --language en
+python3 -B -m t2ag_next install ../t2ag-0.5.0.zip ../t2ag-runtime --language en
 
 # 3. Enter the installed runtime, build readable notebook pages, and verify with Doctor
 cd ../t2ag-runtime
@@ -81,7 +81,7 @@ After installation, `<path-to-runtime>/installation.json` stores your chosen lan
 
 ## 4. Standalone Instance (Separate Program and Study Folder)
 
-Run the build and verification commands in section 3 from the **0.5.0rc1 release source root** or reuse that verified archive. The examples below work in PowerShell and Bash/Zsh. Use `python3` on macOS/Linux, substitute your paths and quote paths containing spaces. Stop on any error.
+Run the build and verification commands in section 3 from the **0.5.0 release source root** or reuse that verified archive. The examples below work in PowerShell and Bash/Zsh. Use `python3` on macOS/Linux, substitute your paths and quote paths containing spaces. Stop on any error.
 
 **Only for a new instance**, run this once at an unused path. Skip it for existing records and for the migration copy in section 5.
 
@@ -117,7 +117,7 @@ decks = read_deck_config(study)
 receipt = install(package, target, language, reuse_instance=study,
                   expected_instance_id=expected, anki_decks=decks)
 print(receipt)
-" ../t2ag-0.5.0rc1.zip ../t2ag-study ../t2ag-runtime-050rc1 en VERIFIED_ID
+" ../t2ag-0.5.0.zip ../t2ag-study ../t2ag-runtime-050 en VERIFIED_ID
 ```
 
 Review the receipt and [verify the new binding](#verify-upgrade). Keep the original runtime and instance.
@@ -131,7 +131,7 @@ Review the receipt and [verify the new binding](#verify-upgrade). Keep the origi
 ### Pre-Upgrade Checklist
 
 1. Close any active class with `session.close` to save the stopping point. Pause all writes and synchronization through cutover.
-2. Run the check below from the **0.5.0rc1 release source root**. Replace `../t2ag-runtime` with the old runtime. Read its `installation.json` as JSON. An absolute `instance_path` stands as given. Resolve a relative path against the old runtime. Check the actual path, installation and journal IDs and languages, and confirm that `active_sessions` is empty. If the old installation lacks an ID, verify the journal ID against a trusted prior record. Stop on any mismatch or ambiguous layout.
+2. Run the check below from the **0.5.0 release source root**. Replace `../t2ag-runtime` with the old runtime. Read its `installation.json` as JSON. An absolute `instance_path` stands as given. Resolve a relative path against the old runtime. Check the actual path, installation and journal IDs and languages, and confirm that `active_sessions` is empty. If the old installation lacks an ID, verify the journal ID against a trusted prior record. Stop on any mismatch or ambiguous layout.
 3. Make a paired cold backup of the old runtime and the **entire instance root** located above in a separate location. Verify the logs, assets and deck settings. Absolute paths in a backup still refer to the original data. Explicitly name the copy during rehearsal.
 4. Build and verify the archive from the new source as in section 3. Select one route below by the actual stream inventory. For three streams, rehearse on a separate full copy. From the new source, run `python -B -m t2ag_next --instance ../study-copy state --write`, then `python -B -m t2ag_next --instance ../study-copy doctor --full`. For existing courses, use the same copy with `resume COURSE_ID` to check the stopping point. The single-stream script below rehearses on its own copy. Keep the originals and the cold backup.
 
@@ -156,12 +156,12 @@ with Journal(root).inspect_for_install() as snap:
 
 ### Upgrade Command for Three Streams
 
-`0.3.2`, `0.3.3`, and `0.3.4` use the rules6 three-stream layout (`transactions`, `governance`, `telemetry`). These instances can upgrade directly to `0.5.0rc1` (Journal v4, checker 2, rules10). Run this from the **new release source root**. It reuses the registered instance and can save verified deck settings if absent. It does not split the ledger, move data or switch the active runtime.
+`0.3.2`, `0.3.3`, and `0.3.4` use the rules6 three-stream layout (`transactions`, `governance`, `telemetry`). These instances can upgrade directly to `0.5.0` (Journal v4, checker 2, rules10). Run this from the **new release source root**. It reuses the registered instance and can save verified deck settings if absent. It does not split the ledger, move data or switch the active runtime.
 
 **The first rules 10 write enables protection against older programs.** Under the same instance write lock, before appending a rules 10 journal record, the program publishes the `t2ag.instance-layout.v3` marker. Classroom saves, governance registrations and personal decisions all follow this boundary. Storage stays in place, with `personal` marked `unused` or `enabled`. Reads and replays of existing requests leave the marker unchanged. The v3 marker blocks older programs from taking over subsequent writes to this instance. Do not remove it or manually restore an older marker.
 
 ```console
-python -B -m t2ag_next upgrade ../t2ag-0.5.0rc1.zip ../t2ag-runtime ../t2ag-runtime-050rc1
+python -B -m t2ag_next upgrade ../t2ag-0.5.0.zip ../t2ag-runtime ../t2ag-runtime-050
 ```
 
 **A default installation still stores live data in the old runtime's `instance/` folder. Never move, rename or delete that runtime while the new installation points there.** To remove this dependency, pause writes and copy the entire instance to a fresh external location such as `../t2ag-study`. Keep the original and [bind the copy in section 4](#bind-instance) using an unused runtime path.
@@ -215,7 +215,7 @@ Proceed only if the receipt shows `ok=True`, `differences=0` and the original lo
 Check the new `installation.json` for the expected `instance_path`, `instance_id` and `language`. Enter the new runtime and omit `--instance` to test its default binding.
 
 ```console
-cd ../t2ag-runtime-050rc1
+cd ../t2ag-runtime-050
 python -B -m t2ag_next identity
 python -B -m t2ag_next home
 python -B -m t2ag_next state --write
@@ -232,4 +232,4 @@ Check the ID, decks and learning records, and resolve any WARN, FAIL or REVIEW r
 
 After cloning this repository locally, you can paste this prompt into your AI agent to run a controlled installation:
 
-> Read `INSTALL.en.md` in full. First ask me the required bilingual language question with no default and wait for my explicit choice (`zh` or `en`). Once I choose, build and verify `t2ag-0.5.0rc1.zip` in the parent directory and install it into a new sibling `t2ag-runtime` folder (stop immediately if it already exists; never overwrite). Then run `home`, `notebook`, `state --write`, and `doctor --full` to verify, and keep this release source unless I separately authorize deleting it.
+> Read `INSTALL.en.md` in full. First ask me the required bilingual language question with no default and wait for my explicit choice (`zh` or `en`). Once I choose, build and verify `t2ag-0.5.0.zip` in the parent directory and install it into a new sibling `t2ag-runtime` folder (stop immediately if it already exists; never overwrite). Then run `home`, `notebook`, `state --write`, and `doctor --full` to verify, and keep this release source unless I separately authorize deleting it.

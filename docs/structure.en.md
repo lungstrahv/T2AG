@@ -1,4 +1,4 @@
-# T2AG: Capabilities, Records, and Execution Structure (0.5.0rc1)
+# T2AG: Capabilities, Records, and Execution Structure (0.5.0)
 
 > **What lives here**: The architectural map of how T2AG's domain records (courses, groups, AR reading, EG practice, dual compounding loops, three-stream journals, and external bridges) connect, alongside the three-tier layout of source, runtime, and personal instance.
 > **Who writes & reads**: Maintained alongside the runtime architecture; read by learners and developers who want a structural view of how the five Python subpackages map onto the nine instance domains.

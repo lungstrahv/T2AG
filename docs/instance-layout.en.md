@@ -1,4 +1,4 @@
-# The Personal Instance: Reading Space and Internal Storage (0.5.0rc1)
+# The Personal Instance: Reading Space and Internal Storage (0.5.0)
 
 Before the first rules 10 journal write, including a governance registration, the program publishes the `t2ag.instance-layout.v3` marker under the shared lock. This blocks older writers on all three streams. Storage stays in place. The `personal` field distinguishes `enabled` from `unused`. Reads and replays leave existing markers alone. Return directly to the original pair only when neither side has new records and the old program still supports that instance. After a new write, keep the latest complete instance and recover with a program compatible with rules 10 and the v3 layout. Do not overwrite later records with an old backup or manually restore an older marker.
 

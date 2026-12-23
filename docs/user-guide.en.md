@@ -1,4 +1,4 @@
-# Using T2AG (0.5.0rc1 User Guide)
+# Using T2AG (0.5.0 User Guide)
 
 ## Owner access
 

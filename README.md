@@ -1,55 +1,45 @@
-# T2AG 0.5.0rc1 — Talk to AI and Grow
+# T2AG 0.5.0 — Talk to AI and Grow
 
-> **给长期自学者的本地 AI 伴学工具 / A local AI study companion for long-term self-learners**
->
-> **中文导览**：[`zh/README.md`](zh/README.md) · **English Guide**: [`en/README.md`](en/README.md) · **安装 / Install**: [`INSTALL.md`](INSTALL.md) / [`INSTALL.en.md`](INSTALL.en.md)
-> **流程图谱 / Flow Maps**：[中文](docs/t2ag-flow.zh.md) · [English](docs/t2ag-flow.en.md)
+**换个对话，接着自己的思路学下去。**
 
----
+**Pick up your own train of thought in a new chat.**
 
-## 这是什么 / What T2AG Is
+[中文导览](zh/README.md) · [安装与升级](INSTALL.md) · [English guide](en/README.md) · [Install and upgrade](INSTALL.en.md) · [Release 0.5.0](https://github.com/lungstrahv/T2AG/releases/tag/v0.5.0)
 
-**T2AG（Talk to AI and Grow）** 是一个运行在本地的 AI 学习工具，配合你日常使用的 AI Agent（Codex、Claude Code、Antigravity 等）一起读硬书、做练习、攒笔记。
+## 昨天那道题，你想到哪一步了？
 
-用 AI 自学一本有难度的书，通常很容易滑向两个方向：一开口问它，它就把整页解答全吐出来，看着都懂、合上书还是不会；或者聊了几天换个对话窗口、换个模型，之前的进度、卡点和错过的题就全散了。
+T2AG 是给长期自学者用的本地学习工具。你可以和 Codex、Claude Code 或 Antigravity 一起读原书、做题、复习。T2AG 把原答、得到的提示和上次停下的位置保存在你的学习文件夹里。换个对话，或换一个能访问同一文件夹的 AI 助手，就能从那里继续。
 
-T2AG 想把自学重新变回一件**每天都能迈出一小步、并且留得下痕迹的事**：
+假设你在算两枚骰子的点数和。昨天你画了一张表，只填了几行就停下了。今天接着做时，可以先看自己填过的几行，想想接下来该怎么数。你可以让 AI 等一等，也可以只请它帮你检查有没有漏掉一种情况。
 
-- **先等你开口，再给反馈**：按原书内容切小块往前走，遇到例题先停下来听你的思路；你说“我思考一下”，它就安静等着，不剧透也不催促。
-- **错题和卡点不会被聊天记录冲走**：哪道题卡过、当时怎么想的、之后什么时候再抽查，都会按时间顺序记在本地账本里，隔一段时间再换个角度考回你。
-- **记录归你自己，跨宿主带走**：宿主的记忆为任务服务，T2AG 给你另建一份记录。讲义、笔记、原答和学习轨迹都存在你自己的纯文本文件夹里——人和模型都能读取和维护，换一个模型或工具，一条 `resume` 就能从上次停下的那一行接着学。
+下次碰到另一道题，你自己想到了列表法。**能看出什么时候适合用这张表，也是一种能力。** 在日常复测里，你可以调出自己保存的方法。评阅会按出题前定好的目标，分别看谁选了方法、哪些条件是你自己想起的，以及你怎样把它用在新题上。正式考试按当场规则执行。
 
----
+## Where did you leave off yesterday?
 
-**T2AG (Talk to AI and Grow)** is a local study companion that works alongside AI agents such as Codex, Claude Code, and Antigravity when you are working through demanding books or courses on your own.
+T2AG is a local study tool for people who learn with AI agents such as Codex, Claude Code and Antigravity. Work through a book, solve problems and revisit earlier ideas. Your study folder keeps your original answers, the hints you received and your place in the lesson. A new chat or another agent with access to that folder can pick up there.
 
-Self-studying with a chat window usually breaks down in two ways: the model dumps a full solution before you have had a chance to struggle with the problem, or your progress, rough patches, and past mistakes scatter the moment you open a new thread or switch models.
+Suppose you started a table of possible sums for two dice and stopped after a few rows. Today you can look at the rows you filled in and decide how to count the rest. Ask the agent to wait while you think, or ask it to check just one thing, such as whether you missed a case.
 
-T2AG turns long-term self-study into **small daily steps that leave an honest record**:
+A week later, you spot another problem where a table might help. **Recognizing when to use a method is a skill in its own right.** During everyday review, you can bring back a method you saved. Depending on the goals set before the question, feedback can distinguish choosing the method, recalling a condition unaided and applying it to a new problem. Formal exams follow their own rules.
 
-- **Space to think first**: You move through primary sources in manageable pieces. At examples, the agent pauses for your approach; when you say "let me think," it actually stops and waits.
-- **Mistakes stay with you instead of vanishing in chat history**: What you wrote, where you got stuck, and when to revisit a problem are recorded chronologically and brought back later for spaced retests.
-- **A record that belongs to you**: Host memory serves tasks; T2AG builds a record for the person. Handouts, notebooks, original answers, and study history live in plain text in your own folder—readable and maintainable by you and your agent, portable across models and hosts, and ready to pick up from your exact stopping point with `resume`.
+## 一堂课怎么继续 / How a session works
 
-阅读和长期实践也可以留下记录。你可以请 Agent 记下读书所得、实际尝试、反思和方法，注明当时的情境与结果，日后再翻出有用的做法。累的时候可以从已经熟悉的小动作开始，碰到卡点再请它提醒。等你觉得某种做法已经顺手，可以告诉 Agent 少提醒，留给自己一次独立尝试的机会。如果你决定不再使用某个方法，可以要求将它撤下，原记录与使用经历仍能查回。今天想继续、停下来、换学法，或只读几页，由你决定。
+| | 中文 | English |
+|---|---|---|
+| 续课 · Resume | 用 `resume` 找回停点。上次已经交了答案，就先接着看那份作答。 | Use `resume` to find your place. If an answer is waiting for feedback, start there. |
+| 读书 · Read | 教师先核读整讲，再分段准备。你可以沿着同一份讲义读，也可以一步步问答。 | The agent reviews the whole lesson before preparing it in sections. Follow one handout or work through it in dialogue. |
+| 交答 · Respond | 上一道的订正和下一道的答案可以一起交。每题按各自的题面和判据评阅。 | Send a correction and a new answer together. Each stays linked to its own question and criteria. |
+| 复习 · Review | 根据后来的作答决定哪些内容还值得复测。熟练后可以请教师少给提示。 | Later work helps determine what still needs practice. As you gain confidence, tell your agent to ease off and try a step on your own. |
 
-Reading on your own and long-term practice can leave a record, too. Ask your agent to record what you read, what you actually tried, and your reflections or methods, with their context and outcomes. Revisit useful methods when needed. On a tired day, start with a familiar small step and ask for a reminder if you get stuck. Once a practice feels natural to you, tell your agent to ease off so the next attempt gives you a chance to try it independently. If you decide to retire a method, ask the agent to retire it and keep its original record and usage history available. You decide whether to continue, stop, change your approach, or simply read a few pages today.
+课外阅读也可以按书保存位置、批注和问题。用 `notebook` 生成 Markdown 笔记本，回看讲义、作答和自己的方法。你可以要求停用某种方法，保留原来的使用记录。
 
----
+For independent reading, keep your place, notes and questions for each book. Run `notebook` to browse handouts, answers and methods in Markdown. You can retire a method and keep the record of how you used it.
 
-## 一堂课通常怎么进行 / What a Study Session Feels Like
+**记录与隐私。** 学习记录保存在本地，部分内容为明文。把学习目录和备份放在公开仓库之外。AI 助手能读到哪些文件、会把哪些内容发送给模型，取决于你使用的宿主及其权限设置。
 
-1. **接着上次继续（`resume`）**：打开新对话后，Agent 读回你上次停下的位置、待抽查的旧错题和你的个人学习偏好，简单交代两句就开始，不用你重新翻聊天记录。
-2. **一小块一小块推进**：可以按讲义顺着原书精读（`handout_guided`，正文写进固定的 `teaching_log.md`，聊天框里只留链接、一句话路标和一个问题，不刷屏），也可以按问答一步步推导（`stepwise_qa`）。
-3. **停课即留痕（`session.close`）**：学完随时停下，系统记下今天的停点和时长，并顺手更新首页 `README.md` 和 `memory.md`——下一次哪怕状态不好、只打算学五分钟，第一步也已经写好了。
-4. **随时回头看自己走过的路**：随时把账本导出成一套完整的 Markdown 笔记本（课程主页、讲义、错题、反思与方法），还可以查看分维度的理解图谱（`comprehension-atlas`）、生成离线交互实验页（`lab-export`），或用 `host-usage` 回看不同宿主上实际的 Token 消耗。
+**Privacy.** T2AG stores your records locally, including plain text. Keep study folders and backups outside public repositories. Your AI agent and its permissions determine which files it can read and what it sends to a model.
 
----
-
-1. **Pick up right where you stopped (`resume`)**: Open a fresh chat and the agent loads your exact stopping point, due mistake retests, and study preferences—opening with a brief orientation instead of asking you to dig through old threads.
-2. **Move one piece at a time**: Study dense sections through a fixed handout (`handout_guided`, writing full notes into `teaching_log.md` while keeping chat to a link, one-line signpost, and one question), or work through derivations turn by turn (`stepwise_qa`).
-3. **Stop cleanly anytime (`session.close`)**: Ending a session records your stopping point and study time, then refreshes `README.md` and `memory.md`—so even on a tired five-minute day, your first step is already waiting.
-4. **Review your track record anytime**: Rebuild a plain-text Markdown notebook of courses, handouts, mistakes, reflections, and methods; inspect four-dimensional understanding (`comprehension-atlas`), export offline interactive labs (`lab-export`), or review real token usage across hosts (`host-usage`).
+[中文流程图](docs/t2ag-flow.zh.md) · [English flow map](docs/t2ag-flow.en.md)
 
 ---
 
@@ -91,9 +81,9 @@ Requires **Python 3.11+**. Choose `zh` or `en` explicitly during installation an
 
 ```console
 # 1. Build, verify, and install into a fresh runtime directory (use --language en or --language zh)
-python -B -m t2ag_next package . ../t2ag-0.5.0rc1.zip
-python -B -m t2ag_next package-verify ../t2ag-0.5.0rc1.zip
-python -B -m t2ag_next install ../t2ag-0.5.0rc1.zip ../t2ag-runtime --language en
+python -B -m t2ag_next package . ../t2ag-0.5.0.zip
+python -B -m t2ag_next package-verify ../t2ag-0.5.0.zip
+python -B -m t2ag_next install ../t2ag-0.5.0.zip ../t2ag-runtime --language en
 ```
 
 进入装好的 `../t2ag-runtime`，生成可读笔记本并查看首页状态 / Enter `../t2ag-runtime`, build your readable notebook, and verify the instance:
