@@ -1,4 +1,4 @@
-# T2AG: Capabilities, Records, and Execution Structure (0.5.0)
+# T2AG: Capabilities, Records, and Execution Structure (0.5.2)
 
 > **What lives here**: The architectural map of how T2AG's domain records (courses, groups, AR reading, EG practice, dual compounding loops, three-stream journals, and external bridges) connect, alongside the three-tier layout of source, runtime, and personal instance.
 > **Who writes & reads**: Maintained alongside the runtime architecture; read by learners and developers who want a structural view of how the five Python subpackages map onto the nine instance domains.
@@ -83,7 +83,7 @@ Workspace Separation (source, installed runtime, and learner instance stay separ
 ├─ development/                     Product source & public distribution root (see ../README.md)
 │  ├─ t2ag_next/                    Five white-box subpackages:
 │  │  ├─ core/                      Three-stream Journal, locks, read-only blobs/ & layout (../t2ag_next/core/README.md)
-│  │  ├─ domains/                   Pure planners & rules10 gates for 251 public actions (../t2ag_next/domains/README.md)
+│  │  ├─ domains/                   Pure planners & rules11 gates for 251 public actions (../t2ag_next/domains/README.md)
 │  │  ├─ service/                   Dispatch, --batch, recovery slices, 34-check semantics & tri-host usage (../t2ag_next/service/README.md)
 │  │  ├─ projections/               Nine-domain views, close refresh, handouts, Fold Atlas, 4D ruler & AR sidecars (../t2ag_next/projections/README.md)
 │  │  └─ guides/                    14 built-in skills, action catalog & offline estimator (../t2ag_next/guides/README.md)

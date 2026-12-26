@@ -162,7 +162,7 @@ def parser():
     action.add_argument("name", nargs="*")
     home = sub.add_parser("home", help="Compact current courses, reading, engagements and memory navigation")
     home.add_argument("--language", choices=("zh", "en"))
-    reader = sub.add_parser("read", help="Read a view, reading-resume [AR], experience-terms [COURSE], experience FILE, course-method FILE, classroom-cooperation FILE, submission-preflight FILE, preparation-dependencies ACTIVITY, page-revision-draft FILE or preparation-draft FILE without saving")
+    reader = sub.add_parser("read", help="Read a view, reading-resume [AR], experience-terms [COURSE], experience FILE, course-method FILE, classroom-cooperation FILE, assessment-context FILE, submission-preflight FILE, preparation-dependencies ACTIVITY, page-revision-draft FILE or preparation-draft FILE without saving")
     reader.add_argument("section", nargs="?", default="memory")
     reader.add_argument("identity", nargs="?")
     reader.add_argument("--stream", choices=("transactions", "governance"), help="Select one stream for history reads")
@@ -556,11 +556,16 @@ def run(args):
             return resume(Journal(args.instance).read_state(), args.identity, **options)
         require(all(v is None or v is False for v in options.values()), "INVALID_PAYLOAD",
                 "Book and disclosure options apply only to read reading-resume.")
-        if args.section in ("submission-preflight", "course-method", "classroom-cooperation"):
+        if args.section in ("assessment-context", "submission-preflight", "course-method", "classroom-cooperation"):
             require(args.identity and not any((args.stream, args.as_of, args.sub_ref)), "INVALID_PAYLOAD",
                     "Use a JSON file or - with the current learning snapshot.")
             payload = parse_json(sys.stdin.read()) if args.identity == "-" else _json_file(args.identity)
             require(isinstance(payload, dict), "INVALID_PAYLOAD", "Use one JSON object.")
+            if args.section == "assessment-context":
+                from t2ag_next.service.assessment_context import assessment_context
+                journal = Journal(args.instance)
+                state = journal.read_state()
+                return assessment_context(state, payload, instance_id=journal.last_verification["instance_id"])
             if args.section == "submission-preflight":
                 from t2ag_next.service.submission_preflight import preflight_submission
                 return preflight_submission(Journal(args.instance).read_state(), payload)

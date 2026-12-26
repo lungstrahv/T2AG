@@ -16,7 +16,7 @@ import re
 from t2ag_next.core.model import DomainError, fields, get, key, put, require, require_student, require_student_decision, version
 from t2ag_next.domains.common import student_learning_day
 
-from . import daily_retest, episode_evidence, retests
+from . import daily_retest, episode_evidence, retests, retest_targets
 from .retests import (
     LEGACY_CYCLE_BASELINE_VERSION, RETEST_POLICIES, _aged_review, _aged_window, _class_check_handled,
     _course_has_open_mistakes, _legacy_retest_due, _lesson_mistake, _mistake,
@@ -1070,6 +1070,10 @@ def _criterion_create(state, request, p):
         _criterion_subparts(p)
     if "objectives" in p:
         episode_evidence.validate_objectives(p)
+    require("retest_rule" not in p and "retest_target" not in p,
+            "OBJECTIVES_INVALID", "Provide problem-specific retest_targets at criterion creation.")
+    if "retest_targets" in p:
+        retest_targets.freeze(state, request, target, data)
     if p["target_kind"] == "block":
         require(target.get("status") == "planned", "CRITERION_TOO_LATE", "Freeze a comprehension criterion before presenting the block.")
     if p["target_kind"] in {"exercise", "exam_bank"}:
@@ -1860,8 +1864,13 @@ def _attempt_submit(state, request, p):
     active = [(sid, s) for sid, s in _objects(state, "session") if s.get("activity_id") == p["activity_id"] and s.get("status") == "active"]
     if followup:
         data['session_id'] = p['followup_session_id']
-    elif link and link.get('plan_id'):
+    elif link and link.get('plan_id') and answers[0]['problem_id'] in exercise.get('presentations', {}):
         data['session_id'] = p['session_id']
+    elif link and link.get('plan_id'):
+        sid = p.get('session_id') or (active[0][0] if len(active) == 1 else None)
+        require(any(identity == sid for identity, _ in active), "ATTEMPT_SESSION", "Use the participating opening session.")
+        retests.submission_context(state, request, {**p, 'retest_plan_id': link['plan_id']}, sid, answers)
+        data['session_id'] = sid
     elif p.get("session_id"):
         retests.submission_context(state, request, p, p["session_id"], answers)
         require(any(sid == p["session_id"] for sid, _ in active), "ATTEMPT_SESSION", "Answer session belongs to this activity.")
@@ -1872,6 +1881,9 @@ def _attempt_submit(state, request, p):
         _timestamp(p["submitted_at"]); data["submitted_at"] = p["submitted_at"]
     if episode_evidence.rules5():
         data["criterion_frozen_before_answer"] = not bool(criterion.get("recovery"))
+        if link and retest_targets.target(criterion, answers[0]["problem_id"]) and not criterion.get("recovery"):
+            data["criterion_frozen_before_answer"] = retest_targets.frozen_before_answer(
+                state, exercise, answers[0]["problem_id"], rid, link)
         if "answer_occurred" in p:
             data["answer_occurred"] = episode_evidence.occurrence(p["answer_occurred"])
             if data["answer_occurred"]["refs"]:
@@ -1892,15 +1904,15 @@ def _attempt_submit(state, request, p):
                 variant = _read(state, request, "variant", variant_id)
                 answer["observed_exposure"] = _variant_exposure(variant_id, variant)
                 answer["observed_exposure"]["prior_attempt_count"] = len(previous)
-                if link and link.get('continues_first_attempt'):
-                    prior_basis = episode_evidence.answer_basis(state, link['prior_episode'])
-                    answer['observed_exposure'] = deepcopy(prior_basis['answer']['observed_exposure'])
-                elif previous:
+                if previous:
                     answer["observed_exposure"]["kind"] = "repeat"
             else:
                 answer["observed_exposure"] = {"kind": "repeat" if previous else "first",
                                                "prior_attempt_count": len(previous),
                                                "lineage_refs": [{"kind": "exercise", "id": p["activity_id"], "member": {"problem_id": pid}}]}
+            if link and link.get('continues_first_attempt') and (variant_id or episode_evidence.rules11()):
+                original = episode_evidence.answer_basis(state, link.get('first_episode') or link['prior_episode'])
+                answer['observed_exposure'] = deepcopy(original['answer']['observed_exposure'])
             window = answer.get("help_window_id")
             if window is not None:
                 _text(window, "help_window_id")
@@ -1908,9 +1920,19 @@ def _attempt_submit(state, request, p):
                                 for aid in exercise.get("attempt_ids", []) for prior_answer in (get(state, "attempt", aid, False) or {}).get("answers", [])),
                         "EPISODE_DECLARATION_TARGET", "A help window belongs to one actual attempt of the problem.")
             targeted = episode_evidence.rules10() and (pid in criterion.get("objectives", {})
+                                                     or retest_targets.target(criterion, pid)
                                                      or pid in exercise.get('presentations', {}))
+            # A bound opening checkpoint identifies the question even when
+            # neither party named a window. A bare plan hint alone does not.
+            opening_plan = None
+            if episode_evidence.rules11() and not targeted and link and link.get("first_episode"):
+                plan = get(state, "retest_plan", link["plan_id"])
+                if retests._slot_index(plan, link["slot_index"]).get("checkpoint_id"):
+                    opening_plan = link["plan_id"]
             relevant = [row for row in assistance[pid]["evidence"] if not row.get("id") or targeted or
-                        window is not None and row.get("window_id") == window and row.get("session_id") == data.get("session_id")]
+                        row.get("window_id") == window and row.get("session_id") == data.get("session_id") and
+                        (opening_plan and row.get("retest_plan_id") == opening_plan or
+                         window is not None and (not opening_plan or not row.get("retest_plan_id")))]
             assistance[pid]["evidence"] = relevant
             assistance[pid]["polluted"] = any(row.get("polluted") is True for row in relevant)
             if pid in p.get("episode_facts", {}):
@@ -1986,6 +2008,7 @@ def _review_vectors(state, p, data, *, exam=False):
         claims = rating.pop("evidence", None)
         if not exam:
             episode_evidence.validate_objective_results(state, episode, basis, rating)
+            retest_targets.validate_result(state, episode, basis, rating)
         vector = _add_vector(state, episode, basis, ref, rating, data, claims)
         if not exam:
             independent = episode_evidence.independence(vector)
@@ -3086,6 +3109,8 @@ def plan(state: dict, request: dict) -> list[dict]:
             for answer in p["answers"]:
                 if isinstance(answer, dict):
                     derived = {"episode_evidence", "observed_exposure", "criterion_frozen_before_answer", "episode_declarations", "variant_id"}
+                    if action == 'attempt.submit' and episode_evidence.rules11():
+                        derived |= {'criterion_id', 'session_id', 'student', 'original_text', 'retest_rule', 'retest_target'}
                     episode_evidence.guard_fields(answer, derived | {"occurred", "help_window_id", "relates_to"})
                     require(not derived & answer.keys(), "EPISODE_REF_INVALID", "Use validated episode_facts for answer evidence.")
                     require(action != "exam.submit" or not {"help_window_id", "relates_to"} & answer.keys(),
@@ -3093,6 +3118,9 @@ def plan(state: dict, request: dict) -> list[dict]:
         if action in {"review.record", "exam.grade"} and isinstance(p.get("ratings"), list):
             for rating in p["ratings"]:
                 if isinstance(rating, dict):
+                    require("retest_target" not in rating and ("retest_result" not in rating or
+                            (action == "review.record" and episode_evidence.rules11())),
+                            "OBJECTIVE_RESULTS", "Assess a frozen retest target through review.record.")
                     episode_evidence.guard_fields(rating, {"evidence", "episode_evidence", "vector", "parts"})
                     require(not {"episode_evidence", "vector"} & rating.keys(), "EPISODE_REF_INVALID", "Use validated rating evidence fields.")
         if action == "attempt.help.declare":

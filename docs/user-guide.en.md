@@ -1,4 +1,4 @@
-# Using T2AG (0.5.0 User Guide)
+# Using T2AG (0.5.2 User Guide)
 
 ## Owner access
 
@@ -12,7 +12,13 @@ Stopping use, stopping sharing and erasure are different choices. Before irrever
 
 Continue the task without a complete calendar. Group budgets, a one-time available window, recorded time and unknown time are separate. A shared occurrence counts once; unused budget is not free time. Compare order, protected independent opportunities and supported time only when a choice needs it.
 
-New instances use rules10. After writing new classroom records, keep the current instance and recover with software that understands all its records.
+New instances use rules11. After writing new classroom records, keep the current instance and recover with software that understands all its records.
+
+## Answering a retest in several messages
+
+You can add a reason or revise an answer before formal review. A teacher's question alone does not end the first attempt. The teacher sets the retest target in advance, grades the whole solution and checks who completed the targeted step. If you independently identified both endpoints but missed another part of the proof, you can earn partial marks and still succeed on the endpoint check. Full marks after a teacher supplied the key step cannot establish independent success on that step.
+
+You can see the questions that still need an answer or review separately from registered and settled results. Previously displayed work keeps its rubric. Missing credit does not automatically add another problem. See [target evidence and recovery](gates-and-flows.md#targeted-retest) for the teaching procedure.
 
 ### Earlier compatibility change
 
@@ -63,7 +69,7 @@ Different goals verify progress in different ways:
 
 ### Language settings
 
-English and Chinese run on the exact same codebase and `rules10` ledger format:
+English and Chinese run on the exact same codebase and `rules11` ledger format:
 
 - Commands that read or export views accept `--language en` or `--language zh` for a temporary display override. Without it, T2AG follows `student/current.language` (falling back to Chinese on older profiles without that field, while unbound static workflow help defaults to English).
 - Display overrides **never** translate your textbooks, saved handouts, or original answers, and never rename folders already on disk.
@@ -285,9 +291,9 @@ See [Token estimates and actual usage](token-estimation.en.md) for the full brea
 
 ## 8. Storage, upgrades, and privacy boundaries
 
-This version preserves rules 1–9. Rule set 10 adds staged lessons, per-question retests and course methods. Older software cannot read new rules10 entries. Back up the program and the complete instance together before switching, and preserve any later work.
+This version preserves rules 1–10. Rule set 11 separates retest credit for a specific error from the whole-problem grade. Rule set 10 adds staged lessons, per-question retests and course methods. Older software cannot read new rules11 entries. Back up the program and the complete instance together before switching, and preserve any later work.
 
-Under `_store/`, T2AG reads ordered `v1–v4` journal histories (keeping older `v1–v3` prefixes intact byte for byte) and uses the following format for new instances, `Journal v4 / checker 2 / rules10` across three separate plain-text streams plus read-only `blobs/`:
+Under `_store/`, T2AG reads ordered `v1–v4` journal histories (keeping older `v1–v3` prefixes intact byte for byte) and uses the following format for new instances, `Journal v4 / checker 2 / rules11` across three separate plain-text streams plus read-only `blobs/`:
 
 - `transactions.jsonl` — lessons, blocks, original answers, judgments, retests, plans, and methods.
 - `governance.jsonl` — issues, custom rules, and maintenance records.

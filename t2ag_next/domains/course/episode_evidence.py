@@ -46,6 +46,10 @@ def rules10():
     return action_registry.CURRENT >= 10
 
 
+def rules11():
+    return action_registry.CURRENT >= 11
+
+
 def teaching_mode(value):
     require(value in ('handout_guided', 'stepwise_qa'), 'TEACHING_MODE', 'Use handout_guided or stepwise_qa.')
     return value
@@ -522,9 +526,17 @@ def _vector(state, episode, basis, judgment_ref, rating, assessment, *, rows=Non
         if declaration['fact_type'] == 'understanding':
             claim = declaration['claim']
             understanding[claim['ability']] = {key_: value for key_, value in claim.items() if key_ != 'ability'}
-    help_events = _legacy_help(basis, episode)
-    help_events += [row['claim'] for row in declared if row['fact_type'] == 'help_event']
-    events = [{**event, 'relative_to_answer': _relative(event, basis)} for event in help_events]
+    goal = None
+    if rules11() and episode['kind'] == 'attempt' and criterion.get('retest_rule') == 11:
+        from . import retest_targets
+        goal = retest_targets.target(criterion, episode['problem_id'])
+    if goal:
+        events = [{**event, 'relative_to_answer': retest_targets.relative(event, episode, basis)}
+                  for event in retest_targets.help_events(state, episode)]
+    else:
+        help_events = _legacy_help(basis, episode)
+        help_events += [row['claim'] for row in declared if row['fact_type'] == 'help_event']
+        events = [{**event, 'relative_to_answer': _relative(event, basis)} for event in help_events]
     help_coverage = {**facts.get('help_coverage', {}), **claims.get('help_coverage', {})}
     exposure = {'kind': 'unknown', 'prior_answer_contact': 'unknown', 'prior_attempt_count': None,
                 'lineage_refs': [], 'difference_reason': None, **basis['answer'].get('observed_exposure', {}),
@@ -544,7 +556,7 @@ def _vector(state, episode, basis, judgment_ref, rating, assessment, *, rows=Non
         reliability['interference'] = 'unknown'
     objectives = (_objective_results(state, episode, basis, criterion, rating, events=events)
                   if rules10() and episode['kind'] == 'attempt' and criterion.get('objectives') else [])
-    return {'schema_version': 1, 'episode': deepcopy(episode),
+    vector = {'schema_version': 1, 'episode': deepcopy(episode),
             **({'objectives': objectives} if objectives else {}),
             'assessment': {'judgment_ref': deepcopy(judgment_ref), 'criterion_ref': {'kind': 'criterion', 'id': criterion_id} if criterion else None},
             'result': {'verdict': rating.get('verdict'), 'score': rating.get('score'),
@@ -554,6 +566,9 @@ def _vector(state, episode, basis, judgment_ref, rating, assessment, *, rows=Non
                      'evidence_refs': deepcopy(help_coverage.get('evidence_refs', []))},
             'process': deepcopy(process), 'understanding': deepcopy(understanding), 'exposure': deepcopy(exposure),
             'reliability': deepcopy(reliability)}
+    if goal:
+        retest_targets.assess(state, episode, basis, goal, rating, vector)
+    return vector
 
 
 def project_vector(state, identity, record, course):
@@ -640,6 +655,13 @@ def read_episode(state, episode, *, judgment_ref=None):
         pending.append('independence_unverified')
     fact_refs = [{'kind': episode['kind'], 'id': episode['id'], 'member': {'declaration_id': row['declaration_id']}}
                  for row in declared]
+    if 'retest_target' in current:
+        from . import retest_targets
+        for step, part in retest_targets.attempt_chain(state, episode):
+            if step != episode:
+                fact_refs.append(_answer_ref(step))
+                fact_refs.extend({'kind': 'attempt', 'id': step['id'], 'member': {'declaration_id': row['declaration_id']}}
+                                 for row in active_declarations(part['parent'], step))
     return {'episode': deepcopy(episode), 'assessment': {**current['assessment'], 'effective': valid,
             'historical_verdict': rating.get('verdict'), 'historical_independent': rating.get('independent'),
             'historical_evidence_class': rating.get('evidence_class')}, 'original_vector': deepcopy(original),
@@ -1058,6 +1080,33 @@ def stored_episode_reference_findings(state) -> tuple[StoredFinding, ...]:
             if isinstance(row, dict) and 'vector' in row:
                 target = {'kind': 'attempt', 'id': parent.get('attempt_id'), 'problem_id': row.get('problem_id')}
                 check_vector('review', identity, row['vector'], f'ratings[{i}].vector', target, _course(state, 'review', parent))
+    def check_execution_row(identity, parent, row, path):
+        episode = row.get('episode')
+        scored = row.get('score_episode')
+        if scored and scored != episode and parent.get('group_id'):
+            first = answer_basis(state, episode)
+            if first and first['parent'].get('submission', {}).get('first_episode'):
+                basis = answer_basis(state, scored)
+                link = basis['parent'].get('submission', {}) if basis else {}
+                if (link.get('first_episode') != episode or not link.get('continues_first_attempt')
+                        or link.get('plan_id') != identity or link.get('slot_index') != row.get('slot_index')
+                        or basis['criterion_id'] != first['criterion_id']):
+                    fail('retest_plan', identity, path + '.score_episode', 'ownership_mismatch', scored, retest=True)
+                else:
+                    episode = scored
+            elif first and any(isinstance(issue, dict) and issue.get('episode') == episode
+                               and issue.get('score_episode') == scored and issue.get('slot_index') == row.get('slot_index')
+                               and issue.get('session_id') in parent.get('session_ids', []) and issue.get('session_id') != first['session_id']
+                               for issue in parent['execution'].get('exceptions', [])):
+                # A resumed exception can refer to a rules10 original without first_episode.
+                # Verify the stored links before checking the review against the scored draft.
+                from .retests import daily_score_matches
+                if daily_score_matches(state, identity, parent, row.get('slot_index'), episode, scored):
+                    episode = scored
+                else:
+                    fail('retest_plan', identity, path + '.score_episode', 'ownership_mismatch', scored, retest=True)
+        check('retest_plan', identity, row, path, episode, parent.get('course_id'), retest=True)
+
     for identity, parent in _rows(state, 'retest_plan'):
         execution = parent.get('execution')
         if execution:
@@ -1077,12 +1126,12 @@ def stored_episode_reference_findings(state) -> tuple[StoredFinding, ...]:
                     fail('retest_plan', identity, f'execution.items[{i}].slot_index', 'invalid_shape', retest=True)
                 else:
                     slots.add(slot)
-                check('retest_plan', identity, row, f'execution.items[{i}]', row.get('episode'), parent.get('course_id'), retest=True)
+                check_execution_row(identity, parent, row, f'execution.items[{i}]')
             for i, row in enumerate(execution.get('exceptions', [])):
                 if not isinstance(row, dict):
                     fail('retest_plan', identity, f'execution.exceptions[{i}]', 'invalid_shape', retest=True)
                 else:
-                    check('retest_plan', identity, row, f'execution.exceptions[{i}]', row.get('episode'), parent.get('course_id'), retest=True)
+                    check_execution_row(identity, parent, row, f'execution.exceptions[{i}]')
         for i, row in enumerate(parent.get('results', [])):
             if 'episode' in row or 'credit_ref' in row:
                 check('retest_plan', identity, row, f'results[{i}]', row.get('episode'), parent.get('course_id'), retest=True)

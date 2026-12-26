@@ -2,7 +2,7 @@
 
 Use the relevant section while following the binding [teaching](entry-teaching.md), [saving](entry-save.md), [checks](entry-checks.md) and [external work](entry-external.md) chapters. Each row describes a learning transition. The operator checks the executable evidence and the teacher interprets actual teaching and conversation. An attributed statement or delivery record preserves what was claimed. It cannot authenticate who spoke, establish what a person saw, or judge the meaning of an answer.
 
-This table describes 0.5.0 with Journal v4, checker 2 and rules 10. The runtime reads historical rules 1–9 records while preserving their original facts and unknowns. Rules 6 belongs to the historical 0.3.2–0.3.4 releases. Inherited clauses below retain that provenance. Before the first rules 10 journal write, including a governance registration, the shared instance lock protects publication of the `t2ag.instance-layout.v3` marker. Older programs cannot take over subsequent writes. Direct rollback requires no new records on either side and a still-compatible original program and instance. After any new records, preserve the latest complete instance and recover with a rules 10 and v3 compatible program. Never overwrite later records with an old backup or remove the protection marker. See [instance layout](instance-layout.en.md) for private plaintext backup management. Synthetic examples illustrate requests and confer no permission for real writes. Use stable gate and clause IDs for navigation.
+This table describes 0.5.2 with Journal v4, checker 2 and rules 11. The runtime can read historical rules 1–5 records from before the stream split and rules 6–10 records from later versions. It preserves original facts and unknowns. Rules 6 belongs to the historical 0.3.2–0.3.4 releases. Inherited clauses below retain that provenance. Before the first rules 11 journal write, including a governance registration, the shared instance lock protects publication of the `t2ag.instance-layout.v3` marker. This marker excludes pre-v3 writers. A rules 10 reader cannot consume a stream after its first rules 11 append. Direct rollback requires no new records on either side and a still-compatible original program and instance. After any new records, preserve the latest complete instance and recover with a rules 11 and v3 compatible program. Never overwrite later records with an old backup or remove the protection marker. See [instance layout](instance-layout.en.md) for private plaintext backup management. Synthetic examples illustrate requests and confer no permission for real writes. Use stable gate and clause IDs for navigation.
 
 | Gate | Input and transition | Who decides and what is checked | Failure and return point |
 |---|---|---|---|
@@ -135,6 +135,133 @@ Before displaying a formal variant, run `variant.create` with `formal_retest: tr
 In rules 5, a running class-start check can accept old-material attempts and scoped help before the current new-lesson scan. Start the check with verified prior-source references. Bind `attempt.submit`, `hint.authorize` and `hint.record` to the running check with `retest_plan_id` and to its actual session and matching unfinished slot. Keep the applicable help-level permission and examination checks, and preserve the help that actually occurred. Ordinary help without that check binding, new-page coverage slots and entry to new teaching still require current source delivery.
 
 Use `retest.execution.start`, `retest.execution.record` and `retest.execution.end` to record the actual check. Keep execution, observed answers and judgments, eligibility and formal credit separate. An assessed check can satisfy the class-start gate while a slot still needs formal consumption or an exception. Use `retest.execution.exception.resolve` for a factual disposition. Keep genuine observations even without a prebuilt plan.
+
+<a id="targeted-retest"></a>
+### Target evidence and assessment recovery
+
+For a new formal mistake variant, first name the step that would demonstrate
+the original error has been overcome. A teacher decides what the step means.
+The program checks the plan, the problem, the retained evidence and timing.
+For an opening check put each target under its problem ID in
+`criterion.create.payload.retest_targets`. In a daily group use the single
+`retest.problem.prepare.payload.retest_target`. A target has this form.
+
+```json
+{
+  "plan_id": "plan-A",
+  "slot_index": 0,
+  "mistake_id": "mistake-A",
+  "step": "Classify the two endpoints",
+  "condition": "Include exactly the attainable endpoints",
+  "independence_required": true
+}
+```
+
+Use the actual IDs, zero-based slot and original rubric. Leave checkpoints,
+ordinary assessments, exams and old rubrics on their own paths. For a new
+opening-check answer retain `retest_plan_id`, `presentation_ref` and
+`presented_at` with the actual session and submission time. Daily groups
+retain the display through `retest.problem.present`. For an amendment use
+`relation` and `prior_episode` and send only the actual new words.
+For a direct submission on a targeted question the student actor's text
+must match the submitted text. For mixed messages, use the saved fragment
+and its original spans. Do not use a paraphrase from an assessment as
+an original answer.
+Preserve original timestamps, help events, contact with prior answers and
+process evidence for each contribution. A replacement can retire a statement
+without erasing earlier help.
+
+For mixed submissions, the time of receipt matters even when a fragment
+does not yet have a problem ID. Freeze the target before showing the
+question. If a message predates its target or its order cannot be verified,
+keep the original for feedback. Do not use a later attribution, supplement
+or replacement to establish that this target was frozen before the answer.
+Other problems in the same activity can still be prepared separately.
+
+For a checkpoint in an opening check, identify the plan on the hint and
+the answer. If neither specifies a help window, use the help retained for
+the same question, session and plan. Preserve any explicit window and
+the actual timing of the help.
+
+For an aged mistake obtain authorization for the exact variant before
+display. In an opening check obtain it before freezing the rubric or
+before a documented execution start that precedes display. In a daily
+group verify it at presentation. A later authorization cannot supply
+missing evidence for an earlier answer.
+
+In `review.record` keep the whole rating and attach `retest_result` to the
+corresponding rating. Here the target was already met before a later prompt.
+The whole proof may still be incomplete.
+
+```json
+{
+  "verdict": "correct",
+  "completed_by": "student",
+  "answer_refs": [
+    {"episode": {"kind": "attempt", "id": "answer-A", "problem_id": "q"},
+     "excerpt": "(2,5]"}
+  ],
+  "help": [{"id": "h", "impact": "prompt"}],
+  "rationale": "The first reply already got both endpoints right.",
+  "new_gaps": ["The reverse inclusion still needs proof."]
+}
+```
+
+Use an actual excerpt and the retained help IDs. For each relevant event
+give its impact as `prompt`, `key`, `unrelated` or `unknown`. Distinguish a
+prompt to explain from delivery of a key step. A supplied target step cannot earn
+independent success. Later help cannot retroactively supply an earlier answer.
+Unverified evidence stays unresolved. Check the target on the effective
+review, then on registration and settlement. Keep the existing variant,
+spacing, interference, duplicate-credit and aged-sheet checks.
+
+To recover the current work under teaching permission, use
+`read assessment-context FILE` with a teacher request such as
+`{"audience":"teacher","course_id":"C","intent":"comprehension"}` or
+`{"audience":"teacher","course_id":"C","intent":"retest","plan_id":"plan-A","slot_index":0}`.
+Use `block_id` only for comprehension. Use `plan_id`, `slot_index`,
+`problem_id` and `attempt_id` only for a retest. Clear the previous
+selection when changing intent. Select among candidates before proceeding.
+Pass the returned `basis_ref`
+unchanged with `audience` set to `teacher`, a stable `request_id` and ordered
+`steps` containing each action, actual actor and payload. Never disclose
+the teacher's context to the learner. This read grants no rights and
+saves no facts. Before committing an amendment, check the applicable
+`results[].submission_preview` for its parent answer, first attempt,
+merged draft and exposure. The preview cannot establish formal credit.
+Resolve changed and unchecked items. Submit only a verified
+`candidate_batch` with `act --batch`. Check `assessment_receipts` alongside
+the committed effects. If interrupted, look up the original parent first.
+Recover only the outstanding steps. Do not replay a saved assessment to
+repair a missing export or to discover a dependency.
+
+**Resume a handout answer.** For a new response, `comprehension.assess`
+can submit and judge it together. If `comprehension.submit` already retained
+one or more messages, use `comprehension.record` to judge the latest
+response under its frozen criterion. Cite the earlier parts in the rationale.
+After judgment follow `stop.next_action`. A request for the learner's
+reaction needs no new grade. To change an erroneous verdict while the
+gate still allows it, use `comprehension.correct` on the same answer.
+
+**Finish a checkpoint.** A coverage question can expose a separate mistake.
+When recovery is required, inspect `coverage_mistake_ids` for matches to
+this review and problem, including recurrences. If none match, first
+check for interference. When the evidence cannot support a mistake,
+verify the facts or explicitly document and resolve a credit exception.
+Otherwise use `mistake.record` or `mistake.recur` and read again.
+The draft uses a unique `coverage_mistake_id` for `retest.result`.
+For multiple matches, verify the evidence and supply the chosen
+`mistake_id` on that step. This still consumes a checkpoint slot and
+grants no formal mistake credit.
+
+**Resume a daily group.** When a credit exception needs documentation
+after a session change, use the current participating session with the
+original slot and first answer for `retest.execution.record`. Check the
+effective assessment of the scored draft before resolving the exception.
+If you specify `score_episode`, it must match the actual scored draft.
+Keep the first answer's original session. For a hint on a previously
+answered question, check the returned slot and first answer. If only
+the plan summary is available, recover the specific question before grading.
 
 <a id="g-close"></a>
 ## Prepare, show, decide and save the close
@@ -306,7 +433,7 @@ Use these stable links from skill steps. Open only the rule relevant to the curr
 
 ## Operating clauses inherited from rules6
 
-These clauses originated with rules6 and remain applicable under rules 10 except where a current clause specifies newer behavior. The rules6 stream split remains a historical migration boundary.
+These clauses originated with rules6 and remain applicable under rules 11 except where a current clause specifies newer behavior. The rules6 stream split remains a historical migration boundary.
 
 <a id="cl-batch-01"></a>
 **CL-BATCH-01**

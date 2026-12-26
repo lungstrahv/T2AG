@@ -2,7 +2,7 @@
 from copy import deepcopy
 
 from t2ag_next.core.model import DomainError, fields, get, put, require, require_student, version
-from . import episode_evidence as evidence, retests
+from . import episode_evidence as evidence, retests, retest_targets
 from .shared import (_class_anchor, _course_activity, _list, _new, _number, _objects,
                      _read, _teacher, _text, _timestamp, digest)
 
@@ -113,6 +113,8 @@ def _source(state, request, cid, slot):
 def prepare(state, request, p):
     """Freeze the current problem without moving the ordinary exercise rubric."""
     _daily()
+    require(not {'retest_rule', 'retest_targets'} & p.keys(), 'OBJECTIVES_INVALID',
+            'Prepare a single retest_target for this daily problem.')
     fields(p, 'problem_id', 'criterion_id', 'slot_index', 'rubric', 'known_help')
     teacher = _teacher(request)
     plan, aid, exercise = _execution(state, request, p)
@@ -154,6 +156,9 @@ def prepare(state, request, p):
     if 'objectives' in slot:
         rubric['objectives'] = {pid: deepcopy(slot['objectives'])}
         evidence.validate_objectives(rubric)
+    if 'retest_target' in p:
+        rubric['retest_targets'] = {pid: deepcopy(p['retest_target'])}
+        retest_targets.freeze(state, request, exercise, rubric, daily=True)
     binding = {'plan_id': p['plan_id'], 'slot_index': p['slot_index'], 'problem_id': pid,
                'criterion_id': rid, 'source_ref': source, 'body_sha256': digest(body), 'activity_id': aid,
                'criterion_sha256': digest(rubric), 'known_help': deepcopy(known)}
@@ -181,6 +186,10 @@ def present(state, request, p):
     record = {**binding, 'session_id': p['session_id'], 'presented_at': p['presented_at'],
               'presentation_ref': _text(p['presentation_ref'], 'presentation_ref'), 'teacher': teacher,
               'criterion_version': version(state, 'criterion', p['criterion_id'])}
+    goal = retest_targets.target(get(state, 'criterion', p['criterion_id']), pid)
+    if goal:
+        record['authorized_review_sheet_versions'] = retests.authorized_review_sheets(
+            state, aid, goal['mistake_id'], goal['variant_id'], presented_at=p['presented_at'])
     exercise.setdefault('presentations', {})[pid] = record
     slot['presented_at'] = p['presented_at']
     return [put('exercise', aid, exercise), put('retest_plan', p['plan_id'], plan)]
@@ -211,6 +220,13 @@ def receive(state, request, p):
                 'SUBMISSION_FRAGMENT', 'Use distinct fragment IDs and valid original character ranges.')
         fragments.append({'fragment_id': marker, 'spans': deepcopy(spans), 'problem_id': row.get('problem_id')})
     messages[mid] = {'student': actor, 'submitted_at': p['submitted_at'], 'fragments': fragments}
+    if evidence.rules11():
+        # Batch steps share a revision. Keep the problem bindings visible at
+        # this step, before an unassigned fragment can acquire a problem ID.
+        frozen = dict(exercise.get('retest_criteria', {}))
+        frozen.update({pid: row['criterion_id'] for pid, row in exercise.get('prepared_retests', {}).items()
+                       if row['source_ref']['kind'] == 'mistake'})
+        messages[mid]['frozen_criteria'] = frozen
     return [put('exercise', aid, exercise)]
 
 
@@ -373,7 +389,9 @@ def bind_submission(state, request, p, exercise, answers, activity):
     """Resolve by actual presentation, never by the latest exercise pointer."""
     bindings = exercise.get('presentations', {})
     daily = any(a['problem_id'] in exercise.get('prepared_retests', {}) for a in answers)
-    if not daily and not ('relation' in p or 'prior_episode' in p or p.get('message_id')):
+    opening = evidence.rules11() and (any(a['problem_id'] in exercise.get('retest_criteria', {}) for a in answers)
+              or p.get('retest_plan_id') and ('presentation_ref' in p or 'presented_at' in p))
+    if not daily and not opening and not ('relation' in p or 'prior_episode' in p or p.get('message_id')):
         require(exercise.get('purpose') != 'retest', 'RETEST_NOT_PRESENTED', 'Present the approved question first.')
         return None, None, []
     _daily()
@@ -387,7 +405,8 @@ def bind_submission(state, request, p, exercise, answers, activity):
     require(relation in ('first', 'supplement', 'replace', 'correction', 'alternative'),
             'SUBMISSION_RELATION', 'Use the actual relationship between the drafts.')
     prior = p.get('prior_episode')
-    rid = binding['criterion_id'] if binding else exercise.get('criterion_id')
+    rid = binding['criterion_id'] if binding else exercise.get('retest_criteria', {}).get(pid, exercise.get('criterion_id'))
+    old = None
     link = {'relation': relation}
     if p.get('message_id'):
         link.update(message_id=p['message_id'], fragment_id=p['fragment_id'])
@@ -412,12 +431,17 @@ def bind_submission(state, request, p, exercise, answers, activity):
             from .feedback import replaced_members
             require(not prior_review['history'] and (prior['id'], pid) not in replaced_members(state, exercise), 'SUBMISSION_RELATION',
                 'Append to the current unreviewed draft. Use a correction after feedback.')
-            if relation == 'supplement':
-                answer['text'] = '\n'.join([old['answer']['text'], answer['text']])
         if relation == 'correction':
             require(assessed, 'SUBMISSION_RELATION', 'A correction follows feedback on the named draft.')
     else:
         require(not prior, 'SUBMISSION_RELATION', 'A first answer has no parent.')
+    if evidence.rules11() and rid and (daily or opening or old):
+        retest_targets.bind(state, request, p, exercise, rid, link, answer, binding, old)
+    if relation == 'supplement':
+        if old['answer'].get('text'):
+            answer['text'] = '\n'.join(filter(None, (old['answer']['text'], answer.get('text'))))
+        if old['answer'].get('blob_refs'):
+            answer['blob_refs'] = old['answer']['blob_refs'] + answer.get('blob_refs', [])
     if activity['status'] in ('completed', 'closed_incomplete'):
         fields(p, 'followup_session_id')
         later, _, _ = retests._execution_context(state, request, p['followup_session_id'])

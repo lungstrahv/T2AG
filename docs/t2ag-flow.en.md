@@ -1,4 +1,4 @@
-# T2AG 0.5.0 Functional & White-Box Flow Atlas
+# T2AG 0.5.2 Functional & White-Box Flow Atlas
 
 > **What lives here**: The complete end-to-end visual atlas of T2AG — mapping first-run onboarding, cold/warm session recovery, dual-mode single-step teaching, class-start mistake retests, incremental session-close refresh, three-stream tri-host passive token attribution, **multi-chain compounding loops with method supersession, the four-line gate graph with three-tier skill governance**, and **`0.3.4` verifiable science Fold Atlas labs, 4D comprehension ruler, protected AR sidecars, and 34-check Doctor semantics** in nine uniform character diagrams (a learner instance also renders its companion atlas at `50_skills_and_rules/flow-atlas.md` via `notebook`).
 > **Who writes & reads**: Maintained alongside the runtime source; written primarily for learners who want full transparency over their own learning system, and used by developers and agents to trace what the program does under the hood.
@@ -257,7 +257,7 @@ Character figure notation: `●` start · `▼` action · `◇` decision · `├
 ```text
 ● T2AG internal storage (instance/_store/) and passive host-log telemetry pipeline
 │
-├─ [Upper Half: 1 Primary + 2 Auxiliary Streams (Journal v4 / checker 2 / rules10)]
+├─ [Upper Half: 1 Primary + 2 Auxiliary Streams (Journal v4 / checker 2 / rules11)]
 │  │
 │  ├─ Learning stream transactions.jsonl ◄── lessons, blocks, answers, judgments, retests, AR, EG, plans (atomic act --batch)
 │  │     └─ Checkpoint state.json        ──► drives resume, teaching_log.md, learning_record.md, and nine-domain views

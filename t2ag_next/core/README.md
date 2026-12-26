@@ -77,7 +77,7 @@
 ◇ Read or Commit?
 ├─ Read   ─→ Verify checkpoint anchor against chain head → replay only new trailing entries
 └─ Commit ─→ Acquire .writer.lock → store new blobs read-only by SHA-256 → deduplicate request_id
-             → append Journal v4 record (checker 2, rules10) + fsync → refresh checkpoint
+             → append Journal v4 record (checker 2, rules11) + fsync → refresh checkpoint
 ◉ Return verified snapshot or durable commit receipt
 ```
 

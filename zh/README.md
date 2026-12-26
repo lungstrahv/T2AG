@@ -1,4 +1,4 @@
-# T2AG 0.5.0 中文导览
+# T2AG 0.5.2 中文导览
 
 > 返回总入口：[`../README.md`](../README.md) · 安装与升级：[`../INSTALL.md`](../INSTALL.md) · English Guide：[`../en/README.md`](../en/README.md)
 > 流程图谱：[`../docs/t2ag-flow.zh.md`](../docs/t2ag-flow.zh.md) · 完整使用手册：[`../docs/user-guide.zh.md`](../docs/user-guide.zh.md)

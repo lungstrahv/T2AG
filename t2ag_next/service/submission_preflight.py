@@ -22,6 +22,27 @@ _REQUIRED = {
     "attempt.submit": ("attempt_id", "activity_id"),
     "review.record": ("review_id", "attempt_id", "criterion_id", "ratings"),
     "attempt.receive": ("activity_id", "message_id", "submitted_at", "fragments"),
+    "variant.create": ("variant_id", "mistake_id", "activity_id", "problem_id", "probe", "body",
+                       "self_solution", "judgment_basis", "transformation", "safety"),
+    "hint.record": ("session_id", "problem_id", "level", "content"),
+    "attempt.help.declare": ("target", "declaration_id", "fact_type", "operation", "reason", "source_refs"),
+    "retest.execution.record": ("plan_id", "session_id", "slot_index", "episode", "source_refs"),
+    "retest.execution.exception.resolve": ("plan_id", "exception_id", "resolution", "evidence_refs", "reason"),
+    "mistake.retest": ("mistake_id", "variant_id", "session_id", "happened_at"),
+    "retest.result": ("plan_id", "slot_index"),
+    "mistake.record": ("mistake_id", "review_id", "problem_id", "root_cause"),
+    "mistake.recur": ("mistake_id", "review_id", "problem_id", "root_cause"),
+    "comprehension.assess": ("session_id", "block_id", "response_id", "criterion_id", "student",
+                             "answer", "verdict", "rationale"),
+    "comprehension.record": ("session_id", "block_id", "response_id", "criterion_id", "verdict", "rationale"),
+    "comprehension.correct": ("session_id", "block_id", "response_id", "verdict", "rationale"),
+    "question.close": ("question_id",),
+    "ticket.issue": ("ticket_id", "session_id", "block_id", "body_sha256"),
+    "criterion.create": ("criterion_id", "target_kind", "target_id", "rubric"),
+    "retest.problem.prepare": ("plan_id", "session_id", "slot_index", "problem_id", "criterion_id",
+                               "rubric", "known_help"),
+    "retest.problem.present": ("plan_id", "session_id", "slot_index", "problem_id", "criterion_id",
+                               "body_sha256", "presentation_ref", "presented_at"),
 }
 _ALLOWED = frozenset({
     "student.update", "activity.create", "activity.start", "session.start", "session.class.bind",
@@ -31,6 +52,9 @@ _ALLOWED = frozenset({
     "retest.plan", "retest.decide", "retest.problem.prepare", "retest.problem.present",
     "retest.execution.start", "retest.execution.end",
     "attempt.receive", "attempt.submit", "review.record",
+    "variant.create", "hint.record", "attempt.help.declare", "retest.execution.record",
+    "retest.execution.exception.resolve", "mistake.retest", "retest.result", "mistake.record",
+    "mistake.recur", "comprehension.assess", "comprehension.record", "comprehension.correct", "question.close",
 })
 _DELIVERY_FIELDS = ("page_id", "form", "host_reference", "session_id",
                     "source_document_sha256", "printed_page_label")
@@ -48,9 +72,63 @@ def _required(action, payload):
                 if "goals" in payload or "group_id" in payload
                 else ("plan_id", "session_id", "as_of", "seed"))
     if action == "attempt.submit":
-        return (("attempt_id", "activity_id", "message_id", "fragment_id", "problem_id")
-                if payload.get("message_id") else ("attempt_id", "activity_id", "answers"))
+        names = (("attempt_id", "activity_id", "message_id", "fragment_id", "problem_id")
+                 if payload.get("message_id") else ("attempt_id", "activity_id", "answers"))
+        return names + (("prior_episode",) if payload.get("relation", "first") != "first" else ())
+    if action == "mistake.record" and "block_id" in payload:
+        return ("mistake_id", "block_id", "response_id", "session_id", "root_cause")
+    if action == "mistake.retest":
+        return _REQUIRED[action] + (("episode", "judgment_ref", "time_ref", "attribution_reason")
+                                    if payload.get("source") == "in_class" else ("review_id", "problem_id"))
+    if action == "attempt.help.declare":
+        operation = payload.get("operation")
+        return (_REQUIRED[action] + (("claim",) if operation != "withdraw" else ())
+                + (("supersedes",) if operation in ("correct", "withdraw") else ()))
+    if action == "retest.execution.exception.resolve" and payload.get("resolution") in ("later_retest", "link_credit"):
+        return _REQUIRED[action] + (("student",) if payload["resolution"] == "later_retest" else ("credit_ref",))
+    if action == "criterion.create" and payload.get("target_kind") in ("exercise", "exam_bank"):
+        return _REQUIRED[action] + ("problem_ids", "max_scores")
     return _REQUIRED.get(action, ())
+
+
+def _nested_gaps(action, payload):
+    """Collect known omissions even when a preceding step cannot be simulated."""
+    gaps = []
+
+    def member(value, path, names):
+        if not isinstance(value, dict):
+            gaps.append({"code": "INVALID_PAYLOAD", "field": path, "message": "Supply an object."})
+        else:
+            gaps.extend(_missing(value, names, path))
+
+    groups = {
+        "variant.create": ("safety", ("self_solved", "solvable", "judgment_clear", "reference")),
+        "comprehension.assess": ("student", ("role", "source", "text")),
+        "retest.execution.record": ("exception", ("id", "code", "evidence_refs")),
+    }
+    if action in groups:
+        field, names = groups[action]
+        if field in payload:
+            member(payload[field], f"payload.{field}", names)
+    lists = {
+        "review.record": ("ratings", ("problem_id", "verdict", "rationale", "score")),
+        "attempt.submit": ("answers", ("problem_id",)),
+        "attempt.receive": ("fragments", ("fragment_id", "spans")),
+        "retest.plan": ("goals", ("goal", "max_score")),
+    }
+    if action in lists:
+        field, names = lists[action]
+        values = payload.get(field, [])
+        if not isinstance(values, list):
+            gaps.append({"code": "INVALID_LIST", "field": f"payload.{field}", "message": "Supply a list."})
+        else:
+            for index, item in enumerate(values):
+                path = f"payload.{field}[{index}]"
+                member(item, path, names)
+                if field == "ratings" and isinstance(item, dict) and "retest_result" in item:
+                    member(item["retest_result"], path + ".retest_result",
+                           ("verdict", "completed_by", "rationale", "answer_refs", "help", "new_gaps"))
+    return gaps
 
 
 def _diagnose(step):
@@ -69,6 +147,7 @@ def _diagnose(step):
     else:
         action = step.get("action") if isinstance(step.get("action"), str) else None
         gaps.extend(_missing(payload, _required(action, payload), "payload"))
+        gaps.extend(_nested_gaps(action, payload))
         if step.get("action") == "scan.record" and isinstance(payload.get("deliveries"), list):
             for index, delivery in enumerate(payload["deliveries"]):
                 path = f"payload.deliveries[{index}]"
@@ -85,14 +164,59 @@ def _diagnose(step):
                                  "candidate_field": "blob_sha256"})
                 if delivery.get("form") == "render_png":
                     gaps.extend(_missing(delivery, ("blob_sha256", "whole_page"), path))
-    if not isinstance(actor, dict) or actor.get("role") not in {"student", "teacher", "system", "external"}:
+    if not isinstance(actor, dict) or actor.get("role") not in ("student", "teacher", "system", "external"):
         gaps.append({"code": "INVALID_ACTOR", "field": "actor.role", "message": "Attribute the actual actor."})
     elif not all(isinstance(actor.get(name), str) for name in ("source", "text")):
         gaps.append({"code": "INVALID_ACTOR", "field": "actor", "message": "Actor source and text must be strings."})
     return gaps
 
 
-def preflight_submission(state, spec):
+def _submission_preview(state, effects, *, teacher):
+    """Read the planner's answer and actual proof chain before any later simulated rating."""
+    from t2ag_next.domains.course import episode_evidence as evidence
+    from .assessment_context import _original_text
+
+    previews = []
+    for effect in effects:
+        if effect["kind"] != "attempt":
+            continue
+        parent = effect["data"]
+        link = parent.get("submission") or {}
+        for answer in parent["answers"]:
+            pid = answer["problem_id"]
+            episode = {"kind": "attempt", "id": effect["id"], "problem_id": pid}
+            proof = list(evidence.submission_chain(state, episode, parent))
+            proof.reverse()
+            originals = []
+            for _, draft in proof:
+                member = next((a for a in draft["answers"] if a["problem_id"] == pid), {})
+                originals.append(_original_text(draft, member))
+            combined = answer.get("text")
+            verified = all(originals) and "\n".join(originals) == combined
+            merge = {"includes_prior": len(proof) > 1,
+                     "source_episodes": [{**episode, "id": identity} for identity, _ in proof],
+                     "characters": len(combined or ""), "text_status": "verified" if verified else "unverified"}
+            pending = ["formal_review"]
+            if not verified:
+                pending.append("original_text")
+            if link.get("plan_id") and not (link.get("presentation_ref") and link.get("presented_at")):
+                pending.append("problem_presentation")
+            preview = {"episode": episode, "problem_id": pid, "prior_episode": link.get("prior_episode"),
+                       "first_episode": link.get("first_episode"), "relation": link.get("relation"),
+                       "continues_first_attempt": link.get("continues_first_attempt", False),
+                       "exposure": {"kind": answer.get("observed_exposure", {}).get("kind", "unknown")},
+                       "merge": merge, "assessment_status": "not_reviewed", "pending": pending,
+                       "persistence": "not_submitted"}
+            # General preflight cannot reveal earlier answers or the text of
+            # an independently committed fragment through a speculative step.
+            if teacher:
+                preview["original_text"] = originals[-1]
+                merge["text"] = combined if verified else None
+            previews.append(preview)
+    return previews
+
+
+def preflight_submission(state, spec, *, _teacher_preview=False):
     """Simulate ordered public steps on one snapshot and collect actionable gaps.
 
     spec: request_id, steps [{request_id?,action,payload,actor}],
@@ -161,12 +285,17 @@ def preflight_submission(state, spec):
                 effects = dispatch(working, child)
                 require(_canonical(working) == before, "PLANNER_MUTATED_STATE", "A planner changed the read-only snapshot.")
                 names = Journal._validate_effects(None, effects)
+                if step["action"] == "attempt.submit":
+                    row["submission_preview"] = _submission_preview(working, effects, teacher=_teacher_preview)
                 read = tracked.read_keys | names
                 dependencies.update(read - staged.keys())
                 row.update(status="passed", dependencies={name: initial[name]["version"]
                            for name in sorted(read) if name in initial and name not in staged},
                            effects=[key(effect["kind"], effect["id"]) for effect in effects])
                 Journal._apply_effects(working, effects, revision)
+                if step["action"] == "retest.plan":
+                    from .assessment_context import plan_preparation
+                    row["preparation"] = plan_preparation(working, step["payload"]["plan_id"])
                 working["revision"] = state["revision"]
                 staged.update(dict.fromkeys(names, revision))
                 planned.append(step)

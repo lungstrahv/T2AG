@@ -1,4 +1,4 @@
-# T2AG 0.5.0 English Guide
+# T2AG 0.5.2 English Guide
 
 > Back to Overview: [`../README.md`](../README.md) · Install & Upgrade: [`../INSTALL.en.md`](../INSTALL.en.md) · 中文导览: [`../zh/README.md`](../zh/README.md)
 > Flow Maps: [`../docs/t2ag-flow.en.md`](../docs/t2ag-flow.en.md) · Complete User Manual: [`../docs/user-guide.en.md`](../docs/user-guide.en.md)

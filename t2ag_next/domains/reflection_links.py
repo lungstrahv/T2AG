@@ -55,7 +55,7 @@ def relation_marker(text):
     return None
 
 
-def _bindings(review, nodes):
+def _bindings(review, nodes, *, outside=None):
     """Accept a whole bound group or none. Never infer links from free text."""
     refs = review.get("source_refs")
     reviewer = _mapping(review.get("reviewer"))
@@ -68,15 +68,67 @@ def _bindings(review, nodes):
             return {}
         source = ref["kind"], ref["id"]
         number = ref["version"]
-        if (not all(isinstance(x, str) for x in source) or source not in nodes or source in bound
-                or type(number) is not int or number <= 0
-                or number > nodes[source]["version"]):
+        if (not all(isinstance(x, str) for x in source) or source in bound
+                or type(number) is not int or number <= 0):
+            return {}
+        if source not in nodes:
+            if outside is None or source[0] not in _THREAD_KINDS:
+                return {}
+            outside.add(source)
+        elif number > nodes[source]["version"]:
             return {}
         bound[source] = number
     return bound
 
 
-def _thread_edges(state, nodes, *, targets=None, gaps=None):
+def _withdrawals(review):
+    """Only leading, standalone teacher declarations followed by a reason can release a source."""
+    if review["reviewer"]["role"] != "teacher":
+        return set()
+    markers = set()
+    lines = review["observation"].split("\n")[1:]
+    for position, line in enumerate(lines):
+        line = line.removesuffix("\r")
+        if line.startswith("[withdraw"):
+            markers.add(line)
+        else:
+            return markers if any(part.strip() and not part.lstrip().startswith("[withdraw")
+                                  for part in lines[position:]) else set()
+    return set()
+
+
+def _omitted_needs(reviews, groups, outside_scope):
+    # Keep each source's last explicit position across repeated partial replacements.
+    # Unknown membership in a restricted snapshot can only withhold a recommendation.
+    positions = {}
+    possible = {}
+    latest = {}
+    for index, (relation, bound) in groups.items():
+        if relation != "needs":
+            continue
+        released = _withdrawals(reviews[index])
+        if index in outside_scope:
+            unknown = outside_scope[index]
+            # Whenever the earlier group belongs, a later verified append with
+            # the same (or fewer) unknown members also belongs. It can then
+            # renew a listed source or explicitly withdraw its exact position.
+            possible = {marker: point for marker, point in possible.items()
+                        if not (unknown <= point[1] and (point[0] in bound or marker in released))}
+            possible.update({f"[withdraw {index}/{j}]": (source, unknown) for j, source in enumerate(bound)})
+            continue
+        latest = bound
+        if released:
+            positions = {source: point for source, point in positions.items()
+                         if f"[withdraw {point[1]}/{point[2]}]" not in released}
+        if possible:
+            possible = {marker: point for marker, point in possible.items()
+                        if point[0] not in bound and marker not in released}
+        for j, (source, version) in enumerate(bound.items()):
+            positions[source] = (version, index, j)
+    return [(source, *point) for source, point in positions.items() if source not in latest], bool(possible)
+
+
+def _thread_edges(state, nodes, *, targets=None, gaps=None, omissions=None, scope_gaps=None):
     """Check just the requested owners. Their dependencies still use the full local scope."""
     lookup = getattr(state, "_append_lookup", None)
     origins = lookup("reviews") if lookup else None
@@ -88,16 +140,19 @@ def _thread_edges(state, nodes, *, targets=None, gaps=None):
         reviews = row["data"].get("reviews")
         if not isinstance(reviews, list):
             continue
-        groups = {}
+        groups, outside_scope = {}, {}
         for index, review in enumerate(reviews):
             relation = relation_marker(_mapping(review).get("observation"))
             if not relation:
                 continue
-            bound = _bindings(review, nodes)
+            outside = set() if scope_gaps is not None and relation == "needs" else None
+            bound = _bindings(review, nodes, outside=outside)
             # A self-dependency is stale as soon as the review is appended.
             # Skip the whole group without displacing the last usable one.
             if not bound or (relation == "needs" and target in bound):
                 continue
+            if outside:
+                outside_scope[index] = outside
             groups[index] = relation, bound
         if not groups:
             continue
@@ -113,8 +168,20 @@ def _thread_edges(state, nodes, *, targets=None, gaps=None):
             version = written.get(index)
             if type(version) is not int or not max(bound.values()) < version <= row["version"]:
                 del groups[index]
-                if gaps is not None:
+                if index in outside_scope:
+                    # Missing membership cannot turn unverifiable history into
+                    # positive clearance for a restricted recipient.
+                    scope_gaps.add(target)
+                elif gaps is not None:
                     gaps.append((target, index))
+        if omissions is not None or scope_gaps is not None:
+            missing, uncertain = _omitted_needs(reviews, groups, outside_scope)
+            if omissions is not None:
+                omissions.extend((target, *entry) for entry in missing)
+            if uncertain:
+                scope_gaps.add(target)
+        for index in outside_scope:
+            groups.pop(index, None)
         last_needs = next((i for i in reversed(groups) if groups[i][0] == "needs"), None)
         for index, (relation, bound) in groups.items():
             if relation != "needs" or index == last_needs:
@@ -133,7 +200,7 @@ def _reachable(seeds, links):
     return reached
 
 
-def method_assessment(state, kind, identity):
+def method_assessment(state, kind, identity, *, restricted=False):
     """One current-practice test shared by discovery, use and recommendation.
 
     Historical rows remain inspectable. Only explicit substantive dependencies
@@ -150,11 +217,14 @@ def method_assessment(state, kind, identity):
     def local_graph(course_id):
         if course_id not in local_graphs:
             nodes = _thread_nodes(state, course_id)
-            incoming, gaps = {}, []
-            for source, target, relation, _, number in _thread_edges(state, nodes, gaps=gaps):
+            incoming, gaps, omissions = {}, [], []
+            scope_gaps = set() if restricted else None
+            for source, target, relation, _, number in _thread_edges(
+                    state, nodes, gaps=gaps, omissions=omissions, scope_gaps=scope_gaps):
                 if relation == "needs":
                     incoming.setdefault(target, []).append((source, number))
-            local_graphs[course_id] = nodes, incoming, {target for target, _ in gaps}
+            unverified = {target for target, _ in gaps} | (scope_gaps or set())
+            local_graphs[course_id] = nodes, incoming, unverified, {entry[0] for entry in omissions}
         return local_graphs[course_id]
 
     def inspect(key):
@@ -178,9 +248,9 @@ def method_assessment(state, kind, identity):
         # graph. A pattern supported by named reviews must not acquire an
         # unrelated course-wide read dependency merely to check those reviews.
         has_needs = any(relation_marker(_mapping(review).get("observation")) == "needs" for review in reviews)
-        nodes, incoming, unverified = (local_graph(value["course_id"])
-                                      if key[0] == "reflection" and value.get("course_id") and has_needs
-                                      else ({}, {}, set()))
+        nodes, incoming, unverified, omitted = (local_graph(value["course_id"])
+                                                if key[0] == "reflection" and value.get("course_id") and has_needs
+                                                else ({}, {}, set(), set()))
         structured = [(n, review) for n, review in enumerate(reviews)
                       if isinstance(_mapping(review).get("experience"), dict)]
         if structured:
@@ -229,6 +299,8 @@ def method_assessment(state, kind, identity):
                     reasons.add("dependency_requires_review")
         if key in unverified:
             reasons.add("dependency_binding_unverified")
+        if key in omitted:
+            reasons.add("dependency_omitted")
         for source, number in incoming.get(key, []):
             source_data = nodes[source]["data"]
             if nodes[source]["version"] != number:

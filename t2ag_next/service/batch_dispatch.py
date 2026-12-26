@@ -130,6 +130,8 @@ def execute_batch(instance, batch, *, telemetry=None):
     result["stream"] = stream
     result["steps"] = [{"request_id": step["request_id"], "action": step["action"], "revision": result["revision"]}
                        for step in steps]
+    # The batch parent is the sole durable identity, also after a lost response.
+    result["lookup"] = ["lookup", result["request_id"], "--stream", stream]
     if telemetry is not None and not result["replayed"]:
         result["telemetry"] = _append_telemetry(instance, telemetry, request["request_id"])
     post_commit = request

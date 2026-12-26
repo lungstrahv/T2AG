@@ -6,7 +6,7 @@ internal direct writes in `INTERNAL` (pinned by tests/test_journal_v4.py). A set
 released is never edited in place: a changed registry is a new rules version with its own set.
 """
 
-CURRENT = 10
+CURRENT = 11
 
 # Written straight through Journal (not service.dispatch): genesis, built-in teacher defaults, asset rebind,
 # migration install/issue recovery and cloud receipt prepare/finalize.
@@ -310,3 +310,8 @@ ALLOWED[10] = ALLOWED[9] | {
     'retest.problem.present',
 }
 ALLOWED_DIGEST[10] = "61badf7a202fb2c500c4454d68af108e09c1c743b1f55f4cc226e1ba37ff8b3b"
+
+# 11: Same public actions, new frozen retest targets and credit semantics.
+# Earlier checkers must not settle these records from the whole-problem grade.
+ALLOWED[11] = ALLOWED[10]
+ALLOWED_DIGEST[11] = "61badf7a202fb2c500c4454d68af108e09c1c743b1f55f4cc226e1ba37ff8b3b"

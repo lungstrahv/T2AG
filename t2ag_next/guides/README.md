@@ -6,7 +6,7 @@
 
 ## 中文导览
 
-> **这里放什么**：随产品发行包自带的**纯只读操作手册与规划助手**——管理 14 份中英双语内建技能（`docs/skills/`）、8 条短工作流别名、251 个 `rules10` 公开动作的请求模板与前置门说明，以及不联网、不改账本的离线多代理 Token 预算估算器。
+> **这里放什么**：随产品发行包自带的**纯只读操作手册与规划助手**——管理 14 份中英双语内建技能（`docs/skills/`）、8 条短工作流别名、251 个 `rules11` 公开动作的请求模板与前置门说明，以及不联网、不改账本的离线多代理 Token 预算估算器。
 > **谁写・谁读**：版本演进时与公开动作表同步维护，并由单测逐项对账；人类与 Agent 通过 `skill`、`workflow`、`actions`、`action <name>`、`token-estimate`、`cost-summary` 按需查阅，避免为了填一个 JSON 请求去通读整棵源码树。
 > **什么时候来这里**：想知道「系统内置了哪 14 个标准流程」「某个动作（如 `lesson.prepare_next` 或 `question.answer`）具体传什么 JSON 字段、挂在哪条流上」或「派多个子代理前大概会花多少 Token」时来这里。
 
@@ -25,7 +25,7 @@
 │          清晰区分「保护层级（00_meta / 10_core / 20_ordinary）」「来源」与「现役状态」
 │
 ├─► 2. 动作目录与精选请求示例（action_catalog.py + action_guide.py + action_scenarios.py）
-│    ├─ actions：返回现役 rules10 全部公开动作及其所属领域 owner
+│    ├─ actions：返回现役 rules11 全部公开动作及其所属领域 owner
 │    └─ action <name...>：一次返回多个动作的最小合法 UTF-8 JSON 请求示例、前置条件、所属物理流与常见失败门指引
 │       （所有公开场景均在 action_scenarios.py 中有真实可重放合成用例校验，防文档与代码脱节）
 │
@@ -64,7 +64,7 @@
 | [skill_assets.py](skill_assets.py) | 解析 [docs/skills/](../../docs/skills/README.md) 下 14 份双语 Markdown 技能资产的元数据头与按语言拆分正文。 |
 | [skills.py](skills.py) | `skill` 命令实现：聚合内建技能、实例自定义规则与 47 项旧参考 owner 映射，支持无实例纯内建查询。 |
 | [workflows.py](workflows.py) | `workflow` 兼容短入口：在带工作流标记的 8 项核心技能资产上提供轻量步骤速查。 |
-| [action_catalog.py](action_catalog.py) & [action_guide.py](action_guide.py) | 登记 `rules10` 全部公开动作的归属模块、流向、前置依赖与精选 JSON 请求示例（`actions` / `action <name>`）。 |
+| [action_catalog.py](action_catalog.py) & [action_guide.py](action_guide.py) | 登记 `rules11` 全部公开动作的归属模块、流向、前置依赖与精选 JSON 请求示例（`actions` / `action <name>`）。 |
 | [action_scenarios.py](action_scenarios.py) | 覆盖公开动作与受限恢复动作的可重放合成场景库，确保指南中的示例与真实状态机始终一致。 |
 | [token_estimate.py](token_estimate.py) | 离线只读 `token-estimate`（多阶段、历史轮次累积、多代理扇出、语料校准区间）与 `cost-summary`（v1/v2 成本对账）。 |
 
@@ -72,7 +72,7 @@
 
 ## English Guide
 
-> **What lives here**: Pure read-only procedural guides and planning helpers shipped with the runtime — powering the 14 bilingual built-in skills (`docs/skills/`), 8 short workflow aliases, curated JSON templates for all 251 public `rules10` actions, and the offline multi-agent token estimator.
+> **What lives here**: Pure read-only procedural guides and planning helpers shipped with the runtime — powering the 14 bilingual built-in skills (`docs/skills/`), 8 short workflow aliases, curated JSON templates for all 251 public `rules11` actions, and the offline multi-agent token estimator.
 > **Who writes & reads**: Maintained in lockstep with `action_registry.py` and verified by replay tests; queried on demand by humans and agents via `skill`, `workflow`, `actions`, `action <name>`, `token-estimate`, and `cost-summary`.
 > **When to come here**: Come here whenever you want to browse the 14 standard workflows, check the exact JSON shape and preconditions of an action without reading source code, or model multi-agent token budgets offline.
 
@@ -100,5 +100,5 @@
 | Module | Responsibility |
 |---|---|
 | [skill_assets.py](skill_assets.py), [skills.py](skills.py), [workflows.py](workflows.py) | Load the 14 bilingual Markdown skill assets (`00_meta`, `10_core`, `20_ordinary`), merge with instance custom rules and legacy maps, and expose the 8 short `workflow` views. |
-| [action_catalog.py](action_catalog.py), [action_guide.py](action_guide.py), [action_scenarios.py](action_scenarios.py) | Map every public `rules10` action to its owner, target stream, curated JSON request example, and replay-tested synthetic scenario. |
+| [action_catalog.py](action_catalog.py), [action_guide.py](action_guide.py), [action_scenarios.py](action_scenarios.py) | Map every public `rules11` action to its owner, target stream, curated JSON request example, and replay-tested synthetic scenario. |
 | [token_estimate.py](token_estimate.py) | Offline `token-estimate` scenario planner (`history_turns`, `fanout`, `cached_input_per_call`) and `cost_summary_v2` reconciler. |

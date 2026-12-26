@@ -409,7 +409,8 @@ def _method_reference_issue(state, ref, authorize):
             pending.append((source["kind"], source["id"]))
     narrow = copy(state)
     narrow["objects"] = selected
-    return None if method_assessment(narrow, ref["kind"], ref["id"])["usable"] else "dependency_requires_review"
+    assessment = method_assessment(narrow, ref["kind"], ref["id"], restricted=True)
+    return None if assessment["usable"] else "dependency_requires_review"
 
 
 def _reference_issue(state, ref, records, *, authorize=None):

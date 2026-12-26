@@ -1,6 +1,6 @@
-# The Personal Instance: Reading Space and Internal Storage (0.5.0)
+# The Personal Instance: Reading Space and Internal Storage (0.5.2)
 
-Before the first rules 10 journal write, including a governance registration, the program publishes the `t2ag.instance-layout.v3` marker under the shared lock. This blocks older writers on all three streams. Storage stays in place. The `personal` field distinguishes `enabled` from `unused`. Reads and replays leave existing markers alone. Return directly to the original pair only when neither side has new records and the old program still supports that instance. After a new write, keep the latest complete instance and recover with a program compatible with rules 10 and the v3 layout. Do not overwrite later records with an old backup or manually restore an older marker.
+Before the first rules 11 journal write, including a governance registration, the program publishes the `t2ag.instance-layout.v3` marker under the shared lock. The marker excludes pre-v3 writers on all streams. Rules 10 uses the same layout but cannot read a stream containing rules 11 records. Storage stays in place. The `personal` field distinguishes `enabled` from `unused`. Reads and replays leave existing markers alone. Return directly to the original pair only when neither side has new records and the old program still supports that instance. After a new write, keep the latest complete instance and recover with a program compatible with rules 11 and the v3 layout. Do not overwrite later records with an old backup or manually restore an older marker.
 
 > **What lives here**: The complete layout reference for a learner's `instance/` directory — covering the nine numbered reading domains, `exports/` handouts, `_store/` three-stream machine storage, `.notebook-manifest.json` conflict protection, and incremental session-close refresh.
 > **Who writes & reads**: Maintained in lockstep with `core/instance_layout.py` and `projections/views.py`; read by learners and maintainers to see what every directory holds, which views regenerate automatically, and which internal files must never be moved by hand.
@@ -63,7 +63,7 @@ instance/                        Logical instance root (always pass THIS directo
 ├─ .notebook-manifest.json       Managed view paths, layout language, and SHA-256 content fingerprints
 ├─ .writer.lock                  Cross-process instance writer lock
 └─ _store/                       Program-managed machine storage (never move or edit individual files by hand):
-   ├─ transactions.jsonl         Primary learning chain (Journal v4 / checker 2 / rules10)
+   ├─ transactions.jsonl         Primary learning chain (Journal v4 / checker 2 / rules11)
    ├─ state.json                 Rebuildable checkpoint for the primary learning chain
    ├─ governance.jsonl           Auxiliary governance chain (custom rules, issues & maintenance completions)
    ├─ governance.state.json      Rebuildable checkpoint for the governance chain
@@ -80,7 +80,7 @@ instance/                        Logical instance root (always pass THIS directo
 
 ### Personal decisions and erasure
 
-Use `personal` for an owner review. Under current rules 10, the first personal write enables v3 protection under the instance lock and marks `personal` as `enabled`. If another rules 10 write has already enabled v3, the protection remains and that field is updated. The v2 marker was the historical protection used by rules 9 for the first personal decision. The current program can still read it, but new rules 10 writes use v3. Older programs reject unsupported layouts. Each decision has a local plaintext file. The journal retains opaque references, request fingerprints, versions and deletion facts. Submit with `personal -` over standard input to avoid leaving an external request file. Save only the authorized statement for this item. Refer to other items by identity and version to avoid copying their words into another statement or summary.
+Use `personal` for an owner review. Under current rules 11, the first personal write enables v3 protection under the instance lock and marks `personal` as `enabled`. If a rules 10 or 11 write has already enabled v3, the protection remains and that field is updated. The v2 marker was the historical protection used by rules 9 for the first personal decision. The current program can still read it, but new rules 11 writes use v3. Older programs reject unsupported layouts. Each decision has a local plaintext file. The journal retains opaque references, request fingerprints, versions and deletion facts. Submit with `personal -` over standard input to avoid leaving an external request file. Save only the authorized statement for this item. Refer to other items by identity and version to avoid copying their words into another statement or summary.
 
 Pausing retains the content. Revoking a permission ends that grant. Deletion first stops use and then removes this item's body, old versions, temporary files and managed copies. Only `erasure.status=complete` confirms removal. For `pending`, retry the identical request or run `personal-maintenance recover`. Replaying an old receipt cannot recreate the item.
 

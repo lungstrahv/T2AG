@@ -16,10 +16,12 @@ def dispatch(state, request):
 
 
 def _apply_for_receipt(store, request, planner):
-    """Retain the planner's private snapshot only for a new exercise receipt."""
-    from .navigation import EXERCISE_RECEIPTS
+    """Retain the planner's private snapshot only for new classroom receipts."""
+    from .navigation import ASSESSMENT_RECEIPTS, EXERCISE_RECEIPTS
+    from t2ag_next.domains.course.episode_evidence import rules11
     steps = request["payload"]["steps"] if request["action"] == "__journal_batch__" else (request,)
-    if not any(step["action"] in EXERCISE_RECEIPTS for step in steps):
+    capture_actions = EXERCISE_RECEIPTS | ASSESSMENT_RECEIPTS if rules11() else EXERCISE_RECEIPTS
+    if not any(step["action"] in capture_actions for step in steps):
         return store.apply(request, planner), None
 
     basis = None
@@ -186,7 +188,8 @@ def _saved_result(instance, request, result, *, batch_steps=(), snapshot=None):
                            'details': getattr(error, 'details', None), 'retry': f'lesson-export {aid}'}
                 result['handout_sync'] = warning
                 result['projection_warning'] = warning
-    if snapshot is not None:
+    from .navigation import ASSESSMENT_RECEIPTS, EXERCISE_RECEIPTS, after_commit
+    if snapshot is not None and any(step["action"] in EXERCISE_RECEIPTS for step in committed_steps):
         from t2ag_next.domains.course.exercise_continuation import decide
         # A batch spanning activities has no single pickup target.
         activities = {row["data"]["activity_id"] for row in effects
@@ -195,19 +198,27 @@ def _saved_result(instance, request, result, *, batch_steps=(), snapshot=None):
             decision = decide(snapshot, activities.pop())
             if decision:
                 result["exercise_continuation"] = decision
-    from .navigation import after_commit
+    from t2ag_next.domains.course.episode_evidence import rules11
+    if snapshot is not None and rules11() and any(step["action"] in ASSESSMENT_RECEIPTS for step in committed_steps):
+        from .assessment_receipts import add_assessments
+        add_assessments(snapshot, committed_steps, result)
     navigation = after_commit(request, result)
     if navigation is not None:
         result['navigation'] = navigation
-    if request.get('action', '').startswith('retest.') and not result.get('replayed'):
+    if any(step["action"].startswith("retest.") for step in committed_steps):
         retained = next((row for row in result.get('effects', []) if row['kind'] == 'retest_plan'
                          and row['data'].get('execution')), None)
-        if retained:
+        if retained and len([row for row in effects if row["kind"] == "retest_plan"]) == 1:
             execution = retained['data']['execution']
             result['retest_execution'] = {'plan_id': retained['id'], 'status': 'invalidated' if retained['data'].get('status') == 'invalidated' else execution['status'],
                 'open_exception_ids': [row['id'] for row in execution.get('exceptions', []) if row.get('status') == 'open'],
                 'next_position': (execution.get('ended') or {}).get('next_position'),
                 'formal_plan_status': retained['data'].get('status')}
+            for summary in result.get("assessment_receipts", []):
+                if summary.get("plan_id") == retained["id"]:
+                    result["retest_execution"].update({k: summary[k] for k in
+                        ("remaining_assessment_slots", "slots_without_result", "credit_counts")})
+                    break
     from .course_methods import public_receipt
     return public_receipt(result)
 

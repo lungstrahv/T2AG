@@ -21,6 +21,13 @@ _ASSESSMENT_HINTS = {
 }
 _PERMISSION_STOPS = {'authorization', 'ready', 'start'}
 EXERCISE_RECEIPTS = frozenset({'attempt.receive', 'attempt.submit', 'review.record', 'attempt.help.declare', 'activity.save'})
+ASSESSMENT_RECEIPTS = frozenset({
+    'comprehension.assess', 'comprehension.record', 'comprehension.correct',
+    'attempt.submit', 'review.record', 'attempt.help.declare', 'hint.record', 'session.close',
+    'retest.plan', 'retest.problem.prepare', 'retest.problem.present', 'retest.execution.start',
+    'retest.execution.record', 'retest.execution.exception.resolve', 'retest.execution.end',
+    'mistake.retest', 'retest.result',
+})
 
 
 def compact_teaching_rules(state, course):

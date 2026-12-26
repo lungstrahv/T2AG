@@ -154,8 +154,9 @@ def _changed_bases(state, aid, cid, opened, allowed):
     frontier &= nodes.keys()
     while frontier:
         visited.update(frontier)
-        next_targets, verified, gaps = set(), set(), []
-        for source, target, relation, _, number in _thread_edges(state, nodes, targets=frontier, gaps=gaps):
+        next_targets, verified, gaps, omissions = set(), set(), [], []
+        edges = _thread_edges(state, nodes, targets=frontier, gaps=gaps, omissions=omissions)
+        for source, target, relation, _, number in edges:
             if relation != 'needs':
                 continue
             verified.add(target)
@@ -170,6 +171,9 @@ def _changed_bases(state, aid, cid, opened, allowed):
                     changed.add(source)
             elif source[0] == 'reflection':
                 next_targets.add(source)
+        # The old source position suffices to withhold the dependent step.
+        # A limited pickup must not open the omitted source's original words.
+        changed.update(target for target, *_ in omissions)
         for target, index in gaps:
             review = nodes[target]['data']['reviews'][index]
             if target not in verified and relation_marker(review.get('observation')) == 'needs':

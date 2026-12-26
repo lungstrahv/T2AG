@@ -1,10 +1,10 @@
-# T2AG 0.5.0 — Talk to AI and Grow
+# T2AG 0.5.2 — Talk to AI and Grow
 
 **换个对话，接着自己的思路学下去。**
 
 **Pick up your own train of thought in a new chat.**
 
-[中文导览](zh/README.md) · [安装与升级](INSTALL.md) · [English guide](en/README.md) · [Install and upgrade](INSTALL.en.md) · [Release 0.5.0](https://github.com/lungstrahv/T2AG/releases/tag/v0.5.0)
+[中文导览](zh/README.md) · [安装与升级](INSTALL.md) · [English guide](en/README.md) · [Install and upgrade](INSTALL.en.md) · [GitHub Releases](https://github.com/lungstrahv/T2AG/releases)
 
 ## 昨天那道题，你想到哪一步了？
 
@@ -67,9 +67,9 @@ Everyday study uses only the **Python 3.11+ standard library**. PDF rendering an
    └─ 10_学生 .. 90_治理记录/   九大 Markdown 笔记本目录 / Nine Markdown notebook folders (10_student .. 90_governance_records)
 ```
 
-当前版本使用 Journal v4、checker 2、rules10。首次规则 10 写入（包括治理登记）前会启用 `t2ag.instance-layout.v3` 保护，旧程序不能接手后续写入。只有双方均无新增记录且旧程序与原实例仍兼容时才可直接回退。已有增量时保全最新完整实例，用兼容规则 10 的程序恢复，勿以旧备份覆盖。个人实例及备份含明文私有数据，请限制访问并与公开源码分开管理。详见安装指南的[升级与备份](INSTALL.md#upgrade-backup)。
+从上一公开版 `0.5.0` 升级前，停写并成对备份原程序与完整实例。新版沿用原有三链和 v3 布局保护，新账本记录使用 Journal v4、checker 2、规则 11。只有两侧三链都没有新增记录且原程序仍兼容原实例，才能直接回到原程序。学习链或治理链出现首条规则 11 记录后，应保全最新完整实例，用支持规则 11 的程序恢复。[升级、备份与恢复](INSTALL.md#upgrade-backup)。
 
-This version uses Journal v4, checker 2 and rules10. Before the first rules 10 write, including a governance registration, it enables `t2ag.instance-layout.v3` protection. Older programs cannot take over subsequent writes. Return directly to the original pair only when neither side has new records and the old program still supports that instance. After any new records, preserve the latest complete instance and recover with a rules 10 compatible program, without overwriting it with an old backup. Restrict access to instances and backups because they contain private data in plain text. Keep them separate from the public source tree. See [upgrade and backup guidance](INSTALL.en.md#upgrade-backup).
+Before upgrading from the previous public release, `0.5.0`, pause writes and back up the old runtime and complete instance together. The new runtime keeps the three streams and existing v3 layout protection. New journal records use Journal v4, checker 2 and rules 11. Return directly to the original pair only if neither side has new records in any stream and the old program still supports the instance. After the first rules 11 record in the learning or governance log, preserve the latest complete instance and recover with a runtime that supports rules 11. See [upgrade, backup and recovery](INSTALL.en.md#upgrade-backup).
 
 ---
 
@@ -81,9 +81,9 @@ Requires **Python 3.11+**. Choose `zh` or `en` explicitly during installation an
 
 ```console
 # 1. Build, verify, and install into a fresh runtime directory (use --language en or --language zh)
-python -B -m t2ag_next package . ../t2ag-0.5.0.zip
-python -B -m t2ag_next package-verify ../t2ag-0.5.0.zip
-python -B -m t2ag_next install ../t2ag-0.5.0.zip ../t2ag-runtime --language en
+python -B -m t2ag_next package . ../t2ag-0.5.2.zip
+python -B -m t2ag_next package-verify ../t2ag-0.5.2.zip
+python -B -m t2ag_next install ../t2ag-0.5.2.zip ../t2ag-runtime --language en
 ```
 
 进入装好的 `../t2ag-runtime`，生成可读笔记本并查看首页状态 / Enter `../t2ag-runtime`, build your readable notebook, and verify the instance:
@@ -122,7 +122,7 @@ Then open your AI agent (Codex, Claude Code, or Antigravity) inside `../t2ag-run
 五个源码子包各自都有中英双语导读（Each of the five subpackages has its own bilingual white-box guide）：
 
 - [`t2ag_next/core/README.md`](t2ag_next/core/README.md) — 追加式账本、检查点、文件锁与三链存储 / Append-only three-stream ledger, checkpoints & writer locks
-- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则 10 校验 / Pure planners and `rules10` gates for courses, retests, plans & rules
+- [`t2ag_next/domains/README.md`](t2ag_next/domains/README.md) — 课程、复测、计划、学生档案与规则 11 校验 / Planners and rules 11 checks for courses, retests, plans and learner profiles
 - [`t2ag_next/service/README.md`](t2ag_next/service/README.md) — 事务提交、会话恢复、`doctor` 自检与三宿主 Token 归因 / Transaction execution, recovery, `doctor` & tri-host token attribution
 - [`t2ag_next/projections/README.md`](t2ag_next/projections/README.md) — 可读 Markdown 笔记本、讲义同步、理解图谱与离线实验导出 / Readable notebooks, handout sync, comprehension atlas & offline labs
 - [`t2ag_next/guides/README.md`](t2ag_next/guides/README.md) — 14 项内建学习技能、工作流与动作目录 / 14 built-in skills, workflows & action request catalog

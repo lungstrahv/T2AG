@@ -1,7 +1,7 @@
 """Course-local, read-only teacher discovery. A pointer never certifies adoption."""
 from __future__ import annotations
 
-from copy import deepcopy
+from copy import copy, deepcopy
 
 from t2ag_next.core.model import get, require
 from t2ag_next.domains.compounding import independent_work, running_retests
@@ -10,7 +10,7 @@ from t2ag_next.domains.course.exercise_arrangements import permits_discussion
 from t2ag_next.domains.course.knowledge import notes, own_tags
 from t2ag_next.domains.experience_terms import term_index, term_view
 from t2ag_next.domains.originals import thought_binding
-from t2ag_next.domains.reflection_links import _reachable, _thread_nodes
+from t2ag_next.domains.reflection_links import _reachable, _thread_nodes, method_assessment
 from t2ag_next.domains.support import method_available
 from t2ag_next.service.r5i import _project_threads, enabled_items
 
@@ -406,7 +406,6 @@ def query_experience(state, payload):
         keywords = []
     counts = {"conditions_evaluated": 0, "structured_records": 0, "legacy_unclassified": 0,
               "pending_records": 0, "inactive_records": 0, "records_checked": 0, "malformed_legacy_reviews": 0}
-    pending_by_record = {}
     effective_tags = {identity: own_tags(row["kind"], row["data"]) for identity, row in rows.items()} if keywords else {}
     for _, note in notes(state, course_id) if keywords else ():
         target = note.get("target", {})
@@ -428,9 +427,20 @@ def query_experience(state, payload):
     if discussion:
         # Even an excluded judgment can identify a protected feedback original.
         rows = _discussion_history(rows, current)
+        # Keep the journal lookup that verifies ordinary review positions, but
+        # constrain all subsequent original, method and vocabulary checks to
+        # the history admitted for this one discussion.
+        history_objects = {f"{kind}/{identity}": row for (kind, identity), row in rows.items()}
+        history_objects[f"course/{course_id}"] = state["objects"][f"course/{course_id}"]
+        state = copy(state)
+        state["objects"] = history_objects
     # Resolve originals only after excluding current exercise material and its dependents.
     graph = _project_threads(state, rows, None)
-    recheck = {(p["kind"], p["id"]) for p in graph.get("recheck", [])}
+    omitted = {(item["target"]["kind"], item["target"]["id"]) for item in graph.get("omitted_dependencies", [])}
+    pending_by_record = {}
+    for pointer in graph.get("recheck", []):
+        identity = pointer["kind"], pointer["id"]
+        pending_by_record[identity] = {"dependency_omitted" if identity in omitted else "dependency_requires_review"}
     for identity, row in sorted(rows.items()):
         if row["kind"] not in {"reflection", "thought"}:
             continue
@@ -478,12 +488,10 @@ def query_experience(state, payload):
         reviews = _reviews(row["data"])
         if review_index != len(reviews) - 1:
             stale.append("later_correction_requires_review")
-        if identity in recheck:
-            stale.append("dependency_requires_review")
+        stale.extend(pending_by_record.get(identity, ()))
         if not method_available(row["data"]) or row["data"].get("migration_requires_reconciliation"):
             stale.append("record_requires_reconciliation")
-        from t2ag_next.domains.reflection_links import method_assessment
-        stale.extend(method_assessment(state, row["kind"], row["id"])["pending_reasons"])
+        stale.extend(method_assessment(state, row["kind"], row["id"], restricted=discussion)["pending_reasons"])
         matched = any(t["status"] == "matched" for t in trials)
         inactive = experience.get("status") in {"parked", "withdrawn"}
         cited_feedback = {p["id"] for p in refs if p["kind"] == "thought" and p["id"] in feedback_ids}
@@ -544,8 +552,8 @@ def query_experience(state, payload):
     feedback = {}
     for candidate in result["candidates"]:
         identity = candidate["kind"], candidate["id"]
-        if identity in pending_by_record and "pending_reasons" in candidate:
-            candidate["pending_reasons"] = sorted(set(candidate["pending_reasons"]) | pending_by_record[identity])
+        if identity in pending_by_record:
+            candidate["pending_reasons"] = sorted(pending_by_record[identity])
             candidate["recommendation"] = False
         if identity in restricted or (purpose == "teaching" and (identity in pending_by_record or candidate.get("research_status") in {"parked", "withdrawn"})):
             # Retain only the position needed to inspect a relevant old result.

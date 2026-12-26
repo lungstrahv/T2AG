@@ -34,13 +34,20 @@ def thread_map(state, course_id, *, activity_id=None):
 
 def _visible_threads(state, nodes, activity_id, gaps=None):
     """Use exactly the same bound groups and activity visibility for both reports."""
-    edges = list(_thread_edges(state, nodes, gaps=gaps))
+    omissions = []
+    edges = list(_thread_edges(state, nodes, gaps=gaps, omissions=omissions))
     neighbors, dependents = defaultdict(set), defaultdict(set)
     for source, target, relation, _, _ in edges:
         neighbors[source].add(target)
         neighbors[target].add(source)
         if relation == "needs":
             dependents[source].add(target)
+    # An unexplained omission can lead back to the activity where its
+    # source was recorded. Keep it separate from the current bound edges.
+    for target, source, _, _, _ in omissions:
+        neighbors[source].add(target)
+        neighbors[target].add(source)
+        dependents[source].add(target)
 
     selected = nodes
     if activity_id is not None:
@@ -48,8 +55,9 @@ def _visible_threads(state, nodes, activity_id, gaps=None):
                  or row["data"].get("activity_id") == activity_id)
         selected = _reachable(seeds, neighbors)
         edges = [edge for edge in edges if edge[1] in selected]
+        omissions = [item for item in omissions if item[0] in selected]
     reflections = [key for key in nodes if key[0] == "reflection" and key in selected]
-    return reflections, edges, dependents
+    return reflections, edges, dependents, omissions
 
 
 def _impact(state, reflections, edges, dependents, changed):
@@ -66,17 +74,18 @@ def _impact(state, reflections, edges, dependents, changed):
 def original_impact(state, course_id, changed, *, activity_id=None):
     """Project a caller's identified source changes without altering the stored graph."""
     nodes = _thread_nodes(state, course_id)
-    reflections, edges, dependents = _visible_threads(state, nodes, activity_id)
+    reflections, edges, dependents, _ = _visible_threads(state, nodes, activity_id)
     return _impact(state, reflections, edges, dependents, {key for key in changed if key in nodes})
 
 
 def _project_threads(state, nodes, activity_id):
     gaps = []
-    reflections, edges, dependents = _visible_threads(state, nodes, activity_id, gaps)
+    reflections, edges, dependents, omissions = _visible_threads(state, nodes, activity_id, gaps)
     if not reflections:
         return {}
     changed = {target for source, target, relation, _, number in edges
                if relation == "needs" and nodes[source]["version"] != number}
+    changed.update(target for target, *_ in omissions)
     recheck = _reachable(changed, dependents)
     # An original can change without a new version of the thought quoting it.
     # Only check thoughts already cited on the visible graph.
@@ -94,6 +103,11 @@ def _project_threads(state, nodes, activity_id):
     return {
         "reflections": [_pointer(state, *key) for key in reflections],
         **({"unverified_bindings": unverified} if unverified else {}),
+        **({"omitted_dependencies": [
+            {"target": _pointer(state, *target), "review_index": review_index, "source_index": source_index,
+             "source": {"kind": source[0], "id": source[1], "version": number,
+                        "current_version": nodes[source]["version"]}}
+            for target, source, number, review_index, source_index in omissions]} if omissions else {}),
         "edges": [{"relation": relation, "review_index": index, "target": _pointer(state, *target),
                    "source": {"kind": source[0], "id": source[1], "version": number,
                               "current_version": nodes[source]["version"]}}

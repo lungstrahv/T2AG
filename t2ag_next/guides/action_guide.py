@@ -1902,6 +1902,15 @@ for _name, _example in _EXAM_EXAMPLES.items():
         GUIDES[_name]["replayed_in"] = "tests/test_action_guide_exams_13c2.py"
 
 
+_REVISED_SOURCES = (
+    "List every source still needed. An unexplained omission leaves the judgment and its dependents "
+    "pending review. Restore the source or have the teacher identify its last verified citation. For example, "
+    "to withdraw reviews[0].source_refs[1], put [withdraw 0/1] on its own line at the start of the reason, "
+    "then explain why the judgment holds without it. Use one line per withdrawal. Check the reason against "
+    "the originals and cite any replacement in source_refs."
+)
+
+
 _RECOVERY_CAUTIONS = {
     "activity.save": (
         "For a standalone exercise, keep each confirmed agreement on its exact attempt_id and problem_id. "
@@ -1912,7 +1921,11 @@ _RECOVERY_CAUTIONS = {
     "reflection.review": (
         "For [r5i:via], [r5i:needs] and [r5i:trial] cite independently committed source versions. "
         "If a source is new or changed earlier in this batch, commit it first and use its receipt. "
-        "When rebinding needs, cite the full set. Plain commentary cannot update a dependency."
+        "When rebinding needs, cite the full set. Plain commentary cannot update a dependency. "
+        "Keep [r5i:needs] on the first line, followed by the reason. " + _REVISED_SOURCES
+    ),
+    "reflection.research": (
+        "The program adds the needs marker. Begin observation directly with the reason. " + _REVISED_SOURCES
     ),
     "migration.reconcile": (
         "Imported records only. Bind the preserved source or the learner's actual resolution of the ambiguity. "
